@@ -1,8 +1,11 @@
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
 async function connectDB() {
     try {
-        await mongoose.connect(process.env.MONGODB_URI);
+        await mongoose.connect(process.env.MONGODB_URI, {
+            autoIndex: true
+        });
+
         console.log("MongoDB Atlas connected");
     } catch (error) {
         console.error("Connection error:", error.message);
@@ -10,4 +13,4 @@ async function connectDB() {
     }
 }
 
-module.exports = connectDB;
+export default connectDB;

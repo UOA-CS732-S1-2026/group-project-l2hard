@@ -1,22 +1,24 @@
 import mongoose from 'mongoose';
 import express from 'express';
 import dotenv from 'dotenv';
-import connectDB from './db.js';
-
+import connectDB from './config/db.js';
+import "./models/index.js";
+import apiRouter from './routes/api.js';
 dotenv.config();
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.get('/', (req, res) => {
     res.send('Backend is running');
 });
 
-app.get('/api/test', (req, res) => {
-    res.json({ message: 'Hello from backend' });
-});
+//api routes
+app.use('/api', apiRouter);
+
 
 connectDB();
 
