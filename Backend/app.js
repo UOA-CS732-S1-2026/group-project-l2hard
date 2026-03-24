@@ -1,4 +1,10 @@
-const express = require('express');
+import mongoose from 'mongoose';
+import express from 'express';
+import dotenv from 'dotenv';
+import connectDB from './db.js';
+
+dotenv.config();
+
 const app = express();
 const port = 3000;
 
@@ -11,6 +17,8 @@ app.get('/', (req, res) => {
 app.get('/api/test', (req, res) => {
     res.json({ message: 'Hello from backend' });
 });
+
+connectDB();
 
 app.listen(port, () => {
     console.log(`Server running at http://localhost:${port}`);
