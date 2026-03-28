@@ -3,10 +3,12 @@ import Navbar from '../component/Navbar';
 import Search from '../component/Search';
 import FoodCard from '../component/FoodCard';
 
+
 export default function Homepage() {
   const [budget, setBudget] = useState(15);
   const [cuisine, setCuisine] = useState('Salad'); 
   const [distance, setDistance] = useState('1');
+  
 
   // 🟢 1. 核心修改：将原本静态的 currentOffers 变成状态，方便随 budget 动态更新
   const [currentOffers, setCurrentOffers] = useState([]);
@@ -151,6 +153,7 @@ export default function Homepage() {
               cuisine={cuisine} setCuisine={setCuisine}
               distance={distance} setDistance={setDistance}
             />
+            
           </div>
           
         </main>

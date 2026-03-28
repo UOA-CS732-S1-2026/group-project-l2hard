@@ -2,8 +2,8 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Homepage from './pages/Homepage';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Chat from './pages/Chat'; // ✅ 新增这一行
 import './index.css';
-
 
 function App() {
   return (
@@ -17,6 +17,9 @@ function App() {
 
         {/* 注册页 */}
         <Route path="/register" element={<Register />} />
+
+        {/* ✅ 新增 Chat 页面 */}
+        <Route path="/chat" element={<Chat />} />
       </Routes>
     </Router>
   );

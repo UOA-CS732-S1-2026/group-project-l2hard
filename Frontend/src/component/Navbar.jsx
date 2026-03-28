@@ -42,7 +42,7 @@ export default function Navbar() {
       {/* 主功能区 */}
       <nav className="flex flex-col gap-1 mb-8">
         <NavItem icon="🏠" label="Home" onClick={() => navigate('/')} active />
-        <NavItem icon="💬" label="Chat" />
+        <NavItem icon="💬" label="Chat" onClick={() => navigate('/chat')} />
         <NavItem icon="📊" label="Dashboard" />
         <NavItem icon="📖" label="Our Story" />
         <NavItem icon="💡" label="Feedback" />
