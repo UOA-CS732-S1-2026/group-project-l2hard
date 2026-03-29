@@ -7,7 +7,7 @@ import App from './App.jsx'
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {/* 2. 用 Provider 包裹 App，确保 Client ID 正确 */}
-    <GoogleOAuthProvider clientId="407408718192.apps.googleusercontent.com">
+    <GoogleOAuthProvider clientId="130114719090-pk81vceiioo3c2iugu9plbejjki0lm75.apps.googleusercontent.com">
       <App />
     </GoogleOAuthProvider>
   </StrictMode>,
