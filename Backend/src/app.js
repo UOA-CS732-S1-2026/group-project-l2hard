@@ -19,9 +19,16 @@ app.get('/', (req, res) => {
 //api routes
 app.use('/api', apiRouter);
 
+const bootstrap = async () => {
+    const isDatabaseConnected = await connectDB();
 
-connectDB();
+    app.listen(port, () => {
+        console.log(`Server running at http://localhost:${port}`);
 
-app.listen(port, () => {
-    console.log(`Server running at http://localhost:${port}`);
-});
+        if (!isDatabaseConnected) {
+            console.warn('MongoDB is unavailable. AI routes can still work, but DB-backed routes may fail until the connection is restored.');
+        }
+    });
+};
+
+bootstrap();
