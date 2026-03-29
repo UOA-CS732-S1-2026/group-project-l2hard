@@ -9,7 +9,7 @@ async function connectDB() {
         console.log("MongoDB Atlas connected");
     } catch (error) {
         console.error("Connection error:", error.message);
-        process.exit(1);
+        //process.exit(1);
     }
 }
 

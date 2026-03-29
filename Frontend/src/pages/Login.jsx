@@ -1,5 +1,8 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { GoogleLogin } from '@react-oauth/google'; 
+import axios from 'axios'; // 建议使用 axios 发送请求
+
 
 export default function Login() {
   const navigate = useNavigate();
@@ -11,6 +14,26 @@ export default function Login() {
     
     // 模拟成功后跳转回首页
     navigate('/'); 
+  };
+  // 2. 核心修改：处理 Google 登录成功
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      // credentialResponse.credential 就是后端 auth_Routes.js 需要验证的 idToken
+      console.log("获取到 Google Token, 正在发送至后端...");
+      
+      const response = await axios.post('http://localhost:3000/api/auth/google', {
+        idToken: credentialResponse.credential
+      });
+
+      if (response.data.message === "Success") {
+        console.log("登录成功，用户姓名:", response.data.user);
+        // 登录成功后跳转
+        navigate('/'); 
+      }
+    } catch (err) {
+      console.error("后端验证失败或网络错误:", err.response?.data || err.message);
+      alert("登录失败，请检查后端服务是否开启");
+    }
   };
 
   return (
@@ -76,9 +99,19 @@ export default function Login() {
                 <div className="flex-grow border-t border-stone-300"></div>
             </div>
 
-            <button type="button" className="w-full bg-white border-2 border-stone-200 py-4 rounded-2xl font-bold text-stone-700 flex items-center justify-center gap-3 hover:bg-stone-50 transition-all shadow-sm">
-              <span className="text-xl">G</span> Continue with Google
-            </button>
+            {/* 3. 核心修改：使用官方 GoogleLogin 组件替换原始的自定义按钮 */}
+            <div className="flex justify-center">
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={() => console.log('Login Failed')}
+                useOneTap
+                shape="pill"
+                theme="outline"
+                size="large"
+                text="continue_with"
+                width="100%"
+              />
+            </div>
 
           </form>
         </div>

@@ -1,6 +1,9 @@
-const express = require('express');
+import express from 'express';
+import { OAuth2Client } from 'google-auth-library';
+
+
+
 const router = express.Router();
-const { OAuth2Client } = require('google-auth-library');
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 router.post('/google', async (req, res) => {
@@ -20,4 +23,4 @@ router.post('/google', async (req, res) => {
   }
 });
 
-module.exports = router;
+export default router;
