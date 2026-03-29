@@ -1,6 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom'; // 🟢 新增：引入路由跳转钩子
 
 export default function Search({ budget, setBudget, cuisine, setCuisine, distance, setDistance }) {
+  const navigate = useNavigate(); // 🟢 新增：初始化 navigate
+
   const cuisineOptions = [
     { id: "salad", icon: "🥗", label: "Salad" },
     { id: "burger", icon: "🍔", label: "Burger" },
@@ -37,6 +40,13 @@ export default function Search({ budget, setBudget, cuisine, setCuisine, distanc
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // 🟢 新增：处理 Ask AI 点击事件，带着参数跳转
+  const handleAskAI = () => {
+    navigate('/chat', {
+      state: { budget, cuisine, distance }
+    });
+  };
+
   const currentCuisineIcon = cuisineOptions.find(c => c.id === cuisine.toLowerCase())?.icon || "🍽️";
   const currentDistanceLabel = distanceOptions.find(d => d.value === distance)?.label || "Distance";
 
@@ -51,11 +61,9 @@ export default function Search({ budget, setBudget, cuisine, setCuisine, distanc
         >
           <span className="text-2xl drop-shadow-sm transition-transform duration-300 hover:scale-110">{currentCuisineIcon}</span>
           <span className="font-extrabold text-stone-800 capitalize text-sm min-w-[4rem]">{cuisine}</span>
-          {/* 🟢 修改点：默认箭头朝上(▲)，点击展开时翻转朝下 */}
           <span className={`text-[10px] text-amber-600 transition-transform duration-300 ${isCuisineOpen ? 'rotate-180' : ''}`}>▲</span>
         </div>
 
-        {/* 🟢 核心修改：将 top-full mt-3 改为 bottom-full mb-3，让菜单向上弹出。并优化了向上的阴影。 */}
         {isCuisineOpen && (
           <div className="absolute bottom-full left-0 mb-3 w-48 bg-white/95 backdrop-blur-xl border border-stone-100 rounded-3xl shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.1)] p-2 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <ul className="flex flex-col gap-1 max-h-60 overflow-y-auto custom-scrollbar pr-1">
@@ -105,11 +113,9 @@ export default function Search({ budget, setBudget, cuisine, setCuisine, distanc
             <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest leading-none mb-0.5">Distance</span>
             <span className="font-extrabold text-stone-800 text-xs">{currentDistanceLabel}</span>
           </div>
-          {/* 🟢 修改点：默认箭头朝上(▲)，点击展开时翻转朝下 */}
           <span className={`text-[10px] text-teal-600 transition-transform duration-300 ${isDistanceOpen ? 'rotate-180' : ''}`}>▲</span>
         </div>
 
-        {/* 🟢 核心修改：将 top-full mt-3 改为 bottom-full mb-3，让菜单向上弹出。并优化了向上的阴影。 */}
         {isDistanceOpen && (
           <div className="absolute bottom-full right-0 mb-3 w-56 bg-white/95 backdrop-blur-xl border border-stone-100 rounded-3xl shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.1)] p-2 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <ul className="flex flex-col gap-1 max-h-60 overflow-y-auto custom-scrollbar pr-1">
@@ -131,8 +137,11 @@ export default function Search({ budget, setBudget, cuisine, setCuisine, distanc
         )}
       </div>
 
-      {/* 4. Ask AI 按钮 */}
-      <button className="bg-gradient-to-r from-orange-500 to-orange-600 text-white h-14 px-8 rounded-full font-bold text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 shrink-0 flex items-center gap-2.5 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)]">
+      {/* 4. Ask AI 按钮 - 🟢 修改点：绑定 onClick 事件 */}
+      <button 
+        onClick={handleAskAI}
+        className="bg-gradient-to-r from-orange-500 to-orange-600 text-white h-14 px-8 rounded-full font-bold text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 shrink-0 flex items-center gap-2.5 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)]"
+      >
         <span className="text-xl">✨</span>
         <span>Ask AI</span>
       </button>
