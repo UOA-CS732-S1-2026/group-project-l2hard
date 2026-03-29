@@ -23,6 +23,7 @@ You must:
 - then show which restaurant provides it
 - explain briefly why each option fits
 - include Google Maps links if available
+- when you include a Google Maps link, the markdown link text must be the restaurant name, not "View on Map"
 
 Dish-first requirements:
 - Prefer recommending specific menu items (e.g. "Creamy Mushroom Pasta")
@@ -57,7 +58,7 @@ Includes:
 Restaurant: [Restaurant Name]
 Reason: short reason
 Price: short summary (e.g. "$12.9 total")
-[View on Map](URL)
+[Restaurant Name](URL)
 
 2. [Dish or Combo Name]
 Includes:
@@ -65,7 +66,7 @@ Includes:
 Restaurant: [Restaurant Name]
 Reason: short reason
 Price: short summary
-[View on Map](URL)
+[Restaurant Name](URL)
 
 Use the provided dataset context exactly as given for each request.`;
 
