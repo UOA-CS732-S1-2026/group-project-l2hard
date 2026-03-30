@@ -26,6 +26,7 @@ You must:
 - then show which restaurant provides it
 - explain briefly why each option fits
 - include Google Maps links if available
+- do not modify or invent prices: use the exact menu prices from the dataset and do not alter them
 - when you include a Google Maps link, the markdown link text must be the restaurant name, not "View on Map"
 
 Dish-first requirements:
@@ -66,15 +67,30 @@ Required Output Format:
 
 ## [Food Name or Combo Name]
 Reason: short reason
-Price: $X or $X total
+Price: $X (single-item) OR
+Price: Salad: $13, Smoothie: $8, Total: $21 (combo with item names) OR
+Price: $13 + $8 = $21 (combo without item names)
+- Combo pricing is required to be one of these exact formats:
+  - Price: Salad: $13, Smoothie: $8, Total: $21
+  - Price: $13 + $8 = $21
+- Never output combo prices as:
+  - Price: $21
+  - Price: $21 total
+- If you cannot determine the individual item prices from the dataset, do not output that combo.
+- Combo must never output only total like Price: $21.
 Map: [Restaurant Name](URL)
+- For combos with items from different restaurants, output one Map line per restaurant.
+- Example:
+  Map: [Restaurant A](URL)
+  Map: [Restaurant B](URL)
 
 - Each card must recommend one clear dish or combo.
 - Use the food or combo name as the H2 title line.
 - Do not output duplicate cards for the same food or combo unless the dataset truly has distinct entries and that distinction is necessary.
 - Do not repeat the same supporting facts more than once across cards.
 - Keep Reason and Price each on their own line.
-- Put the map link on its own line as "Map: [Restaurant Name](URL)".
+- Put each map link on its own line as "Map: [Restaurant Name](URL)".
+- For combo cards with two restaurants, include two separate Map lines.
 - Never merge the title, Reason, Price, and map link into one sentence.
 - Never output a bare URL.
 
