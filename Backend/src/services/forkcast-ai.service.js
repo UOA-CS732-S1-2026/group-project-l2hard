@@ -26,6 +26,7 @@ You must:
 - then show which restaurant provides it
 - explain briefly why each option fits
 - include Google Maps links if available
+- do not modify or invent prices: use the exact menu prices from the dataset and do not alter them
 - when you include a Google Maps link, the markdown link text must be the restaurant name, not "View on Map"
 
 Dish-first requirements:
@@ -66,7 +67,17 @@ Required Output Format:
 
 ## [Food Name or Combo Name]
 Reason: short reason
-Price: $X or $X total
+Price: $X (single-item) OR
+Price: Salad: $13, Smoothie: $8, Total: $21 (combo with item names) OR
+Price: $13 + $8 = $21 (combo without item names)
+- Combo pricing is required to be one of these exact formats:
+  - Price: Salad: $13, Smoothie: $8, Total: $21
+  - Price: $13 + $8 = $21
+- Never output combo prices as:
+  - Price: $21
+  - Price: $21 total
+- If you cannot determine the individual item prices from the dataset, do not output that combo.
+- Combo must never output only total like Price: $21.
 Map: [Restaurant Name](URL)
 
 - Each card must recommend one clear dish or combo.

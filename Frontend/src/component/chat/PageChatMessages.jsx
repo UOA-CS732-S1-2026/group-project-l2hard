@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { FOOD_CARD_BACKGROUND_SRC } from '../../constants/foodCard.js';
 import { formatChatDateTime } from '../../utils/date.js';
+import RecommendationCard from '../RecommendationCard.jsx';
 
 const GOOGLE_MAP_LINK_PATTERN =
   /google\.[^/\s]+\/maps|maps\.app\.goo\.gl|goo\.gl\/maps|googleusercontent\.com\/maps|maps\./i;
@@ -26,14 +27,326 @@ const normalizeMapLinks = (content) =>
       return match;
     }
 
+    // For combo recommendations, preserve the links but ensure they have proper restaurant names
     const restaurantName = findLastRestaurantName(content.slice(0, offset));
-    return `[${restaurantName || label.trim()}](${href})`;
+
+    if (restaurantName) {
+      // Check if this is part of a combo (contains "and")
+      if (restaurantName.includes(' and ')) {
+        // For combos, keep the original link format
+        return match;
+      } else {
+        // For single restaurants, use the restaurant name
+        return `[${restaurantName}](${href})`;
+      }
+    }
+
+    return match;
   });
 
 const extractCardField = (section, label) => {
   const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = section.match(new RegExp(`^${escapedLabel}:\\s*(.+)$`, 'im'));
   return match?.[1]?.trim() ?? '';
+};
+const extractComboItems = (section) => {
+  const itemsLine = extractCardField(section, 'Items');
+  if (!itemsLine) return [];
+
+  return itemsLine
+    .split('|')
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+/**
+ * Extracts restaurant and map information from card content
+ * Supports multiple restaurants with separate map links for combo recommendations
+ */
+const extractRestaurantsAndMaps = (section) => {
+  const restaurants = [];
+
+  // Pattern 1: Restaurant: [Name](url) format
+  const restaurantLinkMatches = [...section.matchAll(/Restaurant:\s*\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi)];
+  restaurantLinkMatches.forEach(match => {
+    restaurants.push({
+      name: match[1].trim(),
+      mapUrl: match[2].trim(),
+      type: 'restaurant'
+    });
+  });
+
+  // Pattern 2: Map: [Label](url) format - associate with preceding restaurant
+  const mapLinkMatches = [...section.matchAll(/Map:\s*\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi)];
+  mapLinkMatches.forEach((match, index) => {
+    const mapLabel = match[1].trim();
+    const mapUrl = match[2].trim();
+
+    // Try to find the associated restaurant by looking at the content before this map link
+    const beforeMap = section.substring(0, match.index);
+    const restaurantMatches = [...beforeMap.matchAll(/Restaurant:\s*(.+?)(?=\n|$)/gi)];
+    const lastRestaurant = restaurantMatches[restaurantMatches.length - 1];
+
+    if (lastRestaurant && restaurants.length === 0) {
+      // If we found a restaurant before this map link and no restaurants extracted yet
+      restaurants.push({
+        name: lastRestaurant[1].trim(),
+        mapUrl: mapUrl,
+        type: 'restaurant'
+      });
+    } else if (restaurants.length === 0) {
+      // Fallback: use the map label as restaurant name
+      restaurants.push({
+        name: mapLabel,
+        mapUrl: mapUrl,
+        type: 'map'
+      });
+    }
+  });
+
+  // Pattern 3: Handle combo format like "Restaurant A and Restaurant B"
+  if (restaurants.length === 0) {
+    const restaurantLineMatches = [...section.matchAll(/Restaurant:\s*(.+?)(?=\n|$)/gi)];
+    restaurantLineMatches.forEach(match => {
+      const restaurantText = match[1].trim();
+
+      // Check if it contains multiple restaurants (combo)
+      const comboPattern = /(.+?)\s+and\s+(.+)/i;
+      const comboMatch = restaurantText.match(comboPattern);
+
+      if (comboMatch) {
+        // This is a combo - split into two restaurants
+        const restaurant1 = comboMatch[1].trim();
+        const restaurant2 = comboMatch[2].trim();
+
+        // Look for corresponding map links
+        const afterRestaurant = section.substring(match.index + match[0].length);
+        const mapMatches = [...afterRestaurant.matchAll(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g)];
+
+        restaurants.push({
+          name: restaurant1,
+          mapUrl: mapMatches[0] ? mapMatches[0][2] : '#',
+          type: 'restaurant'
+        });
+
+        restaurants.push({
+          name: restaurant2,
+          mapUrl: mapMatches[1] ? mapMatches[1][2] : '#',
+          type: 'restaurant'
+        });
+      } else {
+        // Single restaurant - look for map link
+        const afterRestaurant = section.substring(match.index + match[0].length);
+        const mapMatch = afterRestaurant.match(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/);
+
+        restaurants.push({
+          name: restaurantText,
+          mapUrl: mapMatch ? mapMatch[2] : '#',
+          type: 'restaurant'
+        });
+      }
+    });
+  }
+
+  // Remove duplicates based on name
+  const uniqueRestaurants = restaurants.filter((restaurant, index, self) =>
+    index === self.findIndex(r => r.name === restaurant.name)
+  );
+
+  return uniqueRestaurants;
+};
+
+/**
+ * Parses price information, handling combo prices in format like "$10 + $8 = $18"
+ * Returns an object with individual prices and total for combos
+ */
+const parsePriceInfo = (priceText) => {
+  if (!priceText) return null;
+
+  const str = priceText.trim();
+const parsePriceInfo = (priceText, { isComboTitle = false, restaurantCount = 0 } = {}) => {
+  if (!priceText) return null;
+
+  const str = priceText.trim();
+  const likelyCombo = isComboTitle || restaurantCount > 1;
+
+  // 只提取第一个可见价格作为 total
+  const singlePriceMatch = str.match(/\$?(\d+(?:\.\d{1,2})?)/);
+  if (singlePriceMatch) {
+    const totalValue = parseFloat(singlePriceMatch[1]);
+
+    if (likelyCombo) {
+      return {
+        isCombo: true,
+        item1Price: null,
+        item2Price: null,
+        totalPrice: totalValue,
+        hasIncompleteBreakdown: true,
+        displayText: `Total: $${totalValue.toFixed(2)}`
+      };
+    }
+
+    return {
+      isCombo: false,
+      totalPrice: totalValue,
+      displayText: `$${totalValue.toFixed(2)}`
+    };
+  }
+
+  return {
+    isCombo: likelyCombo,
+    item1Price: null,
+    item2Price: null,
+    totalPrice: null,
+    hasIncompleteBreakdown: likelyCombo,
+    displayText: likelyCombo ? 'Total unavailable' : 'Price unavailable'
+  };
+};
+  // 1) Named combo format: "Salad: $13, Smoothie: $8, Total: $21"
+  const namedItemPattern = /([^:,\n]+?)\s*:\s*\$?(\d+(?:\.\d{2})?)/gi;
+  const namedItems = [];
+  let namedMatch;
+  let namedTotal = null;
+
+  while ((namedMatch = namedItemPattern.exec(str)) !== null) {
+    const name = namedMatch[1].trim();
+    const price = parseFloat(namedMatch[2]);
+    if (/^total$/i.test(name)) {
+      namedTotal = price;
+      continue;
+    }
+    if (/^price$/i.test(name)) {
+      continue;
+    }
+    namedItems.push({ name, price });
+  }
+
+  if (namedItems.length >= 2) {
+    const item1Price = namedItems[0].price;
+    const item2Price = namedItems[1].price;
+    const computedTotal = parseFloat((item1Price + item2Price).toFixed(2));
+
+    return {
+      isCombo: true,
+      items: namedItems,
+      item1Price,
+      item2Price,
+      totalPrice: computedTotal,
+      displayText: `${namedItems[0].name}: $${item1Price.toFixed(2)}, ${namedItems[1].name}: $${item2Price.toFixed(2)}, Total: $${computedTotal.toFixed(2)}`
+    };
+  }
+
+  // 2) Simple combo format: "$13 + $8 = $21"
+  const comboPricePattern = /\$?(\d+(?:\.\d{2})?)\s*\+\s*\$?(\d+(?:\.\d{2})?)\s*=\s*\$?(\d+(?:\.\d{2})?)/i;
+  const comboMatch = str.match(comboPricePattern);
+
+  if (comboMatch) {
+    const item1Price = parseFloat(comboMatch[1]);
+    const item2Price = parseFloat(comboMatch[2]);
+    const computedTotal = parseFloat((item1Price + item2Price).toFixed(2));
+
+    return {
+      isCombo: true,
+      item1Price,
+      item2Price,
+      totalPrice: computedTotal,
+      displayText: `$${item1Price.toFixed(2)} + $${item2Price.toFixed(2)} = $${computedTotal.toFixed(2)}`
+    };
+  }
+
+  // 3) Fallback: if it says Total and has at least two numbers, assume combo
+  const allNumbers = [...str.matchAll(/\$?(\d+(?:\.\d{2})?)/g)].map((m) => parseFloat(m[1]));
+  if (/total/i.test(str) && allNumbers.length >= 2) {
+    const item1Price = allNumbers[0];
+    const item2Price = allNumbers[1];
+    const computedTotal = parseFloat((item1Price + item2Price).toFixed(2));
+
+    return {
+      isCombo: true,
+      item1Price,
+      item2Price,
+      totalPrice: computedTotal,
+      displayText: `$${item1Price.toFixed(2)} + $${item2Price.toFixed(2)} = $${computedTotal.toFixed(2)}`
+    };
+  }
+
+  // Single price
+  const singlePriceMatch = str.match(/\$?(\d+(?:\.\d{2})?)/);
+  if (singlePriceMatch) {
+    return {
+      isCombo: false,
+      totalPrice: parseFloat(singlePriceMatch[1]),
+      displayText: `$${parseFloat(singlePriceMatch[1]).toFixed(2)}`
+    };
+  }
+
+  // Fallback: return original text
+  return {
+    isCombo: false,
+    totalPrice: null,
+    displayText: priceText
+  };
+};
+const convertReasonToTags = (reason) => {
+  if (!reason) return [];
+
+  const reasonText = reason.toLowerCase();
+
+  // Define keyword mappings for common value propositions
+  const keywordMappings = [
+    // Taste & Quality
+    { keywords: ['delicious', 'tasty', 'flavorful', 'rich', 'authentic', 'fresh'], tag: 'Rich flavor' },
+    { keywords: ['spicy', 'mild', 'balanced'], tag: 'Great taste' },
+
+    // Portion & Satisfaction
+    { keywords: ['filling', 'satisfying', 'generous', 'large portion', 'hearty'], tag: 'Filling' },
+    { keywords: ['light', 'healthy', 'fresh'], tag: 'Light & fresh' },
+
+    // Price & Value
+    { keywords: ['budget', 'affordable', 'cheap', 'value', 'inexpensive'], tag: 'Budget-friendly' },
+    { keywords: ['premium', 'quality'], tag: 'Good value' },
+
+    // Convenience & Speed
+    { keywords: ['quick', 'fast', 'speedy', 'convenient'], tag: 'Quick meal' },
+    { keywords: ['easy', 'simple'], tag: 'Easy option' },
+
+    // Popularity & Recommendation
+    { keywords: ['popular', 'favorite', 'recommended', 'best'], tag: 'Popular choice' },
+    { keywords: ['student', 'university', 'campus'], tag: 'Student favorite' },
+
+    // Dietary & Special
+    { keywords: ['vegetarian', 'vegan'], tag: 'Plant-based' },
+    { keywords: ['healthy', 'nutritious'], tag: 'Healthy choice' }
+  ];
+
+  const tags = [];
+
+  // Extract matching tags (limit to 3-4 most relevant)
+  keywordMappings.forEach(mapping => {
+    if (mapping.keywords.some(keyword => reasonText.includes(keyword))) {
+      if (!tags.includes(mapping.tag)) {
+        tags.push(mapping.tag);
+      }
+    }
+  });
+
+  // If no specific matches, try to extract short positive phrases
+  if (tags.length === 0) {
+    const shortPhrases = reasonText.match(/\b\w{3,12}\b/g) || [];
+    const positiveWords = shortPhrases.filter(word =>
+      ['great', 'good', 'best', 'perfect', 'excellent', 'amazing', 'wonderful'].includes(word)
+    );
+    if (positiveWords.length > 0) {
+      tags.push('Highly rated');
+    }
+  }
+
+  // Ensure we have at least some tags, default to generic positive ones
+  if (tags.length === 0) {
+    tags.push('Recommended');
+  }
+
+  // Limit to 3-4 tags maximum
+  return tags.slice(0, 4);
 };
 
 const buildCardBody = (lines) =>
@@ -44,7 +357,8 @@ const buildCardBody = (lines) =>
     .replace(/^Dish:\s*.+$/gim, '')
     .replace(/^Reason:\s*.+$/gim, '')
     .replace(/^Price:\s*.+$/gim, '')
-    .replace(/^Map:\s*\[[^\]]+\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+    .replace(/^Includes?:\s*.+$/gim, '')
+    .replace(/^Map:.*$/gim, '')
     .trim();
 
 const extractRestaurantCards = (content = '') => {
@@ -68,21 +382,32 @@ const extractRestaurantCards = (content = '') => {
     const section = normalizedContent.slice(sectionStart, sectionEnd).trim();
     const lines = section.split('\n');
     const title = lines[0].replace(/^##\s+/, '').trim();
-    const mapMatch = section.match(/Map:\s*\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/i);
+
+    // Extract dish name (prioritize explicit Food/Dish fields, fallback to title)
     const dish = extractCardField(section, 'Food') || extractCardField(section, 'Dish') || title;
-    const reason = extractCardField(section, 'Reason');
-    const price = extractCardField(section, 'Price');
+
+    // Convert long reason to short keyword tags
+    const reasonText = extractCardField(section, 'Reason');
+    const reasonTags = convertReasonToTags(reasonText);
+
+    // Extract price with combo support
+    const priceText = extractCardField(section, 'Price');
+    const priceInfo = parsePriceInfo(priceText);
+
+    // Extract multiple restaurants and map links
+    const restaurants = extractRestaurantsAndMaps(section);
+
+    // Build body content (remove redundant fields)
     const body = buildCardBody(lines);
 
     return {
       id: `${title}-${index}`,
       title,
       dish,
-      reason,
-      price,
+      reasonTags, // Array of short keyword tags instead of long text
+      priceInfo, // Structured price info with combo support
       body,
-      mapHref: mapMatch?.[2] ?? null,
-      mapLabel: mapMatch?.[1] ?? title,
+      restaurants, // Array of restaurant objects with name and mapUrl
       heroImage: FOOD_CARD_BACKGROUND_SRC,
     };
   });
@@ -204,60 +529,16 @@ export default function PageChatMessages({
 
                         <div className="grid gap-4">
                           {cards.map((card) => (
-                            <article
+                            <RecommendationCard
                               key={card.id}
-                              className="overflow-hidden rounded-[28px] border border-white/70 bg-[#fcf6ee] text-[#4e342e] shadow-[0_18px_45px_rgba(93,64,55,0.12)]"
-                            >
-                              <div className="relative h-64 overflow-hidden">
-                                <img
-                                  src={card.heroImage}
-                                  alt={`${card.title} background`}
-                                  className="h-full w-full object-cover"
-                                />
-                                <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(255,255,255,0.10)_0%,rgba(255,255,255,0.22)_52%,rgba(252,246,238,0.92)_100%)]" />
-
-                                <div className="absolute inset-x-0 bottom-0 p-5">
-                                  <h3 className="text-3xl font-semibold tracking-tight text-[#4e342e]">
-                                    {card.dish || card.title}
-                                  </h3>
-
-                                  {card.reason ? (
-                                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#6d4c41]">
-                                      {card.reason}
-                                    </p>
-                                  ) : null}
-
-                                  <div className="mt-4 flex flex-wrap gap-2 text-xs font-medium text-[#6d4c41]">
-                                    {card.price ? (
-                                      <span className="rounded-full border border-[#d7c4b6] bg-white/80 px-3 py-1.5 backdrop-blur-sm">
-                                        {card.price}
-                                      </span>
-                                    ) : null}
-                                  </div>
-                                </div>
-                              </div>
-
-                              <div className="space-y-4 border-t border-[#eaded2] bg-[#fcf6ee] p-5">
-                                {card.body ? (
-                                  <div className="prose prose-sm max-w-none prose-p:my-0 prose-li:my-1 prose-strong:text-[#4e342e] prose-li:text-[#6d4c41] prose-p:text-[#6d4c41]">
-                                    <MarkdownContent content={card.body} />
-                                  </div>
-                                ) : null}
-
-                                <div className="flex flex-wrap items-center gap-3">
-                                  {card.mapHref ? (
-                                    <a
-                                      href={card.mapHref}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="inline-flex items-center rounded-full border border-[#d7c4b6] bg-white px-4 py-2 text-xs font-semibold text-[#8d6e63] transition-colors hover:bg-[#f7efe6]"
-                                    >
-                                      {card.mapLabel}
-                                    </a>
-                                  ) : null}
-                                </div>
-                              </div>
-                            </article>
+                              dish={card.dish || card.title}
+                              reasonTags={card.reasonTags}
+                              priceInfo={card.priceInfo}
+                              heroImage={card.heroImage}
+                              body={card.body}
+                              restaurants={card.restaurants}
+                              title={card.title}
+                            />
                           ))}
                         </div>
                       </div>
