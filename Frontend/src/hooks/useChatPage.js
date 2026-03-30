@@ -43,33 +43,7 @@ const isEmptyDraftSession = (session) =>
   !session.sourceKey &&
   (!Array.isArray(session.messages) || session.messages.length === 0);
 
-const createDefaultSessions = () => [
-  normalizeSession({
-    id: 'sample-session',
-    title: 'Healthy Salad under $15',
-    updatedAt: Date.now() - 24 * 60 * 60 * 1000,
-    messages: [
-      {
-        id: 'sample-user-1',
-        role: 'user',
-        content: 'I need a salad under $15.',
-        timestamp: Date.now() - 24 * 60 * 60 * 1000,
-      },
-      {
-        id: 'sample-model-1',
-        role: 'model',
-        content: 'Sure! Green Bowl is just 5 mins away and costs $12. Here is a preview:',
-        timestamp: Date.now() - 24 * 60 * 60 * 1000 + 60 * 1000,
-        image: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=400',
-        recommendation: {
-          name: 'Green Bowl Salad',
-          rating: '4.9 ★',
-          desc: '150m away • Mixed greens & avocado',
-        },
-      },
-    ],
-  }),
-];
+const createDefaultSessions = () => [];
 
 const createSearchSession = (searchContext, sourceKey) =>
   normalizeSession({
@@ -93,12 +67,13 @@ const createSearchSession = (searchContext, sourceKey) =>
     ],
   });
 
-const createDraftSession = () => ({
-  id: createId(),
+const createDraftSession = (overrides = {}) => ({
+  id: overrides.id ?? createId(),
   title: DEFAULT_CHAT_TITLE,
   sourceKey: null,
   updatedAt: Date.now(),
   messages: [],
+  ...overrides,
 });
 
 const loadInitialSessions = () => {
@@ -221,7 +196,7 @@ export const useChatPage = (searchContext) => {
     setSessions((previousSessions) => {
       const session =
         previousSessions.find((item) => item.id === sessionId) ||
-        createDraftSession();
+        createDraftSession({ id: sessionId });
       const nextSession = buildUpdatedSession(session, nextMessages, overrides);
 
       return [
