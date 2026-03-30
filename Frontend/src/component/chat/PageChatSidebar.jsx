@@ -33,7 +33,7 @@ export default function PageChatSidebar({
   };
 
   return (
-    <aside className="mr-6 flex w-64 flex-col rounded-3xl border border-white/50 bg-white/40 p-4 shadow-sm backdrop-blur-md transition-all">
+    <aside className="mr-6 flex h-full w-64 min-h-0 flex-col overflow-hidden rounded-3xl border border-white/50 bg-white/40 p-4 shadow-sm backdrop-blur-md transition-all">
       <div className="mb-6 flex shrink-0 cursor-default items-center gap-3 px-2">
         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8d6e63] text-xl text-white shadow-md">
           🍜
@@ -52,7 +52,7 @@ export default function PageChatSidebar({
         <Plus size={18} className="ml-auto" />
       </button>
 
-      <div className="custom-scrollbar -mx-2 flex-1 overflow-y-auto px-2">
+      <div className="custom-scrollbar -mx-2 min-h-0 flex-1 overflow-y-auto px-2">
         <div className="mb-3 flex items-center gap-2 px-2 text-xs font-bold uppercase tracking-wider text-stone-500">
           <History size={14} />
           <span className="flex-1">Recent Chats</span>
