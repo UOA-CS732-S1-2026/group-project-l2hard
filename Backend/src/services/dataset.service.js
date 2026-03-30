@@ -233,6 +233,59 @@ export const findMenuItemByName = (name = '', dataset = {}) => {
   );
 };
 
+const getCardMenuItemsFromDataset = (title = '', priceLine = '', dataset = {}) => {
+  const directMatch = findMenuItemByName(title, dataset);
+  if (directMatch) return [directMatch];
+
+  const comboItems = [];
+  const namedComboRgx = /([^:,\n]+?)\s*:\s*\$?(\d+(?:\.\d{2})?)/gi;
+  let match;
+
+  while ((match = namedComboRgx.exec(priceLine)) !== null) {
+    const itemName = match[1].trim();
+    if (!itemName || /^total$/i.test(itemName)) continue;
+
+    const menuEntry = findMenuItemByName(itemName, dataset);
+    if (menuEntry) {
+      comboItems.push(menuEntry);
+    }
+  }
+
+  if (comboItems.length >= 2) {
+    return comboItems.slice(0, 2);
+  }
+
+  const comboCandidates = title.includes('+')
+    ? title.split('+').map((part) => part.trim()).filter(Boolean)
+    : title.toLowerCase().includes(' and ')
+    ? title.split(/\s+and\s+/i).map((part) => part.trim()).filter(Boolean)
+    : [];
+
+  if (comboCandidates.length === 2) {
+    const itemA = findMenuItemByName(comboCandidates[0], dataset);
+    const itemB = findMenuItemByName(comboCandidates[1], dataset);
+
+    if (itemA && itemB) {
+      return [itemA, itemB];
+    }
+  }
+
+  return [];
+};
+
+const buildMapLines = (menuItems = []) => {
+  const uniqueRestaurants = menuItems.filter(
+    (item, index, items) =>
+      item?.restaurantName &&
+      item?.googleMapsUrl &&
+      index === items.findIndex((candidate) => candidate.restaurantName === item.restaurantName)
+  );
+
+  return uniqueRestaurants
+    .map((item) => `Map: [${item.restaurantName}](${item.googleMapsUrl})`)
+    .join('\n');
+};
+
 export const adjustTextPricesFromDataset = (text = '', dataset = {}) => {
   if (!text || !dataset.availableMenuItems) return text;
 
@@ -243,72 +296,39 @@ export const adjustTextPricesFromDataset = (text = '', dataset = {}) => {
     const priceLineMatch = cardBody.match(priceLineRgx);
     if (!priceLineMatch?.length) return fullMatch;
 
-    const menuItem = findMenuItemByName(title, dataset);
+    const firstPriceLine = priceLineMatch[0];
+    const menuItems = getCardMenuItemsFromDataset(title, firstPriceLine, dataset);
+    const menuItem = menuItems.length === 1 ? menuItems[0] : null;
     let updatedPriceLine;
 
     if (menuItem) {
       updatedPriceLine = `Price: $${Number(menuItem.price).toFixed(2)}`;
     } else {
-      // Try to parse named combo items in the price line and recalc
-      const comboItems = [];
-      const namedComboRgx = /([^:,\n]+?)\s*:\s*\$?(\d+(?:\.\d{2})?)/gi;
-      let match;
-
-      const firstPriceLine = priceLineMatch[0];
-
-      while ((match = namedComboRgx.exec(firstPriceLine)) !== null) {
-        const itemName = match[1].trim();
-        const menuEntry = findMenuItemByName(itemName, dataset);
-        const price = menuEntry ? menuEntry.price : parseFloat(match[2]);
-        if (itemName && !/^total$/i.test(itemName)) {
-          comboItems.push({ name: itemName, price: Number(price) });
-        }
-      }
-
-      if (comboItems.length >= 2) {
-        const total = comboItems.reduce((sum, item) => sum + item.price, 0);
-        const comboText = comboItems
+      // Only trust combo item prices when both item names can be resolved from the dataset.
+      if (menuItems.length >= 2) {
+        const total = menuItems.reduce((sum, item) => sum + Number(item.price), 0);
+        const comboText = menuItems
           .slice(0, 2)
           .map((item) => `${item.name}: $${item.price.toFixed(2)}`)
           .join(', ');
 
         updatedPriceLine = `Price: ${comboText}, Total: $${total.toFixed(2)}`;
       }
-
-      if (!updatedPriceLine) {
-        // If title has combo pattern and price line is a total-only number, derive from dataset items.
-        const comboCandidates = title.includes('+')
-          ? title.split('+').map((p) => p.trim()).filter(Boolean)
-          : title.toLowerCase().includes(' and ')
-          ? title.split(/\s+and\s+/i).map((p) => p.trim()).filter(Boolean)
-          : [];
-
-        if (comboCandidates.length === 2) {
-          const itemA = findMenuItemByName(comboCandidates[0], dataset);
-          const itemB = findMenuItemByName(comboCandidates[1], dataset);
-
-          if (itemA && itemB) {
-            const comboTotal = Number((itemA.price + itemB.price).toFixed(2));
-            updatedPriceLine =
-              `Price: ${itemA.name}: $${itemA.price.toFixed(2)}, ${itemB.name}: $${itemB.price.toFixed(2)}, Total: $${comboTotal.toFixed(2)}`;
-          }
-        }
-      }
-
-      if (!updatedPriceLine) {
-        const simpleComboRgx = /\$?(\d+(?:\.\d{2})?)\s*\+\s*\$?(\d+(?:\.\d{2})?)/;
-        const simpleMatch = firstPriceLine.match(simpleComboRgx);
-        if (simpleMatch) {
-          const item1 = Number(simpleMatch[1]);
-          const item2 = Number(simpleMatch[2]);
-          updatedPriceLine = `Price: $${item1.toFixed(2)} + $${item2.toFixed(2)} = $${(item1 + item2).toFixed(2)}`;
-        }
-      }
     }
 
     if (!updatedPriceLine) return fullMatch;
 
-    const updatedBody = cardBody.replace(priceLineRgx, updatedPriceLine);
+    const mapLineRgx = /^Map:\s*.*$/gim;
+    const updatedMapLines = buildMapLines(menuItems);
+    let updatedBody = cardBody.replace(priceLineRgx, updatedPriceLine);
+
+    if (updatedMapLines) {
+      updatedBody = mapLineRgx.test(updatedBody)
+        ? updatedBody.replace(mapLineRgx, '').trimEnd()
+        : updatedBody.trimEnd();
+      updatedBody = `${updatedBody}\n${updatedMapLines}\n`;
+    }
+
     return `${titleLine}\n${updatedBody}`;
   });
 };

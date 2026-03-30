@@ -77,30 +77,14 @@ const extractRestaurantsAndMaps = (section) => {
 
   // Pattern 2: Map: [Label](url) format - associate with preceding restaurant
   const mapLinkMatches = [...section.matchAll(/Map:\s*\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/gi)];
-  mapLinkMatches.forEach((match, index) => {
+  mapLinkMatches.forEach((match) => {
     const mapLabel = match[1].trim();
     const mapUrl = match[2].trim();
-
-    // Try to find the associated restaurant by looking at the content before this map link
-    const beforeMap = section.substring(0, match.index);
-    const restaurantMatches = [...beforeMap.matchAll(/Restaurant:\s*(.+?)(?=\n|$)/gi)];
-    const lastRestaurant = restaurantMatches[restaurantMatches.length - 1];
-
-    if (lastRestaurant && restaurants.length === 0) {
-      // If we found a restaurant before this map link and no restaurants extracted yet
-      restaurants.push({
-        name: lastRestaurant[1].trim(),
-        mapUrl: mapUrl,
-        type: 'restaurant'
-      });
-    } else if (restaurants.length === 0) {
-      // Fallback: use the map label as restaurant name
-      restaurants.push({
-        name: mapLabel,
-        mapUrl: mapUrl,
-        type: 'map'
-      });
-    }
+    restaurants.push({
+      name: mapLabel,
+      mapUrl,
+      type: 'map'
+    });
   });
 
   // Pattern 3: Handle combo format like "Restaurant A and Restaurant B"
@@ -159,61 +143,20 @@ const extractRestaurantsAndMaps = (section) => {
  * Parses price information, handling combo prices in format like "$10 + $8 = $18"
  * Returns an object with individual prices and total for combos
  */
-const parsePriceInfo = (priceText) => {
-  if (!priceText) return null;
-
-  const str = priceText.trim();
 const parsePriceInfo = (priceText, { isComboTitle = false, restaurantCount = 0 } = {}) => {
   if (!priceText) return null;
 
   const str = priceText.trim();
   const likelyCombo = isComboTitle || restaurantCount > 1;
-
-  // 只提取第一个可见价格作为 total
-  const singlePriceMatch = str.match(/\$?(\d+(?:\.\d{1,2})?)/);
-  if (singlePriceMatch) {
-    const totalValue = parseFloat(singlePriceMatch[1]);
-
-    if (likelyCombo) {
-      return {
-        isCombo: true,
-        item1Price: null,
-        item2Price: null,
-        totalPrice: totalValue,
-        hasIncompleteBreakdown: true,
-        displayText: `Total: $${totalValue.toFixed(2)}`
-      };
-    }
-
-    return {
-      isCombo: false,
-      totalPrice: totalValue,
-      displayText: `$${totalValue.toFixed(2)}`
-    };
-  }
-
-  return {
-    isCombo: likelyCombo,
-    item1Price: null,
-    item2Price: null,
-    totalPrice: null,
-    hasIncompleteBreakdown: likelyCombo,
-    displayText: likelyCombo ? 'Total unavailable' : 'Price unavailable'
-  };
-};
   // 1) Named combo format: "Salad: $13, Smoothie: $8, Total: $21"
   const namedItemPattern = /([^:,\n]+?)\s*:\s*\$?(\d+(?:\.\d{2})?)/gi;
   const namedItems = [];
   let namedMatch;
-  let namedTotal = null;
 
   while ((namedMatch = namedItemPattern.exec(str)) !== null) {
     const name = namedMatch[1].trim();
     const price = parseFloat(namedMatch[2]);
-    if (/^total$/i.test(name)) {
-      namedTotal = price;
-      continue;
-    }
+    if (/^total$/i.test(name)) continue;
     if (/^price$/i.test(name)) {
       continue;
     }
@@ -272,18 +215,33 @@ const parsePriceInfo = (priceText, { isComboTitle = false, restaurantCount = 0 }
   // Single price
   const singlePriceMatch = str.match(/\$?(\d+(?:\.\d{2})?)/);
   if (singlePriceMatch) {
+    const totalValue = parseFloat(singlePriceMatch[1]);
+
+    if (likelyCombo) {
+      return {
+        isCombo: true,
+        item1Price: null,
+        item2Price: null,
+        totalPrice: totalValue,
+        hasIncompleteBreakdown: true,
+        displayText: `Total: $${totalValue.toFixed(2)}`
+      };
+    }
+
     return {
       isCombo: false,
-      totalPrice: parseFloat(singlePriceMatch[1]),
-      displayText: `$${parseFloat(singlePriceMatch[1]).toFixed(2)}`
+      totalPrice: totalValue,
+      displayText: `$${totalValue.toFixed(2)}`
     };
   }
 
-  // Fallback: return original text
   return {
-    isCombo: false,
+    isCombo: likelyCombo,
+    item1Price: null,
+    item2Price: null,
     totalPrice: null,
-    displayText: priceText
+    hasIncompleteBreakdown: likelyCombo,
+    displayText: likelyCombo ? 'Total unavailable' : 'Price unavailable'
   };
 };
 const convertReasonToTags = (reason) => {
@@ -357,8 +315,13 @@ const buildCardBody = (lines) =>
     .replace(/^Dish:\s*.+$/gim, '')
     .replace(/^Reason:\s*.+$/gim, '')
     .replace(/^Price:\s*.+$/gim, '')
+    .replace(/^Restaurant:\s*.+$/gim, '')
     .replace(/^Includes?:\s*.+$/gim, '')
     .replace(/^Map:.*$/gim, '')
+    .replace(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/gim, '')
+    .replace(/^[^\[\n]*\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+    .replace(/^https?:\/\/\S+$/gim, '')
+    .replace(/^[A-Za-z0-9_-]{3,}\)$/gim, '')
     .trim();
 
 const extractRestaurantCards = (content = '') => {

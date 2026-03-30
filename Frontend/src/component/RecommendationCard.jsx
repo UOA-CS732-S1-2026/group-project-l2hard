@@ -78,6 +78,34 @@ const getFoodEmoji = (text) => {
   return null;
 };
 
+const formatPrice = (value) => {
+  const amount = Number(value);
+
+  if (!Number.isFinite(amount)) return null;
+
+  return `$${amount.toFixed(2)}`;
+};
+
+const getCardPriceText = (priceInfo) => {
+  if (!priceInfo) return '';
+
+  if (priceInfo.isCombo) {
+    const firstPrice = formatPrice(priceInfo.item1Price);
+    const secondPrice = formatPrice(priceInfo.item2Price);
+    const totalPrice = formatPrice(priceInfo.totalPrice);
+
+    if (firstPrice && secondPrice && totalPrice) {
+      return `${firstPrice} + ${secondPrice} = ${totalPrice}`;
+    }
+
+    if (totalPrice) {
+      return `Total: ${totalPrice}`;
+    }
+  }
+
+  return formatPrice(priceInfo.totalPrice) || priceInfo.displayText;
+};
+
 export default function RecommendationCard({
   dish,
   reasonTags,
@@ -88,6 +116,7 @@ export default function RecommendationCard({
   title,
 }) {
   const displayDish = dish || title;
+  const cardPriceText = getCardPriceText(priceInfo);
 
   return (
     <article className="group overflow-hidden rounded-[28px] border border-stone-100/80 bg-white shadow-[0_8px_32px_rgba(93,64,55,0.08)] transition-all duration-300 hover:shadow-[0_16px_48px_rgba(93,64,55,0.15)] hover:-translate-y-1">
@@ -130,7 +159,7 @@ export default function RecommendationCard({
               <span className={`font-bold text-orange-600 ${
                 priceInfo.isCombo ? 'text-sm' : 'text-base'
               }`}>
-                {priceInfo.displayText}
+                {cardPriceText}
               </span>
               {priceInfo.isCombo && (
                 <span className="ml-2 text-xs font-medium text-orange-500 bg-orange-100 px-2 py-0.5 rounded-full">
@@ -172,14 +201,6 @@ export default function RecommendationCard({
             ) : (
               // Multiple restaurants (combo recommendations)
               <div className="space-y-3">
-                <div className="flex items-center gap-2">
-                  <div className="text-xs font-medium text-stone-600 uppercase tracking-wide">
-                    Combo Available at:
-                  </div>
-                  <div className="inline-flex items-center px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-700 rounded-full">
-                    {restaurants.length} restaurants
-                  </div>
-                </div>
                 <div className="grid gap-2">
                   {restaurants.map((restaurant, index) => (
                     <div key={index} className="flex items-center justify-between bg-stone-50/50 rounded-lg p-3 border border-stone-100/50">
