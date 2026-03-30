@@ -1,88 +1,70 @@
-import { useState, useEffect } from 'react'; 
+import { useMemo, useState } from 'react'; 
 import Navbar from '../component/Navbar'; 
 import Search from '../component/Search';
 import FoodCard from '../component/FoodCard';
 
+const mains = [
+  { id: 'm1', type: 'Main Dish', name: 'Premium Wagyu Steak', price: 25, cuisineEmoji: '🥩', imageUrl: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?w=800', suggestion: 'Indulge in a premium choice, perfectly aged.' },
+  { id: 'm2', type: 'Main Dish', name: "Sector's Finest Ramen", price: 15, cuisineEmoji: '🍜', imageUrl: 'https://images.unsplash.com/photo-1591814468924-caf88d1232e1?w=800', suggestion: 'Hearty and perfectly within the UoA Sector vibes.' },
+  { id: 'm3', type: 'Main Dish', name: 'Classic Cheeseburger', price: 10, cuisineEmoji: '🍔', imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800', suggestion: 'A quick and delicious bite on a budget.' },
+];
+
+const drinks = [
+  { id: 'd1', type: 'Drinks', name: 'Vintage Wine Glass', price: 10, cuisineEmoji: '🍷', imageUrl: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800', suggestion: 'Elegant pairing for a nice meal.' },
+  { id: 'd2', type: 'Drinks', name: 'The Keg: Craft Lager', price: 5, cuisineEmoji: '🍺', imageUrl: 'https://images.unsplash.com/photo-1608270586620-248524c67de9?w=800', suggestion: 'Refreshing draft lager. Perfect companion.' },
+];
+
+const desserts = [
+  { id: 'ds1', type: 'Dessert', name: 'Classic Tiramisu', price: 8, cuisineEmoji: '🍰', imageUrl: 'https://images.unsplash.com/photo-1571115177098-24c42de1bd0f?w=800', suggestion: 'A rich Italian finish to your meal.' },
+  { id: 'ds2', type: 'Dessert', name: 'Vanilla Ice Cream', price: 4, cuisineEmoji: '🍦', imageUrl: 'https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?w=800', suggestion: 'Simple, cooling, and sweet.' },
+];
+
+const buildOffersForBudget = (budget) => {
+  const targetBudget = Number(budget);
+  let bestCombo = [];
+  let minDiff = Infinity;
+  const optionalDrinks = [...drinks, { price: 0, isNone: true }];
+  const optionalDesserts = [...desserts, { price: 0, isNone: true }];
+
+  mains.forEach((main) => {
+    optionalDrinks.forEach((drink) => {
+      optionalDesserts.forEach((dessert) => {
+        const total = main.price + drink.price + dessert.price;
+
+        if (total > targetBudget) {
+          return;
+        }
+
+        const diff = targetBudget - total;
+        if (diff < minDiff) {
+          minDiff = diff;
+          const combo = [{ ...main, distance: '300m' }];
+
+          if (!drink.isNone) combo.push({ ...drink, distance: '450m' });
+          if (!dessert.isNone) combo.push({ ...dessert, distance: '200m' });
+
+          bestCombo = combo;
+        }
+      });
+    });
+  });
+
+  if (bestCombo.length > 0) {
+    return bestCombo;
+  }
+
+  return [...mains, ...drinks, ...desserts]
+    .filter((item) => item.price <= targetBudget)
+    .map((item, index) => ({ ...item, distance: '100m', id: `single-${index}` }));
+};
 
 export default function Homepage() {
   const [budget, setBudget] = useState(15);
   const [cuisine, setCuisine] = useState('Salad'); 
   const [distance, setDistance] = useState('1');
-  
+  const currentOffers = useMemo(() => buildOffersForBudget(budget), [budget]);
 
-  // 🟢 1. 核心修改：将原本静态的 currentOffers 变成状态，方便随 budget 动态更新
-  const [currentOffers, setCurrentOffers] = useState([]);
-  
-  // 🟢 2. 核心修改：引入 selectedOfferId 状态，用来管理哪个 FoodCard 被选中。满足你选取时有左边图标的需求。
-  const [selectedOfferId, setSelectedOfferId] = useState(null);
-
-  // 🟢 3. 核心修改：使用 useEffect 监听 budget 的变化，动态计算 Main+Drink+Dessert 组合
-  // (这里模拟从 MongoDB 获取数据并进行穷举匹配，接入后端时只需 fetch(`/api/recommend?budget=${budget}`) 并 set 结果)
-  useEffect(() => {
-    const targetBudget = Number(budget);
-
-    // 🟢 4. 模拟数据库：加入 Main, Drinks, Dessert 三类数据
-    const mains = [
-      { id: 'm1', type: "Main Dish", name: "Premium Wagyu Steak", price: 25, cuisineEmoji: "🥩", imageUrl: "https://images.unsplash.com/photo-1600891964092-4316c288032e?w=800", suggestion: "Indulge in a premium choice, perfectly aged." },
-      { id: 'm2', type: "Main Dish", name: "Sector's Finest Ramen", price: 15, cuisineEmoji: "🍜", imageUrl: "https://images.unsplash.com/photo-1591814468924-caf88d1232e1?w=800", suggestion: "Hearty and perfectly within the UoA Sector vibes." },
-      { id: 'm3', type: "Main Dish", name: "Classic Cheeseburger", price: 10, cuisineEmoji: "🍔", imageUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800", suggestion: "A quick and delicious bite on a budget." }
-    ];
-
-    const drinks = [
-      { id: 'd1', type: "Drinks", name: "Vintage Wine Glass", price: 10, cuisineEmoji: "🍷", imageUrl: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800", suggestion: "Elegant pairing for a nice meal." },
-      { id: 'd2', type: "Drinks", name: "The Keg: Craft Lager", price: 5, cuisineEmoji: "🍺", imageUrl: "https://images.unsplash.com/photo-1608270586620-248524c67de9?w=800", suggestion: "Refreshing draft lager. Perfect companion." }
-    ];
-
-    const desserts = [
-      { id: 'ds1', type: "Dessert", name: "Classic Tiramisu", price: 8, cuisineEmoji: "🍰", imageUrl: "https://images.unsplash.com/photo-1571115177098-24c42de1bd0f?w=800", suggestion: "A rich Italian finish to your meal." },
-      { id: 'ds2', type: "Dessert", name: "Vanilla Ice Cream", price: 4, cuisineEmoji: "🍦", imageUrl: "https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?w=800", suggestion: "Simple, cooling, and sweet." }
-    ];
-
-    let bestCombo = [];
-    let minDiff = Infinity;
-
-    // 为了允许组合中缺少饮料或甜点（例如：只吃主食），我们在可选列表中加入“无 (价格为0)”的选项
-    const optionalDrinks = [...drinks, { price: 0, isNone: true }];
-    const optionalDesserts = [...desserts, { price: 0, isNone: true }];
-
-    // 🟢 5. 匹配算法：穷举 Mains × OptionalDrinks × OptionalDesserts，寻找最接近 Budget 的组合
-    mains.forEach(main => {
-      optionalDrinks.forEach(drink => {
-        optionalDesserts.forEach(dessert => {
-          const total = main.price + drink.price + dessert.price;
-          
-          if (total <= targetBudget) {
-            const diff = targetBudget - total;
-            if (diff < minDiff) {
-              minDiff = diff; 
-              
-              // 组装最终结果，排查掉 "无" 的选项
-              const combo = [{ ...main, distance: "300m" }];
-              if (!drink.isNone) combo.push({ ...drink, distance: "450m" });
-              if (!dessert.isNone) combo.push({ ...dessert, distance: "200m" });
-              
-              bestCombo = combo;
-            }
-          }
-        });
-      });
-    });
-
-    // 🟢 6. 更新当前推荐列表：如果有最佳组合则渲染，否则提供预算内单品兜底
-    if (bestCombo.length > 0) {
-      setCurrentOffers(bestCombo);
-      // 默认选中第一个主食卡片
-      setSelectedOfferId(bestCombo[0].id);
-    } else {
-      const affordable = [...mains, ...drinks, ...desserts].filter(item => item.price <= targetBudget);
-      setCurrentOffers(affordable.map((item, index) => ({ ...item, distance: "100m", id: `single-${index}` })));
-      // 如果没有最佳组合，则不默认选中
-      setSelectedOfferId(null);
-    }
-  }, [budget]);
-
-  // 获取背景常亮 Emoji
-  const permanentEmoji = currentOffers.length > 0 ? currentOffers[0].cuisineEmoji : "🍽️";
+  const permanentEmoji = currentOffers.length > 0 ? currentOffers[0].cuisineEmoji : '🍽️';
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden">
@@ -126,7 +108,6 @@ export default function Homepage() {
               <div className="flex flex-col gap-8 mb-32 relative z-10">
                 {currentOffers.length > 0 ? (
                   currentOffers.map((offer) => (
-                    // 🟢 7. 核心修改：传递 isSelected prop 给 FoodCard，通过 id 来判断是否被选中。
                     <FoodCard 
                       key={offer.id} 
                       name={offer.name} 
@@ -135,7 +116,6 @@ export default function Homepage() {
                       suggestion={offer.suggestion}
                       image={offer.imageUrl} 
                       mealType={offer.type}  
-                      isSelected={offer.id === selectedOfferId}
                     />
                   ))
                 ) : (
