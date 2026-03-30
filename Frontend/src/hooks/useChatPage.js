@@ -12,6 +12,8 @@ import {
   requestConversationTitle,
 } from '../services/chatApi.js';
 
+// Create stable local ids for chat sessions and messages.
+// 为聊天会话和消息创建稳定的本地 id。
 const createId = () => crypto.randomUUID();
 
 const normalizeMessage = (message) => ({
@@ -32,6 +34,14 @@ const normalizeSession = (session) => ({
     ? session.messages.map(normalizeMessage)
     : [],
 });
+
+// Treat empty untitled chats as disposable drafts so they do not pile up in the sidebar.
+// 将没有内容且未命名的聊天视为可丢弃草稿，避免它们堆积在侧边栏。
+const isEmptyDraftSession = (session) =>
+  Boolean(session) &&
+  (session.title ?? DEFAULT_CHAT_TITLE) === DEFAULT_CHAT_TITLE &&
+  !session.sourceKey &&
+  (!Array.isArray(session.messages) || session.messages.length === 0);
 
 const createDefaultSessions = () => [
   normalizeSession({
@@ -105,7 +115,14 @@ const loadInitialSessions = () => {
       return createDefaultSessions();
     }
 
-    return parsedSessions.map(normalizeSession);
+    const normalizedSessions = parsedSessions.map(normalizeSession);
+    const persistedSessions = normalizedSessions.filter(
+      (session) => !isEmptyDraftSession(session)
+    );
+
+    return persistedSessions.length > 0
+      ? persistedSessions
+      : createDefaultSessions();
   } catch (error) {
     console.error('Failed to parse chat sessions', error);
     return createDefaultSessions();
@@ -142,7 +159,10 @@ export const useChatPage = (searchContext) => {
   const currentMessages = activeSession?.messages ?? [];
 
   useEffect(() => {
-    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(sessions));
+    const persistedSessions = sessions.filter(
+      (session) => !isEmptyDraftSession(session)
+    );
+    localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(persistedSessions));
   }, [sessions]);
 
   useEffect(() => {
@@ -206,7 +226,11 @@ export const useChatPage = (searchContext) => {
 
       return [
         nextSession,
-        ...previousSessions.filter((item) => item.id !== nextSession.id),
+        ...previousSessions.filter(
+          (item) =>
+            item.id !== nextSession.id &&
+            !isEmptyDraftSession(item)
+        ),
       ];
     });
   };
@@ -267,7 +291,6 @@ export const useChatPage = (searchContext) => {
       const decoder = new TextDecoder();
       const modelMessageId = createId();
       let modelContent = '';
-      let hasReceivedFirstChunk = false;
 
       while (true) {
         const { value, done } = await reader.read();
@@ -276,25 +299,20 @@ export const useChatPage = (searchContext) => {
         const chunk = decoder.decode(value, { stream: true });
         if (!chunk) continue;
 
-        if (!hasReceivedFirstChunk) {
-          hasReceivedFirstChunk = true;
-          setPendingReply(null);
-        }
-
         modelContent += chunk;
-
-        updateSessionMessages(targetSessionId, [
-          ...nextMessages,
-          {
-            id: modelMessageId,
-            role: 'model',
-            content: modelContent,
-            timestamp: Date.now(),
-          },
-        ]);
       }
 
       setPendingReply(null);
+
+      updateSessionMessages(targetSessionId, [
+        ...nextMessages,
+        {
+          id: modelMessageId,
+          role: 'model',
+          content: modelContent,
+          timestamp: Date.now(),
+        },
+      ]);
 
       const sessionNeedsGeneratedTitle =
         (baseSession.title ?? DEFAULT_CHAT_TITLE) === DEFAULT_CHAT_TITLE &&
@@ -336,9 +354,12 @@ export const useChatPage = (searchContext) => {
   };
 
   const handleNewChat = () => {
-    const newSession = createDraftSession();
-    setSessions((previousSessions) => [newSession, ...previousSessions]);
-    setActiveSessionId(newSession.id);
+    // Start a fresh draft without inserting an empty chat into the sidebar.
+    // 开启新的草稿聊天时，不要先往侧边栏插入空会话。
+    setSessions((previousSessions) =>
+      previousSessions.filter((session) => !isEmptyDraftSession(session))
+    );
+    setActiveSessionId(null);
     setInputValue('');
     setPendingReply(null);
     setIsLoading(false);
@@ -370,11 +391,9 @@ export const useChatPage = (searchContext) => {
     localStorage.removeItem(CHAT_STORAGE_KEY);
   };
 
-  const pendingReplyLabel = !pendingReply
-    ? ''
-    : pendingReply.stage === 'sending'
-      ? `Forkcast is thinking... ${elapsedSeconds}s`
-      : `Forkcast is working... ${elapsedSeconds}s`;
+  // Keep the pending copy simple so the UI can swap cleanly from spinner to cards.
+  // 保持等待文案简洁，这样界面可以从转圈平滑切换到卡片。
+  const pendingReplyLabel = pendingReply ? 'Forkcast is thinking...' : '';
 
   return {
     activeSessionId,
