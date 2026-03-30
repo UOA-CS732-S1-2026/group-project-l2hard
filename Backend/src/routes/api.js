@@ -1,6 +1,7 @@
 import express from 'express';
 import authRouter from './auth.route.js';
 import userRouter from './user.route.js';
+import aiRoutes from './ai.routes.js';
 
 const router = express.Router();
 
@@ -12,5 +13,5 @@ router.get('/test', (req, res) => {
 // mount sub routes
 router.use('/auth', authRouter);
 router.use('/users', userRouter);
-
+router.use('/ai', aiRoutes);
 export default router;
