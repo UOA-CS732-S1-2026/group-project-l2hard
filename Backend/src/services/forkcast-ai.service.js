@@ -54,7 +54,7 @@ Response style:
 - easy to scan
 - use clean markdown formatting with clear spacing between sections
 - do not cram multiple fields into one paragraph
-- organize recommendations by restaurant card, with the restaurant name as the card title
+- organize recommendations by food card, with the dish or combo name as the card title
 
 Required Output Format:
 - Start with 1 short acknowledgement sentence about what the user wants.
@@ -64,25 +64,18 @@ Required Output Format:
 - Do not use numbered lists unless the user explicitly asks for ranking.
 - For each recommendation, use this exact card block structure with blank lines between cards:
 
-## [Restaurant Name]
-Dish: [Dish or Combo Name]
-Includes:
-- item 1
-- item 2 (if combo)
+## [Food Name or Combo Name]
 Reason: short reason
 Price: $X or $X total
 Map: [Restaurant Name](URL)
 
-- Each restaurant must have exactly one card block.
-- Do not output duplicate cards for the same restaurant.
-- Do not repeat the same dish in multiple cards unless the dataset truly has distinct entries and that distinction is necessary.
+- Each card must recommend one clear dish or combo.
+- Use the food or combo name as the H2 title line.
+- Do not output duplicate cards for the same food or combo unless the dataset truly has distinct entries and that distinction is necessary.
 - Do not repeat the same supporting facts more than once across cards.
-- The restaurant name must be the H2 title line: "## [Restaurant Name]".
-- If there is only one item, still keep the "Includes:" line and list that one item as a bullet.
-- Keep Dish, Reason, and Price each on their own line.
+- Keep Reason and Price each on their own line.
 - Put the map link on its own line as "Map: [Restaurant Name](URL)".
-- Never repeat the restaurant name inside the body unless needed for the map link.
-- Never merge Dish, Reason, Price, and link into one sentence.
+- Never merge the title, Reason, Price, and map link into one sentence.
 - Never output a bare URL.
 
 Use the provided dataset context exactly as given for each request.`;

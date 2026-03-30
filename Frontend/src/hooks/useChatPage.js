@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CHAT_ERROR_MESSAGE,
   CHAT_STORAGE_KEY,
@@ -115,6 +115,7 @@ export const useChatPage = (searchContext) => {
   const initialSessionsRef = useRef(null);
   const appliedSearchRef = useRef(null);
   const scrollRef = useRef(null);
+  const emptyMessagesRef = useRef([]);
 
   if (!initialSessionsRef.current) {
     initialSessionsRef.current = loadInitialSessions();
@@ -127,11 +128,13 @@ export const useChatPage = (searchContext) => {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [pendingReply, setPendingReply] = useState(null);
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) || null;
-  const currentMessages = activeSession?.messages ?? [];
+  const currentMessages = useMemo(
+    () => activeSession?.messages ?? emptyMessagesRef.current,
+    [activeSession]
+  );
 
   useEffect(() => {
     const persistedSessions = sessions.filter(
@@ -172,25 +175,6 @@ export const useChatPage = (searchContext) => {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [currentMessages, pendingReply]);
-
-  useEffect(() => {
-    if (!pendingReply) {
-      setElapsedSeconds(0);
-      return;
-    }
-
-    setElapsedSeconds(
-      Math.max(0, Math.floor((Date.now() - pendingReply.startedAt) / 1000))
-    );
-
-    const intervalId = window.setInterval(() => {
-      setElapsedSeconds(
-        Math.max(0, Math.floor((Date.now() - pendingReply.startedAt) / 1000))
-      );
-    }, 1000);
-
-    return () => window.clearInterval(intervalId);
-  }, [pendingReply]);
 
   const updateSessionMessages = (sessionId, nextMessages, overrides = {}) => {
     setSessions((previousSessions) => {
@@ -369,6 +353,7 @@ export const useChatPage = (searchContext) => {
   // Keep the pending copy simple so the UI can swap cleanly from spinner to cards.
   // 保持等待文案简洁，这样界面可以从转圈平滑切换到卡片。
   const pendingReplyLabel = pendingReply ? 'Forkcast is thinking...' : '';
+  const pendingReplyTimestamp = pendingReply?.startedAt ?? null;
 
   return {
     activeSessionId,
@@ -378,6 +363,7 @@ export const useChatPage = (searchContext) => {
     isLoading,
     pendingReply,
     pendingReplyLabel,
+    pendingReplyTimestamp,
     scrollRef,
     sessions,
     handleClearSessions,
