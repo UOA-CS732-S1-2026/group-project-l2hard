@@ -1,73 +1,70 @@
-import { useState, useEffect } from 'react'; 
+import { useMemo, useState } from 'react'; 
 import Navbar from '../component/Navbar'; 
 import Search from '../component/Search';
 import FoodCard from '../component/FoodCard';
+
+const mains = [
+  { id: 'm1', type: 'Main Dish', name: 'Premium Wagyu Steak', price: 25, cuisineEmoji: '🥩', imageUrl: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?w=800', suggestion: 'Indulge in a premium choice, perfectly aged.' },
+  { id: 'm2', type: 'Main Dish', name: "Sector's Finest Ramen", price: 15, cuisineEmoji: '🍜', imageUrl: 'https://images.unsplash.com/photo-1591814468924-caf88d1232e1?w=800', suggestion: 'Hearty and perfectly within the UoA Sector vibes.' },
+  { id: 'm3', type: 'Main Dish', name: 'Classic Cheeseburger', price: 10, cuisineEmoji: '🍔', imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800', suggestion: 'A quick and delicious bite on a budget.' },
+];
+
+const drinks = [
+  { id: 'd1', type: 'Drinks', name: 'Vintage Wine Glass', price: 10, cuisineEmoji: '🍷', imageUrl: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800', suggestion: 'Elegant pairing for a nice meal.' },
+  { id: 'd2', type: 'Drinks', name: 'The Keg: Craft Lager', price: 5, cuisineEmoji: '🍺', imageUrl: 'https://images.unsplash.com/photo-1608270586620-248524c67de9?w=800', suggestion: 'Refreshing draft lager. Perfect companion.' },
+];
+
+const desserts = [
+  { id: 'ds1', type: 'Dessert', name: 'Classic Tiramisu', price: 8, cuisineEmoji: '🍰', imageUrl: 'https://images.unsplash.com/photo-1571115177098-24c42de1bd0f?w=800', suggestion: 'A rich Italian finish to your meal.' },
+  { id: 'ds2', type: 'Dessert', name: 'Vanilla Ice Cream', price: 4, cuisineEmoji: '🍦', imageUrl: 'https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?w=800', suggestion: 'Simple, cooling, and sweet.' },
+];
+
+const buildOffersForBudget = (budget) => {
+  const targetBudget = Number(budget);
+  let bestCombo = [];
+  let minDiff = Infinity;
+  const optionalDrinks = [...drinks, { price: 0, isNone: true }];
+  const optionalDesserts = [...desserts, { price: 0, isNone: true }];
+
+  mains.forEach((main) => {
+    optionalDrinks.forEach((drink) => {
+      optionalDesserts.forEach((dessert) => {
+        const total = main.price + drink.price + dessert.price;
+
+        if (total > targetBudget) {
+          return;
+        }
+
+        const diff = targetBudget - total;
+        if (diff < minDiff) {
+          minDiff = diff;
+          const combo = [{ ...main, distance: '300m' }];
+
+          if (!drink.isNone) combo.push({ ...drink, distance: '450m' });
+          if (!dessert.isNone) combo.push({ ...dessert, distance: '200m' });
+
+          bestCombo = combo;
+        }
+      });
+    });
+  });
+
+  if (bestCombo.length > 0) {
+    return bestCombo;
+  }
+
+  return [...mains, ...drinks, ...desserts]
+    .filter((item) => item.price <= targetBudget)
+    .map((item, index) => ({ ...item, distance: '100m', id: `single-${index}` }));
+};
 
 export default function Homepage() {
   const [budget, setBudget] = useState(15);
   const [cuisine, setCuisine] = useState('Salad'); 
   const [distance, setDistance] = useState('1');
+  const currentOffers = useMemo(() => buildOffersForBudget(budget), [budget]);
 
-  const [currentOffers, setCurrentOffers] = useState([]);
-  const [selectedOfferId, setSelectedOfferId] = useState(null);
-
-  useEffect(() => {
-    const targetBudget = Number(budget);
-
-    const mains = [
-      { id: 'm1', type: "Main Dish", name: "Premium Wagyu Steak", price: 25, cuisineEmoji: "🥩", imageUrl: "https://images.unsplash.com/photo-1600891964092-4316c288032e?w=800", suggestion: "Indulge in a premium choice, perfectly aged." },
-      { id: 'm2', type: "Main Dish", name: "Sector's Finest Ramen", price: 15, cuisineEmoji: "🍜", imageUrl: "https://images.unsplash.com/photo-1591814468924-caf88d1232e1?w=800", suggestion: "Hearty and perfectly within the UoA Sector vibes." },
-      { id: 'm3', type: "Main Dish", name: "Classic Cheeseburger", price: 10, cuisineEmoji: "🍔", imageUrl: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800", suggestion: "A quick and delicious bite on a budget." }
-    ];
-
-    const drinks = [
-      { id: 'd1', type: "Drinks", name: "Vintage Wine Glass", price: 10, cuisineEmoji: "🍷", imageUrl: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800", suggestion: "Elegant pairing for a nice meal." },
-      { id: 'd2', type: "Drinks", name: "The Keg: Craft Lager", price: 5, cuisineEmoji: "🍺", imageUrl: "https://images.unsplash.com/photo-1608270586620-248524c67de9?w=800", suggestion: "Refreshing draft lager. Perfect companion." }
-    ];
-
-    const desserts = [
-      { id: 'ds1', type: "Dessert", name: "Classic Tiramisu", price: 8, cuisineEmoji: "🍰", imageUrl: "https://images.unsplash.com/photo-1571115177098-24c42de1bd0f?w=800", suggestion: "A rich Italian finish to your meal." },
-      { id: 'ds2', type: "Dessert", name: "Vanilla Ice Cream", price: 4, cuisineEmoji: "🍦", imageUrl: "https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?w=800", suggestion: "Simple, cooling, and sweet." }
-    ];
-
-    let bestCombo = [];
-    let minDiff = Infinity;
-
-    const optionalDrinks = [...drinks, { price: 0, isNone: true }];
-    const optionalDesserts = [...desserts, { price: 0, isNone: true }];
-
-    mains.forEach(main => {
-      optionalDrinks.forEach(drink => {
-        optionalDesserts.forEach(dessert => {
-          const total = main.price + drink.price + dessert.price;
-
-          if (total <= targetBudget) {
-            const diff = targetBudget - total;
-            if (diff < minDiff) {
-              minDiff = diff;
-
-              const combo = [{ ...main, distance: "300m" }];
-              if (!drink.isNone) combo.push({ ...drink, distance: "450m" });
-              if (!dessert.isNone) combo.push({ ...dessert, distance: "200m" });
-
-              bestCombo = combo;
-            }
-          }
-        });
-      });
-    });
-
-    if (bestCombo.length > 0) {
-      setCurrentOffers(bestCombo);
-      setSelectedOfferId(bestCombo[0].id);
-    } else {
-      const affordable = [...mains, ...drinks, ...desserts].filter(item => item.price <= targetBudget);
-      setCurrentOffers(affordable.map((item, index) => ({ ...item, distance: "100m", id: `single-${index}` })));
-      setSelectedOfferId(null);
-    }
-  }, [budget]);
-
-  const permanentEmoji = currentOffers.length > 0 ? currentOffers[0].cuisineEmoji : "🍽️";
+  const permanentEmoji = currentOffers.length > 0 ? currentOffers[0].cuisineEmoji : '🍽️';
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden">
@@ -117,7 +114,6 @@ export default function Homepage() {
                       suggestion={offer.suggestion}
                       image={offer.imageUrl} 
                       mealType={offer.type}  
-                      isSelected={offer.id === selectedOfferId}
                     />
                   ))
                 ) : (
@@ -143,4 +139,4 @@ export default function Homepage() {
       </div>
     </div>
   );
-}
+} 

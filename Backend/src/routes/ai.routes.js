@@ -5,6 +5,7 @@ import {
   detectDatasetCountIntent,
   getLatestUserMessage,
   loadDataset,
+  adjustTextPricesFromDataset,
 } from '../services/dataset.service.js';
 import {
   generateConversationTitle,
@@ -21,7 +22,7 @@ router.post('/chat', async (req, res) => {
       return res.status(400).send('No chat messages were provided.');
     }
 
-    const dataset = loadDataset();
+    const dataset = await loadDataset();
     const latestUserMessage = getLatestUserMessage(safeMessages);
     const datasetCountIntent = detectDatasetCountIntent(latestUserMessage);
 
@@ -36,17 +37,25 @@ router.post('/chat', async (req, res) => {
       datasetContext: buildDatasetContext(dataset, safeMessages),
     });
 
-    res.setHeader('Transfer-Encoding', 'chunked');
-
+    let aiText = '';
     for await (const chunk of response) {
       if (chunk.text) {
-        res.write(chunk.text);
+        aiText += chunk.text;
       }
     }
 
+    const adjustedText = adjustTextPricesFromDataset(aiText, dataset);
+
+    res.flushHeaders();
+    res.write(adjustedText);
     return res.end();
   } catch (error) {
     console.error('Chat error:', error);
+
+    if (res.headersSent) {
+      return res.end();
+    }
+
     return res
       .status(500)
       .send(error instanceof Error ? error.message : 'Failed to generate response');

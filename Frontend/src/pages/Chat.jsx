@@ -18,6 +18,7 @@ export default function ChatInterface() {
     isLoading,
     pendingReply,
     pendingReplyLabel,
+    pendingReplyTimestamp,
     scrollRef,
     sessions,
     setActiveSessionId,
@@ -52,6 +53,7 @@ export default function ChatInterface() {
           messages={currentMessages}
           pendingReply={pendingReply}
           pendingReplyLabel={pendingReplyLabel}
+          pendingReplyTimestamp={pendingReplyTimestamp}
           scrollRef={scrollRef}
         />
 

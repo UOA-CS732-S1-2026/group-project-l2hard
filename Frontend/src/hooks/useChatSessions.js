@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   CHAT_STORAGE_KEY,
   DEFAULT_CHAT_TITLE,
@@ -21,26 +21,27 @@ const createSession = () => ({
   updatedAt: Date.now(),
 });
 
+const loadInitialSessions = () => {
+  const savedSessions = localStorage.getItem(CHAT_STORAGE_KEY);
+
+  if (!savedSessions) {
+    return [createSession()];
+  }
+
+  try {
+    const parsedSessions = JSON.parse(savedSessions);
+    return Array.isArray(parsedSessions) && parsedSessions.length > 0
+      ? parsedSessions
+      : [createSession()];
+  } catch (error) {
+    console.error('Failed to parse sessions', error);
+    return [createSession()];
+  }
+};
+
 export const useChatSessions = () => {
-  const [sessions, setSessions] = useState([]);
+  const [sessions, setSessions] = useState(loadInitialSessions);
   const [activeSessionId, setActiveSessionId] = useState(null);
-
-  useEffect(() => {
-    const savedSessions = localStorage.getItem(CHAT_STORAGE_KEY);
-
-    if (!savedSessions) return;
-
-    try {
-      const parsedSessions = JSON.parse(savedSessions);
-      setSessions(parsedSessions);
-
-      if (parsedSessions.length > 0) {
-        setActiveSessionId(parsedSessions[0].id);
-      }
-    } catch (error) {
-      console.error('Failed to parse sessions', error);
-    }
-  }, []);
 
   const saveSessions = (nextSessions) => {
     setSessions(nextSessions);
@@ -53,23 +54,18 @@ export const useChatSessions = () => {
     setActiveSessionId(newSession.id);
   };
 
-  useEffect(() => {
-    if (sessions.length === 0) {
-      handleNewChat();
-    }
-  }, [sessions]);
-
   const updateSession = (updatedSession) => {
     saveSessions(sessions.map((session) => (
       session.id === updatedSession.id ? updatedSession : session
     )));
   };
 
-  const activeSession = sessions.find((session) => session.id === activeSessionId) || sessions[0] || null;
+  const resolvedActiveSessionId = activeSessionId ?? sessions[0]?.id ?? null;
+  const activeSession = sessions.find((session) => session.id === resolvedActiveSessionId) || sessions[0] || null;
 
   return {
     activeSession,
-    activeSessionId,
+    activeSessionId: resolvedActiveSessionId,
     sessions,
     setActiveSessionId,
     handleNewChat,
