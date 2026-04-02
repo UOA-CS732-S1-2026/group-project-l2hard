@@ -68,43 +68,41 @@ export default function Homepage() {
 
   return (
     <div className="relative flex h-screen w-full overflow-hidden">
-      
-      {/* 背景图 */}
-      <div 
-        className="absolute inset-0 z-0 bg-cover bg-center"
-        style={{ backgroundImage: `url('https://images.unsplash.com/photo-1490818387583-1b0ba6871347?w=1600')` }}
-      >
-        <div className="absolute inset-0 bg-[#fcf9f2]/90 backdrop-blur-sm"></div>
-      </div>
+
+      {/* ✅ 背景（已改成你的菜单图） */}
+      {/* ✅ 新背景（完整显示 + 不裁剪 + 高级效果） */}
+{/* ✅ 真正正确的菜单背景方案 */}
+<div className="absolute inset-0 z-0">
+
+  <img
+    src="/menu-bg.png"
+    className="absolute inset-0 w-full h-full object-cover"
+  />
+
+</div>
 
       <div className="relative z-10 flex h-full w-full">
         <Navbar />
-        
+
         <main className="flex-1 flex flex-col h-full min-w-0">
-          
-          {/* 🟢 修改点：优化列表区域排版和整体间距 */}
+
           <div className="flex-1 overflow-y-auto p-12 relative custom-scrollbar z-10">
+
+            {/* 大emoji背景 */}
             
-            {/* 常亮图标 */}
-            <div className="absolute top-10 right-10 text-[15rem] opacity-20 select-none pointer-events-none transition-all duration-300">
-              {permanentEmoji}
-            </div>
 
             <div className="max-w-4xl mx-auto">
-              
+
               <div className="mb-10">
                 <h2 className="text-2xl font-bold text-stone-800">Hi there! 👋</h2>
                 <p className="text-stone-500 font-medium mt-1">Let's find your perfect meal around UoA.</p>
               </div>
 
-              {/* 🟢 修改点：标题使用更高级、更暖的 Serif 字体和更柔和的橙色 */}
               <h1 className="text-5xl font-serif text-stone-800 italic leading-tight mb-12">
                 "I have <span className="text-orange-600 font-bold">${budget}</span> <br /> 
                 and want a <span className="text-orange-600 font-bold">{cuisine}</span>."
               </h1>
 
-              {/* 使用 .map() 动态渲染多个 FoodCard */}
-              {/* 🟢 修改点：优化整体间距，并在没有推荐时渲染一个更好看的提示框 */}
               <div className="flex flex-col gap-8 mb-32 relative z-10">
                 {currentOffers.length > 0 ? (
                   currentOffers.map((offer) => (
@@ -119,7 +117,9 @@ export default function Homepage() {
                     />
                   ))
                 ) : (
-                   <div className="text-stone-500 font-bold p-10 bg-white/50 border border-stone-100 rounded-3xl shadow-[0_4px_16px_rgba(0,0,0,0.01)] text-center">Budget might be too low to find a combo! Please increase your budget.</div>
+                  <div className="text-stone-500 font-bold p-10 bg-white/60 border border-stone-100 rounded-3xl shadow text-center backdrop-blur-sm">
+                    Budget might be too low. Try increasing it!
+                  </div>
                 )}
               </div>
 
@@ -127,15 +127,14 @@ export default function Homepage() {
           </div>
 
           {/* 搜索栏 */}
-          <div className="p-8 bg-[#fcf9f2]/80 backdrop-blur-xl border-t border-white/50 shadow-[0_-10px_40px_rgba(0,0,0,0.03)] z-20 relative">
+          <div className="p-8 bg-white/70 backdrop-blur-xl border-t border-white/50 shadow-[0_-10px_40px_rgba(0,0,0,0.03)] z-20 relative">
             <Search 
               budget={budget} setBudget={setBudget}
               cuisine={cuisine} setCuisine={setCuisine}
               distance={distance} setDistance={setDistance}
             />
-            
           </div>
-          
+
         </main>
       </div>
     </div>
