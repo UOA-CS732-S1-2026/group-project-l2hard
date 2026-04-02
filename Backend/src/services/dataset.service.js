@@ -217,6 +217,82 @@ export const buildDatasetContext = (dataset, messages = []) => {
   ].join('\n');
 };
 
+export const normalizeMenuItemName = (name = '') =>
+  String(name || '')
+    .toLowerCase()
+    .replace(/[\u0000-\u007F]/g, (char) => (/[a-z0-9\s]/.test(char) ? char : ''))
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+export const findMenuItemByName = (name = '', dataset = {}) => {
+  const key = normalizeMenuItemName(name);
+  if (!key || !dataset.availableMenuItems) return null;
+
+  return dataset.availableMenuItems.find(
+    (item) => normalizeMenuItemName(item.name) === key
+  );
+};
+
+export const adjustTextPricesFromDataset = (text = '', dataset = {}) => {
+  if (!text || !dataset.availableMenuItems) return text;
+
+  const cardRgx = /(^##\s+(.+?)\s*$)([\s\S]*?)(?=^##\s+|\z)/gim;
+
+  return text.replace(cardRgx, (fullMatch, titleLine, title, cardBody) => {
+    const priceLineRgx = /^Price:\s*.*$/gim;
+    const priceLineMatch = cardBody.match(priceLineRgx);
+    if (!priceLineMatch?.length) return fullMatch;
+
+    const menuItem = findMenuItemByName(title, dataset);
+    let updatedPriceLine;
+
+    if (menuItem) {
+      updatedPriceLine = `Price: $${Number(menuItem.price).toFixed(2)}`;
+    } else {
+      // Try to parse named combo items in the price line and recalc
+      const comboItems = [];
+      const namedComboRgx = /([^:,\n]+?)\s*:\s*\$?(\d+(?:\.\d{2})?)/gi;
+      let match;
+
+      const firstPriceLine = priceLineMatch[0];
+
+      while ((match = namedComboRgx.exec(firstPriceLine)) !== null) {
+        const itemName = match[1].trim();
+        const menuEntry = findMenuItemByName(itemName, dataset);
+        const price = menuEntry ? menuEntry.price : parseFloat(match[2]);
+        if (itemName && !/^total$/i.test(itemName)) {
+          comboItems.push({ name: itemName, price: Number(price) });
+        }
+      }
+
+      if (comboItems.length >= 2) {
+        const total = comboItems.reduce((sum, item) => sum + item.price, 0);
+        const comboText = comboItems
+          .slice(0, 2)
+          .map((item) => `${item.name}: $${item.price.toFixed(2)}`)
+          .join(', ');
+
+        updatedPriceLine = `Price: ${comboText}, Total: $${total.toFixed(2)}`;
+      }
+
+      if (!updatedPriceLine) {
+        const simpleComboRgx = /\$?(\d+(?:\.\d{2})?)\s*\+\s*\$?(\d+(?:\.\d{2})?)/;
+        const simpleMatch = firstPriceLine.match(simpleComboRgx);
+        if (simpleMatch) {
+          const item1 = Number(simpleMatch[1]);
+          const item2 = Number(simpleMatch[2]);
+          updatedPriceLine = `Price: $${item1.toFixed(2)} + $${item2.toFixed(2)} = $${(item1 + item2).toFixed(2)}`;
+        }
+      }
+    }
+
+    if (!updatedPriceLine) return fullMatch;
+
+    const updatedBody = cardBody.replace(priceLineRgx, updatedPriceLine);
+    return `${titleLine}\n${updatedBody}`;
+  });
+};
+
 export const getLatestUserMessage = (messages = []) =>
   [...messages].reverse().find((message) => message.role === 'user')?.content ?? '';
 

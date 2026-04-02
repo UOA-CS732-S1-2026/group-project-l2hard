@@ -5,6 +5,7 @@ import {
   detectDatasetCountIntent,
   getLatestUserMessage,
   loadDataset,
+  adjustTextPricesFromDataset,
 } from '../services/dataset.service.js';
 import {
   generateConversationTitle,
@@ -36,14 +37,17 @@ router.post('/chat', async (req, res) => {
       datasetContext: buildDatasetContext(dataset, safeMessages),
     });
 
-    res.flushHeaders();
-
+    let aiText = '';
     for await (const chunk of response) {
       if (chunk.text) {
-        res.write(chunk.text);
+        aiText += chunk.text;
       }
     }
 
+    const adjustedText = adjustTextPricesFromDataset(aiText, dataset);
+
+    res.flushHeaders();
+    res.write(adjustedText);
     return res.end();
   } catch (error) {
     console.error('Chat error:', error);
