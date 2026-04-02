@@ -1,4 +1,5 @@
 import express from 'express';
+import protect from '../middleware/auth.middleware.js';
 import {
     getAllUsers,
     getUserById,
@@ -8,6 +9,9 @@ import {
 } from '../controllers/user.controller.js';
 
 const router = express.Router();
+
+// 这一行之后，下面所有 /api/users 路由都必须先通过 JWT 鉴权
+router.use(protect);
 
 // GET /api/users
 router.get('/', getAllUsers);
