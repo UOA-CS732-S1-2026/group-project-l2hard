@@ -42,70 +42,193 @@ Authorization: Bearer <your_token>
 
 > 涉及数据表：`User`
 
-### 2.1 用户注册
+### 2.1 用户注册（邮箱验证码流程）
 
-- **接口路径**: `POST /auth/register`
+后端不再使用单一的 POST /auth/register 接口。 标准的用户注册流程被实现为 两步验证流程
+#### 2.1.1 发送验证码
 
-- **权限需求**: 无
+- **接口地址**: `POST /auth/send-code`
 
-- **请求体 (Body)**:
+- **是否需要认证**: 不需要
+
+- **请求体**:
 
   ```
   {
-    "username": "alan",
-    "email": "alan@example.com",
-    "password": "your_password"
+    "email": "alan@example.com"
   }
   ```
 
-- **成功响应 (200)**:
+- **接口行为说明**:
+
+  - 后端在验证前会对邮箱进行 trim + lowercase 标准化处理。.
+  - 只有未注册的邮箱地址才可以请求注册验证码.
+  - 验证码为6位数字，并在5分钟后过期。
+
+- **成功响应（200）**:
 
   ```
   {
     "code": 200,
-    "msg": "success",
+    "msg": "Verification code sent",
     "data": {
-      "_id": "65a1b2c3d4e5f6...",
-      "username": "alan",
       "email": "alan@example.com",
-      "role": "user"
+      "expiresIn": 300
     }
   }
   ```
 
-### 2.2 用户登录
+- **Error Responses**:
 
-- **接口路径**: `POST /auth/login`
+  - `400`: `Valid email is required`
+  - `409`: `Email is already registered`
+  - `500`: Email sending failed or internal server error
 
-- **权限需求**: 无
+#### 2.1.2 验证验证码并完成注册
 
-- **请求体 (Body)**:
+- **接口地址**: `POST /auth/verify-code`
+
+- **是否需要认证**: No
+
+- **Request Body**:
 
   ```
   {
     "email": "alan@example.com",
-    "password": "your_password"
+    "code": "123456",
+    "username": "alan",
+    "password": "your_password",
+    "avatar": "https://example.com/avatar.png",
+    "role": "user"
   }
   ```
 
-- **成功响应 (200)**: (响应数据结构与 `2.1 用户注册` 相同)
+- **Required Fields**:
+
+  - `email`
+  - `code`
+  - `username`
+  - `password`
+
+- **Behavior**:
+
+  - 后端会检查验证码是否存在、是否过期以及是否匹配
+  - 在创建用户之前，后端会同时检查邮箱唯一性和用户名唯一性.
+  - 注册成功后，后端会立即返回 JWT Token 用于登录认证.
+
+- **Success Response (201)**:
 
   ```
   {
-    "code": 200,
-    "msg": "登录成功",
+    "code": 201,
+    "msg": "Registration successful",
     "data": {
-      "user": { 
-        "username": "alan", 
-        "email": "alan@example.com", 
-        "role": "user" 
+      "user": {
+        "id": "65a1b2c3d4e5f6...",
+        "username": "alan",
+        "email": "alan@example.com",
+        "role": "user",
+        "avatar": "https://example.com/avatar.png"
       },
       "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
     }
   }
   ```
 
-### 2.3 获取当前用户信息
+- **Error Responses**:
+
+  - `400`: `Valid email is required` or `Email, code, username and password are required`
+  - `401`: `Invalid verification code`
+  - `404`: `Verification code not found`
+  - `409`: `Email is already registered` or `Username already exists`
+  - `410`: `Verification code has expired`
+  - `500`: Internal server error
+
+### 2.2 用户登录
+
+- **Endpoint**: `POST /auth/login`
+
+- **Auth Required**: No
+
+- **Request Body**:
+
+  ```
+  {
+    "email": "alan@example.com",
+    "password": "your_password"
+  }
+  ```
+
+- **Success Response (200)**:
+
+  ```
+  {
+    "code": 200,
+    "msg": "Login successful",
+    "data": {
+      "user": {
+        "id": "65a1b2c3d4e5f6...",
+        "username": "alan",
+        "email": "alan@example.com",
+        "role": "user",
+        "avatar": "https://example.com/avatar.png"
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
+- **Error Responses**:
+
+  - `400`: `Email and password are required`
+  - `401`: `Invalid email or password`
+  - `500`: Internal server error
+
+### 2.3 Google 登录 / 自动注册
+
+- **接口地址**: `POST /auth/google`
+
+- **是否需要认证**: No
+
+- **Request Body**:
+
+  ```
+  {
+    "idToken": "google_id_token"
+  }
+  ```
+
+- **Behavior**:
+
+  - 后端会使用 GOOGLE_CLIENT_ID 对 Google idToken 进行合法性验证.
+  - 如果系统中不存在该 Google 邮箱对应的本地用户，则后端会自动创建用户.
+  - 自动创建的用户默认初始化以下字段： `email`, `username`, `avatar`, and `role`.
+
+- **Success Response (200)**:
+
+  ```
+  {
+    "code": 200,
+    "msg": "Google login successful",
+    "data": {
+      "user": {
+        "id": "65a1b2c3d4e5f6...",
+        "username": "Alan",
+        "email": "alan@example.com",
+        "role": "user",
+        "avatar": "https://lh3.googleusercontent.com/..."
+      },
+      "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+    }
+  }
+  ```
+
+- **Error Responses**:
+
+  - `400`: `Google ID Token is required`
+  - `401`: `Invalid Google token`
+
+### 2.4 获取当前用户信息
 
 - **接口路径**: `GET /users/me`
 
