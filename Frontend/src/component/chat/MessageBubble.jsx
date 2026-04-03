@@ -3,7 +3,37 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { formatTimestamp } from '../../utils/date.js';
 
+const bareUrlPattern = /^https?:\/\/\S+$/i;
+
+const normalizeAssistantMarkdown = (content = '') => {
+  const lines = content.split('\n');
+  const normalizedLines = [];
+
+  for (let index = 0; index < lines.length; index += 1) {
+    const currentLine = lines[index];
+    const nextLine = lines[index + 1]?.trim();
+    const restaurantMatch = currentLine.match(/^Restaurant:\s*(.+?)\s*$/i);
+
+    if (restaurantMatch && nextLine && bareUrlPattern.test(nextLine)) {
+      normalizedLines.push(`Restaurant: [${restaurantMatch[1].trim()}](${nextLine})`);
+      index += 1;
+      continue;
+    }
+
+    if (bareUrlPattern.test(currentLine.trim())) {
+      continue;
+    }
+
+    normalizedLines.push(currentLine);
+  }
+
+  return normalizedLines.join('\n');
+};
+
 export default function MessageBubble({ message, pendingReplyLabel, isPendingForMessage }) {
+  const normalizedContent =
+    message.role === 'assistant' ? normalizeAssistantMarkdown(message.content) : message.content;
+
   return (
     <div className={`flex gap-4 max-w-3xl mx-auto ${message.role === 'user' ? 'flex-row-reverse' : ''}`}>
       <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 ${
@@ -28,20 +58,44 @@ export default function MessageBubble({ message, pendingReplyLabel, isPendingFor
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
-                  a: ({ node, ...props }) => (
-                    <a
-                      {...props}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-orange-600 hover:text-orange-800 font-medium no-underline hover:underline bg-orange-50 px-2.5 py-1 rounded-md border border-orange-100 transition-colors"
-                    >
-                      <MapPin size={14} />
-                      {props.children}
-                    </a>
-                  )
+                  a: ({ node, children, ...props }) => {
+                    const parentText = node?.parent?.children?.[0]?.value?.trim() ?? '';
+                    const isRestaurantLine = parentText.startsWith('Restaurant:');
+                    const isMapLine = parentText.startsWith('Map:');
+
+                    return (
+                      <a
+                        {...props}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center gap-1.5 font-medium no-underline transition-colors ${
+                          isRestaurantLine || isMapLine
+                            ? 'rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-orange-700 hover:border-orange-300 hover:text-orange-800'
+                            : 'rounded-md border border-orange-100 bg-orange-50 px-2.5 py-1 text-orange-600 hover:text-orange-800 hover:underline'
+                        }`}
+                      >
+                        <MapPin size={14} />
+                        {children}
+                      </a>
+                    );
+                  },
+                  p: ({ node, children, ...props }) => {
+                    const textContent = node?.children?.map((child) => child.value ?? '').join('').trim() ?? '';
+                    const isRestaurantLine = textContent.startsWith('Restaurant:');
+                    const isMapLine = textContent.startsWith('Map:');
+
+                    return (
+                      <p
+                        {...props}
+                        className={isRestaurantLine || isMapLine ? 'flex flex-wrap items-center gap-2' : undefined}
+                      >
+                        {children}
+                      </p>
+                    );
+                  }
                 }}
               >
-                {message.content}
+                {normalizedContent}
               </ReactMarkdown>
             </div>
           ) : (
