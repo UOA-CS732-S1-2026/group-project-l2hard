@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Lock, ArrowLeft } from 'lucide-react'; // 🟢 引入返回箭头图标
+import { GoogleLogin } from '@react-oauth/google';
+import axios from 'axios';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -18,6 +20,31 @@ const Login = () => {
     e.preventDefault();
     console.log('Logging in with:', formData);
     navigate('/chat');
+  };
+
+  // Google 登录成功处理
+  const handleGoogleSuccess = async (credentialResponse) => {
+    try {
+      // 发送id_token到后端进行认证
+      const response = await axios.post('http://localhost:3000/api/auth/google', {
+        idToken: credentialResponse.credential
+      });
+
+      if (response.data.code === 200) {
+        // 保存token到localStorage
+        localStorage.setItem('token', response.data.data.token);
+        localStorage.setItem('user', JSON.stringify(response.data.data.user));
+        navigate('/chat');
+      }
+    } catch (error) {
+      console.error('Google login failed:', error);
+      alert('Google登录失败，请重试');
+    }
+  };
+
+  const handleGoogleError = () => {
+    console.error('Google login failed');
+    alert('Google登录失败，请重试');
   };
 
   return (
@@ -107,6 +134,29 @@ const Login = () => {
               >
                 Sign In 🚀
               </button>
+
+              {/* Google 登录按钮 */}
+              <div className="mt-6">
+                <div className="relative">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-stone-200"></div>
+                  </div>
+                  <div className="relative flex justify-center text-sm">
+                    <span className="px-2 bg-white text-stone-500">Or continue with</span>
+                  </div>
+                </div>
+                <div className="mt-4 w-full">
+                  <GoogleLogin
+                    onSuccess={handleGoogleSuccess}
+                    onError={handleGoogleError}
+                    theme="outline"
+                    size="large"
+                    text="continue_with"
+                    shape="rectangular"
+                    width="100%"
+                  />
+                </div>
+              </div>
             </form>
 
             <p className="text-center text-stone-600 mt-10 text-sm">
