@@ -1,15 +1,13 @@
 import express from 'express';
 import {
-  buildDatasetContext,
   buildDatasetCountReply,
   detectDatasetCountIntent,
   getLatestUserMessage,
   loadDataset,
-  adjustTextPricesFromDataset,
 } from '../services/dataset.service.js';
 import {
   generateConversationTitle,
-  streamChatCompletion,
+  getStructuredChatReply,
 } from '../services/forkcast-ai.service.js';
 
 const router = express.Router();
@@ -17,48 +15,39 @@ const router = express.Router();
 router.post('/chat', async (req, res) => {
   try {
     const safeMessages = Array.isArray(req.body?.messages) ? req.body.messages : [];
+    const debug = req.query.debug === 'true';
 
     if (safeMessages.length === 0) {
-      return res.status(400).send('No chat messages were provided.');
+      return res.status(400).json({ error: 'No chat messages were provided.' });
     }
 
     const dataset = await loadDataset();
     const latestUserMessage = getLatestUserMessage(safeMessages);
     const datasetCountIntent = detectDatasetCountIntent(latestUserMessage);
 
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-
     if (datasetCountIntent) {
-      return res.end(buildDatasetCountReply(dataset, datasetCountIntent));
+      return res.json({
+        reply_text: buildDatasetCountReply(dataset, datasetCountIntent),
+        recommendations: [],
+        follow_up_question: null,
+      });
     }
 
-    const response = await streamChatCompletion({
+    const response = await getStructuredChatReply({
       messages: safeMessages,
-      datasetContext: buildDatasetContext(dataset, safeMessages),
+      dataset,
+      debug,
     });
 
-    let aiText = '';
-    for await (const chunk of response) {
-      if (chunk.text) {
-        aiText += chunk.text;
-      }
-    }
-
-    const adjustedText = adjustTextPricesFromDataset(aiText, dataset);
-
-    res.flushHeaders();
-    res.write(adjustedText);
-    return res.end();
+    return res.json(response);
   } catch (error) {
     console.error('Chat error:', error);
 
-    if (res.headersSent) {
-      return res.end();
-    }
-
     return res
       .status(500)
-      .send(error instanceof Error ? error.message : 'Failed to generate response');
+      .json({
+        error: error instanceof Error ? error.message : 'Failed to generate response',
+      });
   }
 });
 

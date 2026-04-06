@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "node src/app.js",
-    "seed": "node src/seed.js"
+    "seed": "node src/seed.js",
+    "reindex:embeddings": "node src/scripts/reindexEmbeddings.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

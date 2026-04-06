@@ -318,10 +318,18 @@ const buildCardBody = (lines) =>
     .replace(/^Restaurant:\s*.+$/gim, '')
     .replace(/^Includes?:\s*.+$/gim, '')
     .replace(/^Map:.*$/gim, '')
-    .replace(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/gim, '')
-    .replace(/^[^\[\n]*\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+
+    // remove complete markdown links left alone on a line
+    .replace(/^\[[^\]]+\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+
+    // remove broken markdown-link fragments like:
+    // z Bakery](https://maps.app.goo.gl/...)
+    .replace(/^.*\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+
+    // remove bare URL lines
     .replace(/^https?:\/\/\S+$/gim, '')
-    .replace(/^[A-Za-z0-9_-]{3,}\)$/gim, '')
+       // collapse extra blank lines
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 
 const extractRestaurantCards = (content = '') => {
@@ -377,6 +385,46 @@ const extractRestaurantCards = (content = '') => {
 
   return { intro, cards };
 };
+
+const buildStructuredIntro = (structuredContent) => {
+  const parts = [
+    structuredContent?.reply_text,
+    structuredContent?.follow_up_question,
+  ].filter(Boolean);
+
+  return parts.join('\n\n').trim();
+};
+
+const buildStructuredCards = (structuredContent) =>
+  (structuredContent?.recommendations || []).map((recommendation, index) => ({
+    id: recommendation.menu_id || `${recommendation.title}-${index}`,
+    title: recommendation.title,
+    dish: recommendation.title,
+    reasonTags: convertReasonToTags(recommendation.reason),
+    priceInfo: {
+      isCombo: false,
+      totalPrice: recommendation.price,
+      displayText:
+        typeof recommendation.price === 'number'
+          ? `$${recommendation.price.toFixed(2)}`
+          : 'Price unavailable',
+    },
+    body: recommendation.evidence?.length
+      ? `Reason: ${recommendation.reason}\n\nEvidence:\n${recommendation.evidence
+          .map((item) => `- ${item}`)
+          .join('\n')}`
+      : recommendation.reason,
+    restaurants: recommendation.map_url
+      ? [
+          {
+            name: recommendation.restaurant_name,
+            mapUrl: recommendation.map_url,
+            type: 'restaurant',
+          },
+        ]
+      : [],
+    heroImage: FOOD_CARD_BACKGROUND_SRC,
+  }));
 
 const MarkdownContent = ({ content }) => (
   <div className="prose prose-sm max-w-none text-inherit prose-p:my-0 prose-li:my-1 prose-strong:text-inherit prose-a:no-underline">
@@ -453,8 +501,15 @@ export default function PageChatMessages({
         <>
         {messages.map((message) => {
           const isUser = message.role === 'user';
-          const { intro, cards } =
-            !isUser && message.content ? extractRestaurantCards(message.content) : { intro: '', cards: [] };
+          const structuredContent = !isUser ? message.structuredContent : null;
+          const { intro, cards } = !isUser && structuredContent
+            ? {
+                intro: buildStructuredIntro(structuredContent),
+                cards: buildStructuredCards(structuredContent),
+              }
+            : !isUser && message.content
+              ? extractRestaurantCards(message.content)
+              : { intro: '', cards: [] };
 
           return (
             <div
