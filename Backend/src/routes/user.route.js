@@ -11,10 +11,10 @@ import {
 
 const router = express.Router();
 
-// ÕâÒ»ĞĞÖ®ºó£¬ÏÂÃæËùÓĞ /api/users Â·ÓÉ¶¼±ØĞëÏÈÍ¨¹ı JWT ¼øÈ¨¡£
+// è¿™ä¸€è¡Œä¹‹åï¼Œä¸‹é¢æ‰€æœ‰ /api/users è·¯ç”±éƒ½å¿…é¡»å…ˆé€šè¿‡ JWT é‰´æƒ
 router.use(protect);
 
-// ±ØĞëĞ´ÔÚ '/:id' Ç°Ãæ£¬·ñÔò 'me' »á±» Express µ±³É¶¯Ì¬ id¡£
+
 router.get('/me', getCurrentUser);
 
 // GET /api/users
