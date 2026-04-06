@@ -1,6 +1,4 @@
 import React from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 
 /**
  * RecommendationCard - A polished, food-focused recommendation card
@@ -136,15 +134,15 @@ export default function RecommendationCard({
             {displayDish}
           </h3>
 
-          {/* Recommendation reason - bring back the real explanation */}
-          {fullReason ? (
+          {/* Reason tags - concise recommendation reasons shown as quick highlights */}
+          {renderReasonTags(reasonTags)}
+
+          {/* Fall back to the full reason only when tags are unavailable */}
+          {!reasonTags?.length && fullReason ? (
             <p className="max-w-2xl text-sm font-medium leading-6 text-white/95 drop-shadow">
               {fullReason}
             </p>
           ) : null}
-
-          {/* Reason tags - Secondary highlights as scannable keywords */}
-          {renderReasonTags(reasonTags)}
 
           {/* Price badge - Eye-catching but not dominant */}
           {priceInfo && (
@@ -171,11 +169,13 @@ export default function RecommendationCard({
       {/* DETAILS SECTION - Information and restaurant action */}
       <div className="space-y-4 border-t border-stone-100/60 bg-linear-to-b from-white to-stone-50/50 p-6">
         {/* Body content - Supporting details */}
-        {body && (
-          <div className="prose prose-sm max-w-none prose-p:my-0 prose-p:text-[13px] prose-p:text-stone-600 prose-li:my-1 prose-li:text-[13px] prose-li:text-stone-600 prose-strong:text-[#4e342e] prose-strong:font-semibold">
-            <MarkdownRenderer content={body} />
+        {body ? (
+          <div className="rounded-2xl border border-stone-100/80 bg-stone-50/70 px-4 py-3">
+            <p className="text-[13px] font-medium leading-6 text-stone-600">
+              {body}
+            </p>
           </div>
-        )}
+        ) : null}
 
         {/* Restaurant information - Clear and accessible */}
         {restaurants && restaurants.length > 0 && (
@@ -221,62 +221,5 @@ export default function RecommendationCard({
         )}
       </div>
     </article>
-  );
-}
-
-/**
- * MarkdownRenderer - Simple markdown rendering for card body content
- * Maintains consistent styling within recommendations and adds subtle food emojis
- */
-function MarkdownRenderer({ content }) {
-  return (
-    <ReactMarkdown
-      remarkPlugins={[remarkGfm]}
-      components={{
-        p: ({ children }) => {
-          // Enhance paragraphs with food emojis for relevant content
-          const enhancedChildren = React.Children.map(children, (child) => {
-            if (typeof child === 'string') {
-              // Look for food-related keywords and add appropriate emojis
-              const emoji = getFoodEmoji(child);
-              if (emoji) {
-                return `${emoji} ${child}`;
-              }
-            }
-            return child;
-          });
-
-          return <p className="whitespace-pre-wrap">{enhancedChildren}</p>;
-        },
-        a: ({ href, children }) => (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-orange-600 underline underline-offset-2 hover:text-orange-700"
-          >
-            {children}
-          </a>
-        ),
-        ul: ({ children }) => <ul className="space-y-1">{children}</ul>,
-        ol: ({ children }) => <ol className="space-y-1">{children}</ol>,
-        li: ({ children }) => {
-          // Add emojis to list items that contain food-related content
-          const enhancedChildren = React.Children.map(children, (child) => {
-            if (typeof child === 'string') {
-              const emoji = getFoodEmoji(child);
-              if (emoji) {
-                return `${emoji} ${child}`;
-              }
-            }
-            return child;
-          });
-
-          return <li>{enhancedChildren}</li>;
-        },
-      }}
-    >
-      {content}
-    </ReactMarkdown>
   );
 }
