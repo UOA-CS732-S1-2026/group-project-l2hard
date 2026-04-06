@@ -1,13 +1,33 @@
+/**
+ * Formats numeric price as "$XX.XX" string.
+ * @param {number|string} value - Price value.
+ * @returns {string|null} Formatted price or null if invalid.
+ */
 const formatPrice = (value) => {
   const number = Number(value);
   if (!Number.isFinite(number)) return null;
   return `$${number.toFixed(2)}`;
 };
 
+/**
+ * Checks if value is non-empty/non-null.
+ * @param {*} value - Value to check.
+ * @returns {boolean} True if has value.
+ */
 const hasValue = (value) => value !== null && value !== undefined && value !== '';
 
+/**
+ * Converts value to array if not already.
+ * @param {*} value - Input value.
+ * @returns {Array} Array version.
+ */
 const toArray = (value) => (Array.isArray(value) ? value : []);
 
+/**
+ * Gathers all requested food/drink/dish terms from query.
+ * @param {Object} query - Parsed query object.
+ * @returns {string[]} Combined requested terms.
+ */
 const getRequestedTerms = (query = {}) => [
   ...toArray(query.requestedFoods),
   ...toArray(query.requestedDrinks),
@@ -15,6 +35,13 @@ const getRequestedTerms = (query = {}) => [
   ...toArray(query.requested_dish_terms),
 ].filter(Boolean);
 
+/**
+ * Builds human-readable reason why food candidate matches query.
+ * Matches terms, budget, cuisine; falls back to generic.
+ * @param {Object} candidate - Menu item candidate.
+ * @param {Object} query - Parsed user query.
+ * @returns {string} Explanation sentence.
+ */
 const buildFoodReason = (candidate = {}, query = {}) => {
   const parts = [];
   const lowerText = [
@@ -57,6 +84,13 @@ const buildFoodReason = (candidate = {}, query = {}) => {
   return `${parts.slice(0, 2).join(' and ')} ${restaurantPart}.`;
 };
 
+/**
+ * Builds reason for food+drink combo recommendation.
+ * @param {Object} foodCandidate - Food item.
+ * @param {Object} drinkCandidate - Drink item.
+ * @param {Object} query - Query.
+ * @returns {string} Combo explanation.
+ */
 const buildComboReason = (foodCandidate = {}, drinkCandidate = {}, query = {}) => {
   const parts = [];
   const foodName = foodCandidate.name || 'The food item';
@@ -81,6 +115,11 @@ const buildComboReason = (foodCandidate = {}, drinkCandidate = {}, query = {}) =
   return `${parts.join(', ')}.`;
 };
 
+/**
+ * Normalizes LLM JSON output, extracts reply/reasons.
+ * @param {Object} llmOutput - Raw LLM response.
+ * @returns {Object} Normalized {replyText, followUpQuestion, reasonByMenuId}.
+ */
 const normalizeLlmOutput = (llmOutput = {}) => {
   const recommendations = Array.isArray(llmOutput?.recommendations)
     ? llmOutput.recommendations.filter((item) => item && typeof item === 'object')
@@ -105,6 +144,11 @@ const normalizeLlmOutput = (llmOutput = {}) => {
   };
 };
 
+/**
+ * Builds unique restaurant list with map URLs from candidates.
+ * @param {Array} items - Candidates/restaurants.
+ * @returns {Array} Deduped restaurant objects.
+ */
 const buildRestaurantList = (items = []) =>
   items
     .filter(Boolean)
@@ -115,6 +159,13 @@ const buildRestaurantList = (items = []) =>
     }))
     .filter((item, index, array) => item.mapUrl && array.findIndex((entry) => entry.name === item.name && entry.mapUrl === item.mapUrl) === index);
 
+/**
+ * Builds structured recommendation object for single menu item.
+ * @param {Object} candidate - Menu candidate.
+ * @param {Object} query - User query.
+ * @param {Map} llmReasonByMenuId - LLM reasons.
+ * @returns {Object} Formatted recommendation.
+ */
 const buildSingleRecommendation = (candidate, query, llmReasonByMenuId) => ({
   id: String(candidate.id),
   menu_id: String(candidate.id),
@@ -142,6 +193,13 @@ const buildSingleRecommendation = (candidate, query, llmReasonByMenuId) => ({
   score: candidate.score,
 });
 
+/**
+ * Builds structured recommendation for food+drink combo.
+ * @param {Object} comboCandidate - Combo {food, drink}.
+ * @param {Object} query - Query.
+ * @param {Map} llmReasonByMenuId - LLM reasons.
+ * @returns {Object} Combo recommendation.
+ */
 const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
   const food = comboCandidate.food;
   const drink = comboCandidate.drink;
@@ -177,6 +235,15 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
   };
 };
 
+/**
+ * Composes final response from retrieval + LLM/fallback.
+ * Handles budget ask, no matches, combos, top candidates.
+ * @param {Object} query - Parsed query.
+ * @param {Array} topMenuCandidates - Top menu items.
+ * @param {Object|null} comboCandidate - Best combo.
+ * @param {Object|null} llmOutput - LLM response or null.
+ * @returns {Object} {reply_text, recommendations, follow_up_question}.
+ */
 export const composeStructuredResponse = ({
   query,
   topMenuCandidates = [],

@@ -4,6 +4,10 @@ import { requestChatResponse, requestConversationTitle } from '../services/chatA
 import ChatComposer from './chat/ChatComposer.jsx';
 import MessageList from './chat/MessageList.jsx';
 
+/**
+ * Generates unique ID for messages/sessions.
+ * @returns {string} UUID.
+ */
 const createId = () => crypto.randomUUID();
 
 export default function Chat({ session, onUpdateSession }) {

@@ -34,6 +34,11 @@ const state = {
   chunkStore: new InMemoryVectorStore([]),
 };
 
+/**
+ * Generates signature for dataset to detect changes.
+ * @param {Object} dataset - Dataset object.
+ * @returns {string} JSON signature.
+ */
 const buildDatasetSignature = (dataset = {}) => {
   const restaurantIds = (dataset.availableRestaurants || []).map((item) => String(item._id)).sort();
   const menuIds = (dataset.availableMenuItems || []).map((item) => String(item.id)).sort();
@@ -46,6 +51,9 @@ const buildDatasetSignature = (dataset = {}) => {
   });
 };
 
+/**
+ * Ensures RAG data directory exists.
+ */
 const ensureDirectory = async () => {
   await fs.mkdir(RAG_DATA_DIR, { recursive: true });
 };
@@ -122,6 +130,14 @@ const hydrateState = async ({ documents, chunks, documentEntries, chunkEntries, 
   await writeStatusFile();
 };
 
+/**
+ * Ensures RAG index is built/loaded for dataset.
+ * Handles embedding, chunking, persistence, reuse check.
+ * @param {Object} dataset - Restaurants/menu items.
+ * @param {boolean} [forceReindex=false] - Rebuild if true.
+ * @param {Object} [logger=console] - Logger.
+ * @returns {Object} Index state.
+ */
 export const ensureRagIndex = async ({ dataset, forceReindex = false, logger = console } = {}) => {
   const datasetSignature = buildDatasetSignature(dataset);
 
