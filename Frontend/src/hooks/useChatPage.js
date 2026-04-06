@@ -8,7 +8,7 @@ import {
   parseStoredTimestamp,
 } from '../utils/date.js';
 import {
-  requestChatStream,
+  requestChatResponse,
   requestConversationTitle,
 } from '../services/chatApi.js';
 
@@ -19,10 +19,14 @@ const createId = () => crypto.randomUUID();
 const normalizeMessage = (message) => ({
   id: message.id ?? createId(),
   role: message.role ?? (message.type === 'ai' ? 'model' : 'user'),
-  content: message.content ?? message.text ?? '',
+  content:
+    typeof message.content === 'string'
+      ? message.content
+      : message.replyText ?? message.text ?? '',
   timestamp: message.timestamp ?? parseStoredTimestamp(message.time),
   image: message.image,
   recommendation: message.recommendation,
+  structuredContent: message.structuredContent ?? null,
 });
 
 const normalizeSession = (session) => ({
@@ -233,33 +237,29 @@ export const useChatPage = (searchContext) => {
     });
 
     try {
-      const response = await requestChatStream(nextMessages);
+      const response = await requestChatResponse(nextMessages);
 
       if (!response.ok) {
-        const message = await response.text();
-        throw new Error(message || 'Failed to get response');
-      }
+        let errorMessage = 'Failed to get response';
 
-      if (!response.body) throw new Error('No response body');
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch {
+          const message = await response.text();
+          errorMessage = message || errorMessage;
+        }
+
+        throw new Error(errorMessage);
+      }
 
       setPendingReply((current) =>
         current ? { ...current, stage: 'thinking' } : null
       );
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
+      const data = await response.json();
       const modelMessageId = createId();
-      let modelContent = '';
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        if (!chunk) continue;
-
-        modelContent += chunk;
-      }
+      const modelContent = data.reply_text || data.follow_up_question || '';
 
       setPendingReply(null);
 
@@ -269,6 +269,7 @@ export const useChatPage = (searchContext) => {
           id: modelMessageId,
           role: 'model',
           content: modelContent,
+          structuredContent: data,
           timestamp: Date.now(),
         },
       ]);
@@ -287,6 +288,7 @@ export const useChatPage = (searchContext) => {
               id: modelMessageId,
               role: 'model',
               content: modelContent,
+              structuredContent: data,
               timestamp: Date.now(),
             },
           ],

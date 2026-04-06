@@ -42,9 +42,24 @@ export const loadDataset = async () => {
     };
   });
 
+  const menuItemById = new Map(
+    availableMenuItems.map((item) => [String(item.id), item])
+  );
+  const menuItemsByRestaurantId = new Map();
+
+  availableMenuItems.forEach((item) => {
+    const key = String(item.restaurantId);
+    const existingItems = menuItemsByRestaurantId.get(key) ?? [];
+    existingItems.push(item);
+    menuItemsByRestaurantId.set(key, existingItems);
+  });
+
   return {
     restaurantData,
     menuData,
+    restaurantById,
+    menuItemById,
+    menuItemsByRestaurantId,
     availableRestaurants,
     availableMenuItems,
   };

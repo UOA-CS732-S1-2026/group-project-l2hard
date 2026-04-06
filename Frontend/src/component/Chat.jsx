@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CHAT_ERROR_MESSAGE, DEFAULT_CHAT_TITLE } from '../constants/chat.js';
-import { requestChatStream, requestConversationTitle } from '../services/chatApi.js';
+import { requestChatResponse, requestConversationTitle } from '../services/chatApi.js';
 import ChatComposer from './chat/ChatComposer.jsx';
 import MessageList from './chat/MessageList.jsx';
 
@@ -67,46 +67,40 @@ export default function Chat({ session, onUpdateSession }) {
     });
 
     try {
-      const response = await requestChatStream(newMessages);
+      const response = await requestChatResponse(newMessages);
 
       if (!response.ok) throw new Error('Failed to get response');
-      if (!response.body) throw new Error('No response body');
 
       setPendingReply((current) => current ? { ...current, stage: 'thinking' } : null);
 
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
       const modelMessageId = createId();
-      let modelContent = '';
-      let hasReceivedFirstChunk = false;
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value, { stream: true });
-        if (!chunk) continue;
-
-        if (!hasReceivedFirstChunk) {
-          hasReceivedFirstChunk = true;
-          setPendingReply(null);
-        }
-
-        modelContent += chunk;
-
-        onUpdateSession(buildUpdatedSession([
-          ...newMessages,
-          { id: modelMessageId, role: 'model', content: modelContent, timestamp: Date.now() }
-        ]));
-      }
+      const data = await response.json();
+      const modelContent = data.reply_text || data.follow_up_question || '';
 
       setPendingReply(null);
+
+      onUpdateSession(buildUpdatedSession([
+        ...newMessages,
+        {
+          id: modelMessageId,
+          role: 'model',
+          content: modelContent,
+          structuredContent: data,
+          timestamp: Date.now()
+        }
+      ]));
 
       if (session.title === DEFAULT_CHAT_TITLE && newMessages.length === 2) {
         const newTitle = await generateTitle(newMessages);
         onUpdateSession(buildUpdatedSession([
           ...newMessages,
-          { id: modelMessageId, role: 'model', content: modelContent, timestamp: Date.now() }
+          {
+            id: modelMessageId,
+            role: 'model',
+            content: modelContent,
+            structuredContent: data,
+            timestamp: Date.now()
+          }
         ], { title: newTitle }));
       }
     } catch (error) {

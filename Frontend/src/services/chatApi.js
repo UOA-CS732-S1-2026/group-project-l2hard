@@ -1,4 +1,4 @@
-export const requestChatStream = async (messages) =>
+export const requestChatResponse = async (messages) =>
   fetch('/api/ai/chat', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
