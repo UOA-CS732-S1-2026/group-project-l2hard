@@ -1,150 +1,240 @@
+const STOP_WORDS = new Set([
+  'i',
+  'me',
+  'my',
+  'want',
+  'would',
+  'like',
+  'to',
+  'eat',
+  'drink',
+  'have',
+  'get',
+  'give',
+  'show',
+  'need',
+  'some',
+  'a',
+  'an',
+  'the',
+  'for',
+  'with',
+  'and',
+  'or',
+  'please',
+  'hi',
+  'hello',
+  'hey',
+  'suggestion',
+  'suggest',
+  'recommend',
+  'recommendation',
+  'recommendations',
+  'do',
+  'you',
+  'any',
+  'can',
+  'could',
+  'something',
+]);
+
+const CUISINE_KEYWORDS = [
+  'japanese',
+  'korean',
+  'chinese',
+  'thai',
+  'vietnamese',
+  'malaysian',
+  'indian',
+  'western',
+  'mexican',
+  'italian',
+];
+
+const FOOD_TERMS = [
+  'steak',
+  'beef',
+  'chicken',
+  'pork',
+  'fish',
+  'seafood',
+  'burger',
+  'salad',
+  'noodle',
+  'noodles',
+  'ramen',
+  'udon',
+  'rice',
+  'bento',
+  'dumpling',
+  'wrap',
+  'bun',
+  'soup',
+  'pizza',
+  'pasta',
+  'sandwich',
+];
+
+const DRINK_TERMS = [
+  'tea',
+  'lemon tea',
+  'milk tea',
+  'bubble tea',
+  'boba',
+  'coffee',
+  'smoothie',
+  'juice',
+  'latte',
+  'espresso',
+  'americano',
+  'coke',
+  'cola',
+  'sprite',
+  'water',
+];
+
+const PROTEIN_TERMS = [
+  'beef',
+  'steak',
+  'chicken',
+  'pork',
+  'fish',
+  'seafood',
+  'lamb',
+  'tofu',
+  'vegan',
+  'vegetarian',
+];
+
+const DISH_TYPE_TERMS = [
+  'burger',
+  'salad',
+  'noodle',
+  'noodles',
+  'ramen',
+  'udon',
+  'rice',
+  'bento',
+  'dumpling',
+  'wrap',
+  'bun',
+  'soup',
+  'pizza',
+  'pasta',
+  'sandwich',
+];
+
 const normalizeText = (value = '') =>
   String(value || '')
     .toLowerCase()
-    .replace(/crusin/g, 'cuisine')
-    .replace(/noddles/g, 'noodles')
-    .replace(/raman/g, 'ramen')
-    .replace(/[^a-z0-9\s$]/g, ' ')
+    .replace(/[$,]/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
 const tokenize = (value = '') => normalizeText(value).split(' ').filter(Boolean);
 
-const STOP_WORDS = new Set([
-  'the', 'and', 'for', 'with', 'near', 'from', 'that', 'this', 'want', 'need', 'some', 'something',
-  'please', 'have', 'like', 'give', 'recommend', 'recommendation', 'eat', 'get', 'find', 'looking',
-  'would', 'can', 'could', 'to', 'a', 'an', 'me'
-]);
+const unique = (items = []) => [...new Set(items.filter(Boolean))];
 
-const CUISINE_KEYWORDS = ['chinese', 'japanese', 'korean', 'thai', 'indian', 'malaysian', 'vietnamese', 'mexican', 'italian'];
-const DRINK_KEYWORDS = ['drink', 'tea', 'coffee', 'boba', 'smoothie', 'juice'];
-const FOOD_KEYWORDS = ['food', 'meal', 'lunch', 'dinner', 'rice', 'noodle', 'noodles', 'pasta', 'pizza', 'burger', 'dumpling', 'salad', 'soup', 'steak', 'beef', 'chicken', 'lamb', 'pork', 'fish', 'wrap', 'bun'];
-const MEAL_TYPES = ['breakfast', 'lunch', 'dinner', 'snack'];
-const MOOD_KEYWORDS = ['comfort', 'warm', 'light', 'healthy', 'sweet', 'savory', 'spicy', 'quick', 'filling'];
-const PROTEIN_GROUPS = {
-  beef: ['beef', 'steak', 'bulgogi', 'brisket', 'gyudon', 'angus'],
-  chicken: ['chicken', 'karaage', 'teriyaki'],
-  pork: ['pork', 'bacon', 'ham', 'char', 'siu'],
-  lamb: ['lamb'],
-  fish: ['fish', 'salmon', 'tuna', 'eel'],
-  seafood: ['seafood', 'prawn', 'shrimp', 'mussel', 'squid'],
-  vegetarian: ['vegan', 'vegetarian', 'tofu', 'veggie']
-};
-const DISH_TYPES = ['bowl', 'box', 'bento', 'burger', 'pizza', 'pasta', 'noodle', 'noodles', 'rice', 'wrap', 'sandwich', 'soup', 'dumpling', 'salad', 'don', 'bun', 'ramen', 'udon', 'smoothie', 'coffee', 'tea'];
-const ADDON_SIGNALS = ['extra', 'addon', 'add', 'topping', 'sauce', 'cheese', 'olives'];
-const SIDE_SIGNALS = ['side', 'chips', 'fries', 'hash', 'cracker'];
-const NEGATIVE_PATTERNS = [
-  { pattern: 'no drink', value: 'drink' },
-  { pattern: 'without drink', value: 'drink' },
-  { pattern: 'no cheese', value: 'cheese' },
-  { pattern: 'no spicy', value: 'spicy' },
-  { pattern: 'main dish only', value: 'main_dish_only' },
-];
+const extractBudget = (text = '') => {
+  const budgetMatch =
+    text.match(/\b(?:under|below|within|budget)\s*\$?\s*(\d+(?:\.\d+)?)\b/i) ||
+    text.match(/\$\s*(\d+(?:\.\d+)?)\b/) ||
+    text.match(/\b(\d+(?:\.\d+)?)\s*(?:dollars|bucks)\b/i);
 
-const findBudget = (message = '') => {
-  const normalized = normalizeText(message);
-  const underMatch = normalized.match(/(?:under|below|less than|budget of|have|around|max(?:imum)?)\s*\$?\s*(\d+(?:\.\d{1,2})?)/i);
-  if (underMatch) return Number(underMatch[1]);
-  const priceMatch = normalized.match(/\$\s*(\d+(?:\.\d{1,2})?)/);
-  return priceMatch ? Number(priceMatch[1]) : null;
+  if (!budgetMatch) return null;
+  return Number(budgetMatch[1]);
 };
 
-const pickMatches = (tokens = [], source = []) => source.filter((item) => tokens.includes(item));
+const detectMultiWordDrinks = (text = '') => {
+  const found = [];
+  const lower = normalizeText(text);
 
-const buildIntent = (tokens = []) => {
-  const tokenSet = new Set(tokens);
-  const wantsDrink = DRINK_KEYWORDS.some((signal) => tokenSet.has(signal));
-  const wantsFood = FOOD_KEYWORDS.some((signal) => tokenSet.has(signal));
-  if (wantsDrink && !wantsFood) return 'drink';
-  if (wantsFood && !wantsDrink) return 'food';
-  return 'either';
+  if (lower.includes('lemon tea')) found.push('lemon tea');
+  if (lower.includes('milk tea')) found.push('milk tea');
+  if (lower.includes('bubble tea')) found.push('bubble tea');
+
+  return found;
 };
 
-const extractProteins = (tokens = []) => {
-  const matched = new Set();
-  Object.entries(PROTEIN_GROUPS).forEach(([canonical, signals]) => {
-    if (signals.some((signal) => tokens.includes(signal))) matched.add(canonical);
-  });
-  return [...matched];
-};
+const detectTerms = (tokens = [], termList = []) =>
+  unique(tokens.filter((token) => termList.includes(token)));
 
-const extractDishTypes = (tokens = []) => {
-  const normalized = tokens.map((token) => (token === 'ramen' || token === 'udon' || token === 'noodle' ? 'noodles' : token));
-  return [...new Set(DISH_TYPES.filter((item) => normalized.includes(item)).map((item) => (item === 'ramen' || item === 'udon' || item === 'noodle' ? 'noodles' : item)))];
-};
+const detectCuisine = (tokens = []) => tokens.find((token) => CUISINE_KEYWORDS.includes(token)) || null;
 
-const extractExclusions = (message = '') => NEGATIVE_PATTERNS.filter((item) => normalizeText(message).includes(item.pattern)).map((item) => item.value);
+export const parseQuery = (rawMessage = '') => {
+  const raw = String(rawMessage || '').trim();
+  const normalized = normalizeText(raw);
+  const tokens = tokenize(raw);
+  const budget = extractBudget(raw);
 
+  const multiWordDrinks = detectMultiWordDrinks(raw);
+  const cuisines = unique([detectCuisine(tokens)].filter(Boolean));
 
-export const parseQuery = (message = '') => {
-  const normalizedMessage = normalizeText(message);
-  const tokens = tokenize(message);
-  const keywords = [...new Set(tokens)].filter((token) => token.length > 2 && !STOP_WORDS.has(token) && !/^\d+$/.test(token));
-  const budget = findBudget(message);
-  const cuisines = pickMatches(tokens, CUISINE_KEYWORDS);
-  const mealType = pickMatches(tokens, MEAL_TYPES)[0] || null;
-  const mood = pickMatches(tokens, MOOD_KEYWORDS)[0] || null;
-  const intent = buildIntent(tokens);
-  const proteins = extractProteins(tokens);
-  const dishTypes = extractDishTypes(tokens);
-  const exclusions = extractExclusions(message);
-  const wantsCheap = keywords.some((keyword) => ['cheap', 'budget', 'affordable', 'student', 'value', 'under'].includes(keyword)) || budget != null;
-  const wantsHighRated = keywords.some((keyword) => ['best', 'top', 'popular', 'rating', 'rated'].includes(keyword));
-  const openNowRequired = keywords.some((keyword) => ['open', 'now', 'currently'].includes(keyword));
-  const distancePreference = keywords.some((keyword) => ['near', 'nearby', 'close', 'walking', 'campus'].includes(keyword)) ? 'near' : null;
-  const diningGoal = mood === 'filling'
-    ? 'filling'
-    : mood === 'quick'
-      ? 'quick'
-      : mood === 'light' || mood === 'healthy'
-        ? 'light'
-        : null;
-
-  const requestedDishTerms = keywords.filter((keyword) =>
-    ['steak', 'beef', 'chicken', 'pork', 'lamb', 'fish', 'tea', 'coffee', 'pizza', 'burger', 'noodle', 'noodles', 'rice', 'salad', 'dumpling', 'pasta', 'wrap', 'bun', 'ramen', 'udon'].includes(keyword)
+  const proteins = detectTerms(tokens, PROTEIN_TERMS);
+  const dishTypes = detectTerms(tokens, DISH_TYPE_TERMS).map((item) =>
+    item === 'noodles' ? 'noodle' : item
   );
 
-  const requiresMainDish =
-    intent !== 'drink' &&
-    !dishTypes.some((type) => ['smoothie', 'coffee', 'tea'].includes(type)) &&
-    !requestedDishTerms.some((term) => ADDON_SIGNALS.includes(term) || SIDE_SIGNALS.includes(term));
+  const foodsFromTokens = detectTerms(tokens, FOOD_TERMS);
+  const drinksFromTokens = detectTerms(tokens, DRINK_TERMS).filter(
+    (item) => !['tea'].includes(item)
+  );
+
+  const requestedFoods = unique([
+    ...foodsFromTokens,
+    ...proteins,
+    ...dishTypes,
+  ]);
+
+  const requestedDrinks = unique([
+    ...multiWordDrinks,
+    ...drinksFromTokens,
+    ...(tokens.includes('tea') ? ['tea'] : []),
+    ...(tokens.includes('coffee') ? ['coffee'] : []),
+    ...(tokens.includes('smoothie') ? ['smoothie'] : []),
+  ]);
+
+  const filteredKeywords = tokens.filter((token) => !STOP_WORDS.has(token));
+
+  const wantsFood = requestedFoods.length > 0 || /\bfood|lunch|dinner|meal\b/.test(normalized);
+  const wantsDrink = requestedDrinks.length > 0 || /\bdrink|beverage\b/.test(normalized);
 
   const hasStrongFoodSignal =
+    requestedFoods.length > 0 ||
     proteins.length > 0 ||
     dishTypes.length > 0 ||
-    requestedDishTerms.length > 0 ||
-    Boolean(cuisine);
+    cuisines.length > 0;
+
+  const isComboRequest =
+    wantsFood &&
+    wantsDrink &&
+    (normalized.includes('and') || normalized.includes('with'));
+
+  const intent = wantsFood && !wantsDrink
+    ? 'food'
+    : wantsDrink && !wantsFood
+      ? 'drink'
+      : wantsFood && wantsDrink
+        ? 'combo'
+        : 'general';
+
   return {
-    raw: message,
-    normalized: normalizedMessage,
+    raw,
+    normalized,
     tokens,
-    keywords,
+    keywords: filteredKeywords,
     budget,
-    price_cap: budget,
     intent,
-    cuisine: cuisines[0] || null,
     cuisines,
-    meal_type: mealType,
-    mood,
-    dining_goal: diningGoal,
-    distance_preference: distancePreference,
-    open_now_required: openNowRequired,
-    food_or_drink: intent,
-    wantsCheap,
-    wantsHighRated,
+    cuisine: cuisines[0] || null,
     proteins,
-    dish_types: dishTypes,
-    exclude_types: exclusions,
-    requested_dish_terms: requestedDishTerms,
-    requires_main_dish: exclusions.includes('main_dish_only') ? true : requiresMainDish,
-    hard_constraints: {
-      proteins,
-      dishTypes,
-      cuisines,
-      requestedDishTerms,
-      excludeAddon: !keywords.some((keyword) => ADDON_SIGNALS.includes(keyword)),
-      requiresMainDish: exclusions.includes('main_dish_only') ? true : requiresMainDish,
-    },
-    shouldAskBudget: !budget && keywords.length <= 1 && !hasStrongFoodSignal,
+    dishTypes,
+    requestedFoods,
+    requestedDrinks,
+    isComboRequest,
+    wantsFood,
+    wantsDrink,
+    shouldAskBudget: !budget && filteredKeywords.length <= 1 && !hasStrongFoodSignal,
   };
 };
