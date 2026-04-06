@@ -233,7 +233,7 @@ export const useChatPage = (searchContext) => {
     setPendingReply({
       userMessageId: userMessage.id,
       startedAt: Date.now(),
-      stage: 'sending',
+      stage: 'parsing',
     });
 
     try {
@@ -254,10 +254,14 @@ export const useChatPage = (searchContext) => {
       }
 
       setPendingReply((current) =>
-        current ? { ...current, stage: 'thinking' } : null
+        current ? { ...current, stage: 'retrieval' } : null
       );
 
       const data = await response.json();
+
+      setPendingReply((current) =>
+        current ? { ...current, stage: 'generation' } : null
+      );
       const modelMessageId = createId();
       const modelContent = data.reply_text || data.follow_up_question || '';
 
@@ -354,7 +358,15 @@ export const useChatPage = (searchContext) => {
 
   // Keep the pending copy simple so the UI can swap cleanly from spinner to cards.
   // 保持等待文案简洁，这样界面可以从转圈平滑切换到卡片。
-  const pendingReplyLabel = pendingReply ? 'Forkcast is thinking...' : '';
+  const pendingReplyLabel = pendingReply
+    ? pendingReply.stage === 'parsing'
+      ? 'Forkcast is parsing your request...'
+      : pendingReply.stage === 'retrieval'
+        ? 'Forkcast is retrieving the best matches...'
+        : pendingReply.stage === 'generation'
+          ? 'Forkcast is writing your answer...'
+          : 'Forkcast is thinking...'
+    : '';
   const pendingReplyTimestamp = pendingReply?.startedAt ?? null;
 
   return {

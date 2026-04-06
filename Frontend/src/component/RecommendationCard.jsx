@@ -24,17 +24,6 @@ import remarkGfm from 'remark-gfm';
  */
 
 /**
- * Adds a friendly emoji to the start of recommendation reasons
- * Uses subtle, context-appropriate emojis to make content more approachable
- */
-const enhanceReasonWithEmoji = (reason) => {
-  if (!reason) return reason;
-
-  // Add light emoji at the start to make it more conversational
-  return `✨ ${reason}`;
-};
-
-/**
  * Renders keyword tags as small, scannable badges
  * Displays value propositions like "Filling", "Budget-friendly", etc.
  */
@@ -109,6 +98,7 @@ const getCardPriceText = (priceInfo) => {
 export default function RecommendationCard({
   dish,
   reasonTags,
+  fullReason,
   priceInfo,
   heroImage,
   body,
@@ -145,6 +135,13 @@ export default function RecommendationCard({
           <h3 className="text-3xl font-bold tracking-tight text-white drop-shadow-lg">
             {displayDish}
           </h3>
+
+          {/* Recommendation reason - bring back the real explanation */}
+          {fullReason ? (
+            <p className="max-w-2xl text-sm font-medium leading-6 text-white/95 drop-shadow">
+              {fullReason}
+            </p>
+          ) : null}
 
           {/* Reason tags - Secondary highlights as scannable keywords */}
           {renderReasonTags(reasonTags)}

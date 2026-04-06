@@ -13,6 +13,10 @@ const buildSystemPrompt = ({ retrievalResult }) => {
         `price: ${item.price}`,
         `score: ${item.score.toFixed(4)}`,
         `category: ${item.category || 'unknown'}`,
+        `proteins: ${(item.proteinTags || []).join(', ') || 'none'}`,
+        `dish types: ${(item.dishTypes || []).join(', ') || 'none'}`,
+        `rating: ${item.rating ?? 'unknown'}`,
+        `address: ${item.address || 'unknown'}`,
       ].join('\n')
     )
     .join('\n\n');
@@ -25,8 +29,10 @@ const buildSystemPrompt = ({ retrievalResult }) => {
 
 Your job is to explain retrieval-selected recommendations without changing factual fields.
 Use only the provided candidates and evidence.
+Each reason must mention both the food fit and the restaurant fit.
 Do not invent restaurants, dishes, prices, map links, or ids.
 Keep the tone concise, friendly, and practical.
+Avoid generic phrases like retrieval signals or strong match.
 
 Selected menu candidates:
 ${menuCandidates || 'None'}
@@ -41,7 +47,7 @@ const recommendationJsonSchemaDescription = `Return a JSON object with this shap
   "recommendations": [
     {
       "menu_id": "string",
-      "reason": "short explanation grounded in the evidence"
+      "reason": "short explanation grounded in the dish and restaurant details"
     }
   ],
   "follow_up_question": "string or null"
@@ -65,13 +71,38 @@ const buildModelMessages = (messages = [], retrievalResult) => {
   ];
 };
 
+const buildFallbackReason = (item, query) => {
+  const parts = [];
+  const haystack = `${item.name || ''} ${item.category || ''}`.toLowerCase();
+
+  if (query.requested_dish_terms?.includes('steak') && !haystack.includes('steak') && item.proteinTags?.includes('beef')) {
+    parts.push('there is no exact steak option within your budget, so this is a beef-based fallback');
+  } else if (query.proteins?.length && item.proteinTags?.some((tag) => query.proteins.includes(tag))) {
+    parts.push(`it matches your ${query.proteins.join('/')} request`);
+  }
+
+  if (query.budget != null && Number.isFinite(Number(item.price))) {
+    parts.push(Number(item.price) <= query.budget ? `it stays within your $${query.budget} budget` : `it is close to your $${query.budget} budget`);
+  }
+
+  if (!parts.length) {
+    parts.push('it is one of the closest matches from the menu data');
+  }
+
+  const restaurantPart = Number(item.rating) >= 4
+    ? `${item.restaurantName} also has a strong rating`
+    : `${item.restaurantName} is the restaurant offering it`;
+
+  return `${parts.slice(0, 2).join(' and ')}. ${restaurantPart}.`;
+};
+
 const buildFallbackLlmOutput = (retrievalResult) => ({
   reply_text: retrievalResult.topMenuCandidates.length
     ? `I found ${retrievalResult.topMenuCandidates.length} options that fit your request.`
     : 'I could not find a strong match yet.',
   recommendations: retrievalResult.topMenuCandidates.map((item) => ({
     menu_id: String(item.id),
-    reason: `It matches the request based on retrieval signals from ${item.restaurantName}.`,
+    reason: buildFallbackReason(item, retrievalResult.query),
   })),
   follow_up_question: retrievalResult.topMenuCandidates.length ? null : 'What kind of cuisine or budget do you want?',
 });
@@ -83,7 +114,7 @@ export const getStructuredChatReply = async ({
 } = {}) => {
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
-  const retrievalResult = retrieveCandidates({
+  const retrievalResult = await retrieveCandidates({
     dataset,
     latestUserMessage,
     debug,

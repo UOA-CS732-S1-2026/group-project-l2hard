@@ -49,15 +49,6 @@ const extractCardField = (section, label) => {
   const match = section.match(new RegExp(`^${escapedLabel}:\\s*(.+)$`, 'im'));
   return match?.[1]?.trim() ?? '';
 };
-const extractComboItems = (section) => {
-  const itemsLine = extractCardField(section, 'Items');
-  if (!itemsLine) return [];
-
-  return itemsLine
-    .split('|')
-    .map((item) => item.trim())
-    .filter(Boolean);
-};
 /**
  * Extracts restaurant and map information from card content
  * Supports multiple restaurants with separate map links for combo recommendations
@@ -375,7 +366,8 @@ const extractRestaurantCards = (content = '') => {
       id: `${title}-${index}`,
       title,
       dish,
-      reasonTags, // Array of short keyword tags instead of long text
+      reasonTags,
+      fullReason: reasonText || '',
       priceInfo, // Structured price info with combo support
       body,
       restaurants, // Array of restaurant objects with name and mapUrl
@@ -401,6 +393,7 @@ const buildStructuredCards = (structuredContent) =>
     title: recommendation.title,
     dish: recommendation.title,
     reasonTags: convertReasonToTags(recommendation.reason),
+    fullReason: recommendation.reason || '',
     priceInfo: {
       isCombo: false,
       totalPrice: recommendation.price,
@@ -410,10 +403,11 @@ const buildStructuredCards = (structuredContent) =>
           : 'Price unavailable',
     },
     body: recommendation.evidence?.length
-      ? `Reason: ${recommendation.reason}\n\nEvidence:\n${recommendation.evidence
+      ? `Evidence:
+${recommendation.evidence
           .map((item) => `- ${item}`)
           .join('\n')}`
-      : recommendation.reason,
+      : '',
     restaurants: recommendation.map_url
       ? [
           {
@@ -551,6 +545,7 @@ export default function PageChatMessages({
                               key={card.id}
                               dish={card.dish || card.title}
                               reasonTags={card.reasonTags}
+                              fullReason={card.fullReason}
                               priceInfo={card.priceInfo}
                               heroImage={card.heroImage}
                               body={card.body}
