@@ -1,6 +1,13 @@
 import { useEffect, useRef } from 'react';
 import MessageBubble from './MessageBubble.jsx';
 
+/**
+ * Scrollable list of message bubbles with auto-scroll to bottom.
+ * @param {Array} messages - Array of message objects.
+ * @param {Object} pendingReply - Pending state.
+ * @param {string} pendingReplyLabel - Pending label.
+ * @returns {JSX.Element} Message container.
+ */
 export default function MessageList({ messages, pendingReply, pendingReplyLabel }) {
   const messagesEndRef = useRef(null);
 

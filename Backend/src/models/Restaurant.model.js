@@ -98,6 +98,38 @@ const restaurantSchema = new Schema(
         isAvailable: {
             type: Boolean,
             default: true
+        },
+        derivedCuisineTypes: {
+            type: [String],
+            default: []
+        },
+        derivedFoodTypes: {
+            type: [String],
+            default: []
+        },
+        supportsFood: {
+            type: Boolean,
+            default: true
+        },
+        supportsDrink: {
+            type: Boolean,
+            default: false
+        },
+        menuCategorySummary: {
+            type: [String],
+            default: []
+        },
+        menuProteinSummary: {
+            type: [String],
+            default: []
+        },
+        menuDishTypeSummary: {
+            type: [String],
+            default: []
+        },
+        searchText: {
+            type: String,
+            default: ''
         }
     },
     {

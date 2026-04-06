@@ -7,9 +7,19 @@ const DEEPSEEK_API_KEY = process.env.DEEPSEEK_API_KEY;
 const DEEPSEEK_MODEL = process.env.DEEPSEEK_MODEL || 'deepseek-chat';
 const DEEPSEEK_API_BASE = process.env.DEEPSEEK_API_BASE || 'https://api.deepseek.com/chat/completions';
 
+/**
+ * Extracts text content from DeepSeek API response.
+ * @param {Object} data - API response.
+ * @returns {string} Message content.
+ */
 const extractText = (data) =>
   data?.choices?.[0]?.message?.content?.trim?.() || '';
 
+/**
+ * Removes JSON code fences from LLM output.
+ * @param {string} value - Raw text.
+ * @returns {string} Clean text.
+ */
 const stripCodeFence = (value = '') =>
   value
     .trim()
@@ -18,6 +28,11 @@ const stripCodeFence = (value = '') =>
     .replace(/\s*```$/i, '')
     .trim();
 
+/**
+ * Parses SSE event stream into JSON payload.
+ * @param {string} eventText - Raw SSE data.
+ * @returns {Object|null} Parsed payload.
+ */
 const parseSseEvent = (eventText) => {
   const payloadLines = eventText
     .replace(/\r/g, '')
@@ -34,6 +49,11 @@ const parseSseEvent = (eventText) => {
   return JSON.parse(rawPayload);
 };
 
+/**
+ * Fallback title from latest user message.
+ * @param {Array} messages - Conversation.
+ * @returns {string} Short title.
+ */
 const fallbackTitleFromMessages = (messages = []) => {
   const latestUserMessage = [...messages]
     .reverse()
@@ -45,6 +65,10 @@ const fallbackTitleFromMessages = (messages = []) => {
   return latestUserMessage.split(/\s+/).slice(0, 5).join(' ') || 'New Chat';
 };
 
+/**
+ * DeepSeek AI provider implementation.
+ * Supports chatCompletion, streamChatCompletion, generateTitle.
+ */
 export class DeepSeekProvider extends AIProvider {
   constructor({
     apiKey = DEEPSEEK_API_KEY,

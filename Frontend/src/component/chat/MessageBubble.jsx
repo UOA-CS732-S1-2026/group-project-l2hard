@@ -3,8 +3,16 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { formatTimestamp } from '../../utils/date.js';
 
+/**
+ * Regex for bare URLs (to filter/convert in assistant messages).
+ */
 const bareUrlPattern = /^https?:\/\/\S+$/i;
 
+/**
+ * Normalizes assistant Markdown: links restaurant names to map URLs.
+ * @param {string} content - Raw assistant message.
+ * @returns {string} Processed Markdown.
+ */
 const normalizeAssistantMarkdown = (content = '') => {
   const lines = content.split('\n');
   const normalizedLines = [];
@@ -30,15 +38,22 @@ const normalizeAssistantMarkdown = (content = '') => {
   return normalizedLines.join('\n');
 };
 
+/**
+ * Individual message bubble with avatar, timestamp, Markdown rendering.
+ * Handles user/AI roles, pending states, custom link styling for maps.
+ * @param {Object} message - {role, content, timestamp}.
+ * @param {string} pendingReplyLabel - Label for pending reply.
+ * @param {boolean} isPendingForMessage - If pending after this message.
+ * @returns {JSX.Element} Bubble UI.
+ */
 export default function MessageBubble({ message, pendingReplyLabel, isPendingForMessage }) {
   const normalizedContent =
     message.role === 'assistant' ? normalizeAssistantMarkdown(message.content) : message.content;
 
   return (
     <div className={`flex gap-4 max-w-3xl mx-auto ${message.role === 'user' ? 'flex-row-reverse' : ''}`}>
-      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 ${
-        message.role === 'user' ? 'bg-orange-100 text-orange-600' : 'bg-orange-600 text-white'
-      }`}>
+      <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 mt-1 ${message.role === 'user' ? 'bg-orange-100 text-orange-600' : 'bg-orange-600 text-white'
+        }`}>
         {message.role === 'user' ? <User size={18} /> : <Bot size={18} />}
       </div>
 
@@ -48,11 +63,10 @@ export default function MessageBubble({ message, pendingReplyLabel, isPendingFor
           <span className="text-xs text-gray-400">{formatTimestamp(message.timestamp)}</span>
         </div>
 
-        <div className={`px-5 py-4 rounded-2xl text-sm sm:text-base leading-relaxed ${
-          message.role === 'user'
-            ? 'bg-orange-50 text-gray-800 rounded-tr-sm'
-            : 'bg-gray-50 text-gray-800 border border-gray-100 rounded-tl-sm'
-        }`}>
+        <div className={`px-5 py-4 rounded-2xl text-sm sm:text-base leading-relaxed ${message.role === 'user'
+          ? 'bg-orange-50 text-gray-800 rounded-tr-sm'
+          : 'bg-gray-50 text-gray-800 border border-gray-100 rounded-tl-sm'
+          }`}>
           {message.content ? (
             <div className="prose prose-sm sm:prose-base max-w-none prose-orange">
               <ReactMarkdown
@@ -68,11 +82,10 @@ export default function MessageBubble({ message, pendingReplyLabel, isPendingFor
                         {...props}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className={`inline-flex items-center gap-1.5 font-medium no-underline transition-colors ${
-                          isRestaurantLine || isMapLine
-                            ? 'rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-orange-700 hover:border-orange-300 hover:text-orange-800'
-                            : 'rounded-md border border-orange-100 bg-orange-50 px-2.5 py-1 text-orange-600 hover:text-orange-800 hover:underline'
-                        }`}
+                        className={`inline-flex items-center gap-1.5 font-medium no-underline transition-colors ${isRestaurantLine || isMapLine
+                          ? 'rounded-full border border-orange-200 bg-orange-50 px-4 py-2 text-orange-700 hover:border-orange-300 hover:text-orange-800'
+                          : 'rounded-md border border-orange-100 bg-orange-50 px-2.5 py-1 text-orange-600 hover:text-orange-800 hover:underline'
+                          }`}
                       >
                         <MapPin size={14} />
                         {children}
