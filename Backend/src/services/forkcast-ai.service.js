@@ -206,12 +206,13 @@ export const getStructuredChatReply = async ({
   const retrievalResult = await retrieveCandidates({
     dataset,
     latestUserMessage,
+    messages,
     debug,
   });
 
   let llmOutput = null;
 
-  if (providerHasCredentials() && !retrievalResult.query.shouldAskBudget) {
+  if (providerHasCredentials() && !retrievalResult.query.shouldClarify) {
     try {
       const result = await provider.chatCompletion({
         systemPrompt: buildSystemPrompt({ retrievalResult }),

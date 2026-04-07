@@ -154,7 +154,7 @@ const buildRestaurantList = (items = []) =>
     .filter(Boolean)
     .map((item) => ({
       name: item.restaurantName || 'Unknown Restaurant',
-      mapUrl: item.mapUrl || null,
+      mapUrl: item.mapUrl || item.googleMapsUrl || null,
       type: 'restaurant',
     }))
     .filter((item, index, array) => item.mapUrl && array.findIndex((entry) => entry.name === item.name && entry.mapUrl === item.mapUrl) === index);
@@ -187,8 +187,8 @@ const buildSingleRecommendation = (candidate, query, llmReasonByMenuId) => ({
   evidence: [],
   recommendationType: 'single',
   imageUrl: candidate.imageUrl || null,
-  map_url: candidate.mapUrl || null,
-  mapUrl: candidate.mapUrl || null,
+  map_url: candidate.mapUrl || candidate.googleMapsUrl || null,
+  mapUrl: candidate.mapUrl || candidate.googleMapsUrl || null,
   restaurants: buildRestaurantList([candidate]),
   score: candidate.score,
 });
@@ -228,8 +228,8 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
     evidence: [],
     recommendationType: 'combo',
     imageUrl: food?.imageUrl || drink?.imageUrl || null,
-    map_url: food?.mapUrl || drink?.mapUrl || null,
-    mapUrl: food?.mapUrl || drink?.mapUrl || null,
+    map_url: food?.mapUrl || food?.googleMapsUrl || drink?.mapUrl || drink?.googleMapsUrl || null,
+    mapUrl: food?.mapUrl || food?.googleMapsUrl || drink?.mapUrl || drink?.googleMapsUrl || null,
     restaurants: buildRestaurantList([food, drink]),
     items: [food, drink].filter(Boolean),
   };
@@ -244,18 +244,71 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
  * @param {Object|null} llmOutput - LLM response or null.
  * @returns {Object} {reply_text, recommendations, follow_up_question}.
  */
+const formatOptions = (options = []) => options.filter(Boolean).slice(0, 5).join(', ');
+
+const buildClarificationResponse = (query = {}) => {
+  const optionsText = formatOptions(query.clarificationOptions || []);
+  const resolvedText = (query.resolvedFoodTypes || []).map((item) => String(item).replace(/_/g, ' ')).join(' and ');
+  const broadLabel = query.cuisine
+    ? `${query.cuisine} food`
+    : String(query.broadCategory || 'food').replace(/_/g, ' ');
+  const modifierLabel = (query.modifiers || []).map((item) => String(item).replace(/_/g, ' ')).join(' and ');
+
+  if (query.clarificationMode === 'missing_budget') {
+    return {
+      reply_text: `What budget do you have in mind for ${resolvedText || 'that'}?`,
+      recommendations: [],
+      follow_up_question: optionsText ? `You can say ${optionsText}.` : 'You can say under $10, under $15, or under $20.',
+    };
+  }
+
+  if (query.clarificationMode === 'broad_food_type') {
+    return {
+      reply_text: `What kind of ${broadLabel} do you want?`,
+      recommendations: [],
+      follow_up_question: optionsText
+        ? `You can choose ${optionsText}. Also tell me your budget.`
+        : 'Tell me the food type you want and your budget.',
+    };
+  }
+
+  if (query.clarificationMode === 'modifier_only') {
+    return {
+      reply_text: `Got it. For something ${modifierLabel || 'like that'}, what type do you want?`,
+      recommendations: [],
+      follow_up_question: optionsText
+        ? `You can choose ${optionsText}. Also tell me your budget.`
+        : 'Tell me the food type you want and your budget.',
+    };
+  }
+
+  if (query.clarificationMode === 'missing_food_type') {
+    return {
+      reply_text: 'What kind of food or drink do you want?',
+      recommendations: [],
+      follow_up_question: optionsText
+        ? `You can choose ${optionsText}.`
+        : 'You can tell me something like burger, noodles, salad, or coffee.',
+    };
+  }
+
+  return {
+    reply_text: 'Tell me the food type you want and your budget.',
+    recommendations: [],
+    follow_up_question: optionsText
+      ? `For example, you can choose ${optionsText} and add a budget like under $15.`
+      : 'For example, say burger under $15 or salad under $20.',
+  };
+};
+
 export const composeStructuredResponse = ({
   query,
   topMenuCandidates = [],
   comboCandidate = null,
   llmOutput = null,
 }) => {
-  if (query.shouldAskBudget) {
-    return {
-      reply_text: 'I can help narrow it down. What budget do you have in mind?',
-      recommendations: [],
-      follow_up_question: 'What price range are you aiming for?',
-    };
+  if (query.shouldClarify) {
+    return buildClarificationResponse(query);
   }
 
   const normalizedLlm = normalizeLlmOutput(llmOutput);
