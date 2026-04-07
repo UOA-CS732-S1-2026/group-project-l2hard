@@ -1,5 +1,13 @@
 import { Send } from 'lucide-react';
 
+/**
+ * Chat input composer component with send button.
+ * @param {string} input - Current input value.
+ * @param {boolean} isLoading - Disable during AI response.
+ * @param {Function} onInputChange - Handler for input change.
+ * @param {Function} onSubmit - Form submit handler.
+ * @returns {JSX.Element} Input form.
+ */
 export default function ChatComposer({ input, isLoading, onInputChange, onSubmit }) {
   return (
     <div className="p-4 bg-white border-t border-gray-100">

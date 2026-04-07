@@ -49,15 +49,6 @@ const extractCardField = (section, label) => {
   const match = section.match(new RegExp(`^${escapedLabel}:\\s*(.+)$`, 'im'));
   return match?.[1]?.trim() ?? '';
 };
-const extractComboItems = (section) => {
-  const itemsLine = extractCardField(section, 'Items');
-  if (!itemsLine) return [];
-
-  return itemsLine
-    .split('|')
-    .map((item) => item.trim())
-    .filter(Boolean);
-};
 /**
  * Extracts restaurant and map information from card content
  * Supports multiple restaurants with separate map links for combo recommendations
@@ -318,10 +309,18 @@ const buildCardBody = (lines) =>
     .replace(/^Restaurant:\s*.+$/gim, '')
     .replace(/^Includes?:\s*.+$/gim, '')
     .replace(/^Map:.*$/gim, '')
-    .replace(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)$/gim, '')
-    .replace(/^[^\[\n]*\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+
+    // remove complete markdown links left alone on a line
+    .replace(/^\[[^\]]+\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+
+    // remove broken markdown-link fragments like:
+    // z Bakery](https://maps.app.goo.gl/...)
+    .replace(/^.*\]\((https?:\/\/[^\s)]+)\)\s*$/gim, '')
+
+    // remove bare URL lines
     .replace(/^https?:\/\/\S+$/gim, '')
-    .replace(/^[A-Za-z0-9_-]{3,}\)$/gim, '')
+       // collapse extra blank lines
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 
 const extractRestaurantCards = (content = '') => {
@@ -367,7 +366,8 @@ const extractRestaurantCards = (content = '') => {
       id: `${title}-${index}`,
       title,
       dish,
-      reasonTags, // Array of short keyword tags instead of long text
+      reasonTags,
+      fullReason: reasonText || '',
       priceInfo, // Structured price info with combo support
       body,
       restaurants, // Array of restaurant objects with name and mapUrl
@@ -377,6 +377,61 @@ const extractRestaurantCards = (content = '') => {
 
   return { intro, cards };
 };
+
+const buildStructuredIntro = (structuredContent) => {
+  const parts = [
+    structuredContent?.reply_text,
+    structuredContent?.follow_up_question,
+  ].filter(Boolean);
+
+  return parts.join('\n\n').trim();
+};
+
+const buildStructuredCards = (structuredContent) =>
+  (structuredContent?.recommendations || []).map((recommendation, index) => {
+    const restaurants = Array.isArray(recommendation.restaurants)
+      ? recommendation.restaurants.filter((item) => item?.name && item?.mapUrl)
+      : recommendation.map_url
+        ? [
+            {
+              name: recommendation.restaurant_name || recommendation.restaurantName || 'Restaurant',
+              mapUrl: recommendation.map_url,
+              type: 'restaurant',
+            },
+          ]
+        : [];
+
+    const numericPrice = Number(recommendation.price);
+    const priceBreakdown = recommendation.price_breakdown || recommendation.priceBreakdown || null;
+
+    return {
+      id: recommendation.menu_id || recommendation.id || `${recommendation.title || recommendation.name}-${index}`,
+      title: recommendation.title || recommendation.name || 'Recommendation',
+      dish: recommendation.title || recommendation.name || 'Recommendation',
+      reasonTags: convertReasonToTags(recommendation.reason),
+      fullReason: recommendation.reason || '',
+      priceInfo: priceBreakdown
+        ? {
+            isCombo: Boolean(priceBreakdown.isCombo),
+            item1Price: priceBreakdown.item1Price ?? null,
+            item2Price: priceBreakdown.item2Price ?? null,
+            totalPrice: priceBreakdown.totalPrice ?? (Number.isFinite(numericPrice) ? numericPrice : null),
+            displayText: priceBreakdown.displayText || null,
+          }
+        : {
+            isCombo: false,
+            item1Price: null,
+            item2Price: null,
+            totalPrice: Number.isFinite(numericPrice) ? numericPrice : null,
+            displayText: Number.isFinite(numericPrice)
+              ? `$${numericPrice.toFixed(2)}`
+              : 'Price unavailable',
+          },
+      body: recommendation.reason || '',
+      restaurants,
+      heroImage: recommendation.imageUrl || FOOD_CARD_BACKGROUND_SRC,
+    };
+  });
 
 const MarkdownContent = ({ content }) => (
   <div className="prose prose-sm max-w-none text-inherit prose-p:my-0 prose-li:my-1 prose-strong:text-inherit prose-a:no-underline">
@@ -453,8 +508,15 @@ export default function PageChatMessages({
         <>
         {messages.map((message) => {
           const isUser = message.role === 'user';
-          const { intro, cards } =
-            !isUser && message.content ? extractRestaurantCards(message.content) : { intro: '', cards: [] };
+          const structuredContent = !isUser ? message.structuredContent : null;
+          const { intro, cards } = !isUser && structuredContent
+            ? {
+                intro: buildStructuredIntro(structuredContent),
+                cards: buildStructuredCards(structuredContent),
+              }
+            : !isUser && message.content
+              ? extractRestaurantCards(message.content)
+              : { intro: '', cards: [] };
 
           return (
             <div
@@ -470,8 +532,12 @@ export default function PageChatMessages({
               )}
 
               <div
-                className={`max-w-[70%] space-y-1 ${
-                  isUser ? 'text-right' : ''
+                className={`space-y-1 ${
+                  isUser
+                    ? 'max-w-[70%] text-right'
+                    : cards.length > 0
+                      ? 'w-full max-w-[980px]'
+                      : 'max-w-[70%]'
                 }`}
               >
                 <p className="px-2 text-[10px] text-gray-500">
@@ -482,10 +548,12 @@ export default function PageChatMessages({
                   className={`rounded-2xl p-4 text-sm leading-relaxed shadow-sm ${
                     isUser
                       ? 'rounded-tr-none bg-[#ffccbc] text-[#4e342e]'
-                      : 'rounded-tl-none border border-white/60 bg-white/80 text-gray-700 backdrop-blur-sm'
+                      : cards.length > 0
+                        ? 'w-full rounded-tl-none border border-white/60 bg-white/85 text-gray-700 backdrop-blur-sm'
+                        : 'rounded-tl-none border border-white/60 bg-white/80 text-gray-700 backdrop-blur-sm'
                   }`}
                 >
-                  {message.content ? (
+                  {message.content || cards.length > 0 ? (
                     cards.length > 0 ? (
                       <div className="space-y-4">
                         {intro ? <MarkdownContent content={intro} /> : null}
@@ -496,6 +564,7 @@ export default function PageChatMessages({
                               key={card.id}
                               dish={card.dish || card.title}
                               reasonTags={card.reasonTags}
+                              fullReason={card.fullReason}
                               priceInfo={card.priceInfo}
                               heroImage={card.heroImage}
                               body={card.body}
