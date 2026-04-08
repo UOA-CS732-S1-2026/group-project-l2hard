@@ -2,6 +2,15 @@ import jwt from "jsonwebtoken";
 import { Resend } from "resend";
 import User from "../models/User.model.js";
 
+// 这个 controller 负责认证相关的核心流程：
+// - 邮箱密码登录
+// - 注册验证码发送
+// - 验证码校验并注册
+// - 获取当前登录用户信息
+//
+// 整个文件统一使用 successResponse / errorResponse，
+// 让前端面对这些接口时都能拿到结构一致的响应。
+
 // 邮箱格式校验规则
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
 
@@ -11,6 +20,12 @@ const CODE_EXPIRES_MS = 5 * 60 * 1000;
 // 使用进程内存临时保存验证码
 // 结构：email -> { code, expiresAt }
 const verificationStore = new Map();
+
+// 当前版本把验证码存在 Node 进程内存中，实现简单，适合开发阶段。
+// 但它也有局限：
+// 1. 服务重启后验证码会丢失
+// 2. 多实例部署时实例之间不会共享验证码
+// 如果以后上线，改成 Redis 或数据库存储会更好。
 
 // 统一成功响应格式
 const successResponse = (res, data, msg = "success", code = 200) => {
@@ -68,6 +83,10 @@ const serializeUser = (user) => ({
     avatar: user.avatar
 });
 
+// 这里单独做一次“序列化”的意义：
+// - 明确接口到底返回哪些用户字段
+// - 避免 password 等敏感字段被意外返回给前端
+
 // 发送邮箱验证码邮件
 const sendVerificationEmail = async (email, code) => {
     const from = getEmailFrom();
@@ -98,6 +117,11 @@ const sendVerificationEmail = async (email, code) => {
  * @param {string} email 用户邮箱
  * @param {string} password 用户密码
  */
+// 登录时要特别注意两点：
+// 1. 查询用户必须显式 `.select("+password")`
+//    因为 User model 里 password 字段默认不会被查出来。
+// 2. 密码比对通过 `user.matchPassword(...)` 完成，
+//    这样密码逻辑会集中在模型层，而不是散落在 controller 里。
 export const login = async (req, res, next) => {
     try {
         const email = normalizeEmail(req.body.email);
@@ -117,6 +141,25 @@ export const login = async (req, res, next) => {
             user: serializeUser(user),
             token: generateToken(user._id)
         }, "Login successful");
+    } catch (error) {
+        return errorResponse(res, error.message, 500);
+    }
+};
+
+/**
+ * 获取当前登录用户信息
+ * 该接口依赖 protect 中间件完成鉴权，成功后直接返回当前用户资料
+ * @route GET /users/me
+ */
+// 它依赖 protect 中间件先完成 JWT 校验，并把当前用户对象挂到 req.user 上。
+// 因此这里不需要再次解析 token，直接返回当前登录用户即可。
+export const getCurrentUser = async (req, res) => {
+    try {
+        if (!req.user) {
+            return errorResponse(res, "User not found", 401);
+        }
+
+        return successResponse(res, serializeUser(req.user));
     } catch (error) {
         return errorResponse(res, error.message, 500);
     }
