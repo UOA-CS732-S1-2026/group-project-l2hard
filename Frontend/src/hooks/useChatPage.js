@@ -3,6 +3,7 @@ import {
   CHAT_ERROR_MESSAGE,
   CHAT_STORAGE_KEY,
   DEFAULT_CHAT_TITLE,
+  DEFAULT_WELCOME_MESSAGE,
 } from '../constants/chat.js';
 import {
   parseStoredTimestamp,
@@ -360,18 +361,24 @@ export const useChatPage = (searchContext) => {
   // 保持等待文案简洁，这样界面可以从转圈平滑切换到卡片。
   const pendingReplyLabel = pendingReply
     ? pendingReply.stage === 'parsing'
-      ? 'Forkcast is parsing your request...'
+      ? 'Getting your request ready...'
       : pendingReply.stage === 'retrieval'
-        ? 'Forkcast is retrieving the best matches...'
+        ? 'Checking the best food and drink matches...'
         : pendingReply.stage === 'generation'
-          ? 'Forkcast is writing your answer...'
-          : 'Forkcast is thinking...'
+          ? 'Putting together a friendly answer...'
+          : 'Thinking...'
     : '';
   const pendingReplyTimestamp = pendingReply?.startedAt ?? null;
+
+  const handleApplySuggestion = (suggestion) => {
+    setInputValue(suggestion);
+  };
 
   return {
     activeSessionId,
     currentMessages,
+    defaultWelcomeMessage: DEFAULT_WELCOME_MESSAGE,
+    handleApplySuggestion,
     handleSendMessage,
     inputValue,
     isLoading,

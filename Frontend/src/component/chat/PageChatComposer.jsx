@@ -27,8 +27,8 @@ export default function PageChatComposer({
           disabled={isLoading}
           placeholder={
             activeSessionId
-              ? 'Type your reply...'
-              : 'Ask me about any food or restaurants...'
+              ? 'Reply with your food, drink, or total budget...'
+              : 'Try: salad and lemon tea under $20'
           }
           className="flex-1 border-none bg-transparent text-sm text-white outline-none placeholder:text-white/50 disabled:cursor-not-allowed disabled:opacity-70"
         />
