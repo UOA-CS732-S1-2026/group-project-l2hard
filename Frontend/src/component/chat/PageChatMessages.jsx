@@ -2,6 +2,10 @@ import { Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { FOOD_CARD_BACKGROUND_SRC } from '../../constants/foodCard.js';
+import {
+  CHAT_EMPTY_STATE_SUGGESTIONS,
+  DEFAULT_WELCOME_MESSAGE,
+} from '../../constants/chat.js';
 import { formatChatDateTime } from '../../utils/date.js';
 import RecommendationCard from '../RecommendationCard.jsx';
 
@@ -481,10 +485,12 @@ const MarkdownContent = ({ content }) => (
 
 export default function PageChatMessages({
   messages,
+  onSuggestionClick,
   pendingReply,
   pendingReplyLabel,
   pendingReplyTimestamp,
   scrollRef,
+  welcomeMessage = DEFAULT_WELCOME_MESSAGE,
 }) {
   return (
     <div
@@ -494,15 +500,29 @@ export default function PageChatMessages({
       {messages.length === 0 ? (
         <div className="animate-in fade-in flex h-full flex-col items-center justify-center text-center opacity-80 duration-500">
           <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-white/60 bg-white/50 text-4xl text-orange-500 shadow-sm">
-            ✨
+            👋
           </div>
           <h2 className="mb-3 text-3xl font-bold text-[#4e342e]">
-            How can I help you today?
+            Hi, I’m Forkcast
           </h2>
-          <p className="max-w-md text-sm leading-relaxed text-stone-500">
-            Type a prompt below to discover new culinary options, check budgets,
-            or ask about nearby restaurants.
+          <p className="max-w-xl text-sm leading-relaxed text-stone-500">
+            {welcomeMessage}
           </p>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-500">
+            Ask for a dish, a drink, or a combo. You can also mention your total budget, like salad and lemon tea under $20.
+          </p>
+          <div className="mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-3">
+            {CHAT_EMPTY_STATE_SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                onClick={() => onSuggestionClick?.(suggestion)}
+                className="rounded-full border border-orange-200 bg-white/70 px-4 py-2 text-sm font-medium text-[#7a4b36] transition hover:border-orange-300 hover:bg-orange-50"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
         </div>
       ) : (
         <>

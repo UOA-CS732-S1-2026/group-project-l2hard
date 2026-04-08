@@ -27,6 +27,7 @@ export const loadDataset = async () => {
       restaurantDerivedCuisineTypes: restaurant?.derivedCuisineTypes ?? [],
       restaurantPriceRange: restaurant?.priceRange ?? 'unknown',
       googleMapsUrl: restaurant?.location?.googleMapsUrl ?? null,
+      mapUrl: restaurant?.location?.googleMapsUrl ?? null,
       address: restaurant?.location?.address ?? null,
       ...normalized,
     };
@@ -86,7 +87,6 @@ const countIntentSignals = [
   'how many',
   'count',
   'number of',
-  'total',
 ];
 
 const restaurantIntentSignals = [
@@ -122,7 +122,7 @@ export const detectDatasetCountIntent = (message = '') => {
   if (restaurantIntentSignals.some((signal) => normalized.includes(signal))) return 'restaurant';
   if (menuIntentSignals.some((signal) => normalized.includes(signal))) return 'menu';
 
-  return 'dataset';
+  return null;
 };
 
 export const buildDatasetCountReply = (dataset, intent) => {
