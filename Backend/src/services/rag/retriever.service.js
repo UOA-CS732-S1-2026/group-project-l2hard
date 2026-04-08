@@ -1,7 +1,7 @@
 import { generateEmbedding } from './embedding.service.js';
 import { getFusionWeights, fuseRetrievalScores } from './fusion.service.js';
 import { ensureRagIndex, getRagIndexState, readPersistedRagStatus } from './ragIndex.service.js';
-import { parseQuery } from './queryParser.service.js';
+import { parseConversationQuery } from './queryParser.service.js';
 
 const tokenize = (value = '') =>
   String(value || '')
@@ -373,8 +373,26 @@ const passesHardConstraints = (document, query) => {
   return true;
 };
 
-export const retrieveCandidates = async ({ dataset, latestUserMessage = '', debug = false } = {}) => {
-  const query = parseQuery(latestUserMessage);
+export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false } = {}) => {
+  const query = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
+  if (query.shouldClarify) {
+    return {
+      query,
+      topMenuCandidates: [],
+      comboCandidate: null,
+      topRestaurantCandidates: [],
+      supportingChunks: [],
+      debug: debug
+        ? {
+            parsedQuery: query,
+            ragStatus: getRagIndexState(),
+            persistedStatus: await readPersistedRagStatus(),
+            activeConstraintMode: 'clarification_gate',
+          }
+        : undefined,
+    };
+  }
+
   const ragIndex = await ensureRagIndex({ dataset });
 
   const allDocuments = ragIndex.docs || [];

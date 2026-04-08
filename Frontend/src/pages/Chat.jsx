@@ -10,6 +10,8 @@ export default function ChatInterface() {
   const {
     activeSessionId,
     currentMessages,
+    defaultWelcomeMessage,
+    handleApplySuggestion,
     handleClearSessions,
     handleDeleteSession,
     handleNewChat,
@@ -45,16 +47,21 @@ export default function ChatInterface() {
 
         <header className="z-10 shrink-0 p-8 pb-4">
           <h1 className="text-3xl font-semibold tracking-tight text-gray-800/80">
-            AI Culinary Assistant
+            Forkcast
           </h1>
+          <p className="mt-2 text-sm text-stone-500">
+            Your campus food guide for quick meals, drinks, and budget-friendly combos.
+          </p>
         </header>
 
         <PageChatMessages
           messages={currentMessages}
+          onSuggestionClick={handleApplySuggestion}
           pendingReply={pendingReply}
           pendingReplyLabel={pendingReplyLabel}
           pendingReplyTimestamp={pendingReplyTimestamp}
           scrollRef={scrollRef}
+          welcomeMessage={defaultWelcomeMessage}
         />
 
         <PageChatComposer

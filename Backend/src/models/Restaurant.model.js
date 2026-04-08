@@ -141,7 +141,7 @@ const restaurantSchema = new Schema(
 restaurantSchema.index({ "location.geo": "2dsphere" });
 restaurantSchema.index({ cuisineTypes: 1, priceRange: 1 });
 restaurantSchema.index({ rating: -1, "location.distanceFromCampus": 1 });
-restaurantSchema.index({ name: 1 }, { unique: true });
+
 
 const Restaurant = model("Restaurant", restaurantSchema);
 
