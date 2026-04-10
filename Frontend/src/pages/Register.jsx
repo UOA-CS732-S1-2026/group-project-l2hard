@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react'; // 🟢 引入返回箭头图标
+import { ArrowLeft } from 'lucide-react';
 
 const cuisineOptions = [
   { id: "salad", icon: "🥗", label: "Salad" },
@@ -15,7 +15,7 @@ const cuisineOptions = [
 const distanceOptions = [
   { value: "5", label: "Within 5 min walk" },
   { value: "10", label: "Within 10 min walk" },
-  { value: "15", label: "Within 15 min walk" },
+  { value: "15", label: "Within 15 min walk" }, 
   { value: "20", label: "Within 20 min walk" }
 ];
 
@@ -64,16 +64,19 @@ const Register = () => {
   const currentDistance = distanceOptions.find(d => d.value === formData.distance);
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-6 font-sans relative overflow-hidden">
+    // 📱 适配点 1：外边距 p-6 改为手机 p-4，平板 p-6，大屏 lg:p-8
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
       
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2000" alt="background" className="w-full h-full object-cover" />
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-[3rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex z-10 border border-white">
+      {/* 📱 适配点 2：增加 flex-col lg:flex-row (手机竖直，电脑水平)；圆角调整为 rounded-3xl lg:rounded-[3rem] */}
+      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-3xl lg:rounded-[3rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex flex-col lg:flex-row z-10 border border-white">
         
         {/* 左侧：欢迎区域 */}
-        <div className="w-1/2 relative bg-amber-950 p-12 flex flex-col justify-between overflow-hidden">
+        {/* 📱 适配点 3：手机端隐藏 (hidden)，大屏幕才显示 (lg:flex lg:w-1/2) */}
+        <div className="hidden lg:flex lg:w-1/2 relative bg-amber-950 p-12 flex-col justify-between overflow-hidden">
           <img 
             src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1000" 
             alt="Register Welcome" 
@@ -92,10 +95,10 @@ const Register = () => {
         </div>
 
         {/* 右侧：注册表单 */}
-        <div className="w-1/2 p-12 lg:p-16 bg-white/60">
+        {/* 📱 适配点 4：手机端宽度 100% (w-full)，电脑端 50% (lg:w-1/2)；内边距手机小 (p-8)，电脑大 (lg:p-16) */}
+        <div className="w-full lg:w-1/2 p-8 sm:p-12 lg:p-16 bg-white/60">
           <div className="max-w-md mx-auto">
             
-            {/* 🟢 新增：Back to Home 按钮 */}
             <Link 
               to="/" 
               className="inline-flex items-center gap-2 text-stone-500 hover:text-orange-600 transition-colors mb-8 font-semibold text-sm group"
@@ -104,52 +107,53 @@ const Register = () => {
               Back to Home
             </Link>
 
-            <h1 className="text-4xl font-extrabold text-stone-900 tracking-tight mb-3">Create Account</h1>
-            <p className="text-stone-600 mb-10">Sign up in seconds to personalize your food recommendations.</p>
+            {/* 📱 适配点 5：调整标题和副标题的字号和间距 */}
+            <h1 className="text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight mb-2 lg:mb-3">Create Account</h1>
+            <p className="text-sm lg:text-base text-stone-600 mb-8 lg:mb-10">Sign up in seconds to personalize your food recommendations.</p>
             
-            <form onSubmit={handleSubmit} className="space-y-6">
+            {/* 📱 适配点 6：缩紧手机端表单元素的间距 space-y-5 */}
+            <form onSubmit={handleSubmit} className="space-y-5 lg:space-y-6">
               
-              {/* Username - 🟢 删除了 placeholder */}
               <div>
                 <label className="block text-sm font-bold text-stone-700 mb-2 px-1">Username</label>
                 <input 
                   type="text" name="userName" value={formData.userName} onChange={handleChange} required 
-                  className="w-full px-6 py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 focus:border-orange-300 outline-none transition" 
+                  className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 focus:border-orange-300 outline-none transition text-sm lg:text-base" 
                 />
               </div>
 
-              {/* Email - 🟢 删除了 placeholder */}
               <div>
                 <label className="block text-sm font-bold text-stone-700 mb-2 px-1">Email Address</label>
                 <input 
                   type="email" name="email" value={formData.email} onChange={handleChange} required 
-                  className="w-full px-6 py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 focus:border-orange-300 outline-none transition" 
+                  className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 focus:border-orange-300 outline-none transition text-sm lg:text-base" 
                 />
               </div>
 
-              {/* Passwords - 🟢 删除了 placeholder */}
-              <div className="grid grid-cols-2 gap-4">
+              {/* 📱 适配点 7：密码输入框。手机端改为单列 (grid-cols-1)，平板以上才恢复双列 (sm:grid-cols-2) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-4">
                 <div>
                   <label className="block text-sm font-bold text-stone-700 mb-2 px-1">Password</label>
-                  <input type="password" name="password" value={formData.password} onChange={handleChange} required className="w-full px-6 py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition" />
+                  <input type="password" name="password" value={formData.password} onChange={handleChange} required className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition text-sm lg:text-base" />
                 </div>
                 <div>
                   <label className="block text-sm font-bold text-stone-700 mb-2 px-1">Confirm Password</label>
-                  <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required className="w-full px-6 py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition" />
+                  <input type="password" name="confirmPassword" value={formData.confirmPassword} onChange={handleChange} required className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition text-sm lg:text-base" />
                 </div>
               </div>
 
               <div className="pt-4 border-t border-stone-200/70">
-                <h3 className="text-lg font-bold text-stone-800 mb-1">Set Your Initial Preferences</h3>
-                <p className="text-xs text-stone-500 mb-5">(You can change these anytime in settings)</p>
+                <h3 className="text-base lg:text-lg font-bold text-stone-800 mb-1">Set Your Initial Preferences</h3>
+                <p className="text-xs text-stone-500 mb-4 lg:mb-5">(You can change these anytime in settings)</p>
                 
-                <div className="grid grid-cols-2 gap-4">
+                {/* 📱 适配点 8：偏好设置下拉框。手机端改为单列 (grid-cols-1)，平板以上恢复双列 (sm:grid-cols-2) */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-4">
                   {/* 美食下拉框 */}
                   <div className="relative" ref={cuisineRef}>
                     <label className="block text-sm font-bold text-stone-700 mb-2 px-1">Favorite Cuisine</label>
                     <div 
                       onClick={() => setIsCuisineOpen(!isCuisineOpen)}
-                      className={`w-full px-5 py-3.5 rounded-full border cursor-pointer flex items-center gap-3 transition-all ${isCuisineOpen ? 'bg-amber-50 border-amber-300 shadow-inner' : 'bg-white border-stone-200 hover:border-amber-200'}`}
+                      className={`w-full px-4 lg:px-5 py-3 lg:py-3.5 rounded-full border cursor-pointer flex items-center gap-3 transition-all ${isCuisineOpen ? 'bg-amber-50 border-amber-300 shadow-inner' : 'bg-white border-stone-200 hover:border-amber-200'}`}
                     >
                       <span className="text-xl">{currentCuisine?.icon}</span>
                       <span className="font-semibold text-sm text-stone-800 flex-1">{currentCuisine?.label}</span>
@@ -177,7 +181,7 @@ const Register = () => {
                     <label className="block text-sm font-bold text-stone-700 mb-2 px-1">Max Distance</label>
                     <div 
                       onClick={() => setIsDistanceOpen(!isDistanceOpen)}
-                      className={`w-full px-5 py-3.5 rounded-full border cursor-pointer flex items-center gap-3 transition-all ${isDistanceOpen ? 'bg-teal-50 border-teal-300 shadow-inner' : 'bg-white border-stone-200 hover:border-teal-200'}`}
+                      className={`w-full px-4 lg:px-5 py-3 lg:py-3.5 rounded-full border cursor-pointer flex items-center gap-3 transition-all ${isDistanceOpen ? 'bg-teal-50 border-teal-300 shadow-inner' : 'bg-white border-stone-200 hover:border-teal-200'}`}
                     >
                       <span className="text-xl">🏃‍♂️</span>
                       <span className="font-semibold text-sm text-stone-800 flex-1">{currentDistance?.label}</span>
@@ -203,7 +207,7 @@ const Register = () => {
 
               <button 
                 type="submit" 
-                className="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white py-4 rounded-full font-bold text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 mt-8 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)]"
+                className="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white py-3.5 lg:py-4 rounded-full font-bold text-base lg:text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 mt-6 lg:mt-8 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)]"
               >
                 Create Account ✨
               </button>

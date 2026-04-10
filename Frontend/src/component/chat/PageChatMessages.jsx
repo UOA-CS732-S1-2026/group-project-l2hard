@@ -239,6 +239,7 @@ const parsePriceInfo = (priceText, { isComboTitle = false, restaurantCount = 0 }
     displayText: likelyCombo ? 'Total unavailable' : 'Price unavailable'
   };
 };
+
 const convertReasonToTags = (reason) => {
   if (!reason) return [];
 
@@ -495,29 +496,30 @@ export default function PageChatMessages({
   return (
     <div
       ref={scrollRef}
-      className="custom-scrollbar flex-1 space-y-6 overflow-y-auto p-8 scroll-smooth"
+      // 🟢 修改：移动端减小外边距 (p-4)，缩小消息间距 (space-y-4)
+      className="custom-scrollbar flex-1 space-y-4 md:space-y-6 overflow-y-auto p-4 md:p-8 scroll-smooth"
     >
       {messages.length === 0 ? (
-        <div className="animate-in fade-in flex h-full flex-col items-center justify-center text-center opacity-80 duration-500">
-          <div className="mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-white/60 bg-white/50 text-4xl text-orange-500 shadow-sm">
+        <div className="animate-in fade-in flex h-full flex-col items-center justify-center text-center opacity-80 duration-500 mt-10 md:mt-0">
+          <div className="mb-6 flex h-16 w-16 md:h-20 md:w-20 items-center justify-center rounded-full border border-white/60 bg-white/50 text-3xl md:text-4xl text-orange-500 shadow-sm">
             👋
           </div>
-          <h2 className="mb-3 text-3xl font-bold text-[#4e342e]">
+          <h2 className="mb-3 text-2xl md:text-3xl font-bold text-[#4e342e]">
             Hi, I’m Forkcast
           </h2>
-          <p className="max-w-xl text-sm leading-relaxed text-stone-500">
+          <p className="max-w-xl text-xs md:text-sm leading-relaxed text-stone-500 px-4">
             {welcomeMessage}
           </p>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-stone-500">
+          <p className="mt-3 max-w-xl text-xs md:text-sm leading-relaxed text-stone-500 px-4">
             Ask for a dish, a drink, or a combo. You can also mention your total budget, like salad and lemon tea under $20.
           </p>
-          <div className="mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-3">
+          <div className="mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-2 md:gap-3 px-2">
             {CHAT_EMPTY_STATE_SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
                 type="button"
                 onClick={() => onSuggestionClick?.(suggestion)}
-                className="rounded-full border border-orange-200 bg-white/70 px-4 py-2 text-sm font-medium text-[#7a4b36] transition hover:border-orange-300 hover:bg-orange-50"
+                className="rounded-full border border-orange-200 bg-white/70 px-3 md:px-4 py-1.5 md:py-2 text-xs md:text-sm font-medium text-[#7a4b36] transition hover:border-orange-300 hover:bg-orange-50"
               >
                 {suggestion}
               </button>
@@ -541,23 +543,26 @@ export default function PageChatMessages({
           return (
             <div
               key={message.id}
-              className={`animate-in fade-in slide-in-from-bottom-2 flex gap-4 duration-300 ${
+              // 🟢 修改：移动端缩小头像和气泡的间距 (gap-2)
+              className={`animate-in fade-in slide-in-from-bottom-2 flex gap-2 md:gap-4 duration-300 ${
                 isUser ? 'justify-end' : 'justify-start'
               }`}
             >
               {!isUser && (
-                <div className="mt-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-100 bg-white text-lg shadow-sm">
+                // 🟢 修改：移动端稍微缩小头像
+                <div className="mt-4 flex h-8 w-8 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-full border border-orange-100 bg-white text-sm md:text-lg shadow-sm">
                   🍜
                 </div>
               )}
 
               <div
+                // 🟢 修改：放宽移动端宽度限制 (max-w-[85%])，防止文字过早换行
                 className={`space-y-1 ${
                   isUser
-                    ? 'max-w-[70%] text-right'
+                    ? 'max-w-[85%] md:max-w-[70%] text-right'
                     : cards.length > 0
-                      ? 'w-full max-w-[980px]'
-                      : 'max-w-[70%]'
+                      ? 'w-full max-w-full md:max-w-[980px]'
+                      : 'max-w-[85%] md:max-w-[70%]'
                 }`}
               >
                 <p className="px-2 text-[10px] text-gray-500">
@@ -565,7 +570,8 @@ export default function PageChatMessages({
                 </p>
 
                 <div
-                  className={`rounded-2xl p-4 text-sm leading-relaxed shadow-sm ${
+                  // 🟢 修改：稍微减小移动端的内边距 (p-3)
+                  className={`rounded-2xl p-3 md:p-4 text-sm leading-relaxed shadow-sm ${
                     isUser
                       ? 'rounded-tr-none bg-[#ffccbc] text-[#4e342e]'
                       : cards.length > 0
@@ -633,9 +639,10 @@ export default function PageChatMessages({
               </div>
 
               {isUser && (
+                // 🟢 修改：移动端稍微缩小头像
                 <img
                   src="https://api.dicebear.com/7.x/avataaars/svg?seed=Alex"
-                  className="mt-4 h-10 w-10 shrink-0 rounded-full border-2 border-white shadow-sm"
+                  className="mt-4 h-8 w-8 md:h-10 md:w-10 shrink-0 rounded-full border-2 border-white shadow-sm"
                   alt="Me"
                 />
               )}
@@ -644,17 +651,18 @@ export default function PageChatMessages({
         })}
 
         {pendingReply ? (
-          <div className="animate-in fade-in slide-in-from-bottom-2 flex gap-4 duration-300">
-            <div className="mt-4 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-orange-100 bg-white text-lg shadow-sm">
+          // 🟢 修改：同步修改“等待回复”状态的样式
+          <div className="animate-in fade-in slide-in-from-bottom-2 flex gap-2 md:gap-4 duration-300">
+            <div className="mt-4 flex h-8 w-8 md:h-10 md:w-10 shrink-0 items-center justify-center rounded-full border border-orange-100 bg-white text-sm md:text-lg shadow-sm">
               🍜
             </div>
 
-            <div className="max-w-[70%] space-y-1">
+            <div className="max-w-[85%] md:max-w-[70%] space-y-1">
               <p className="px-2 text-[10px] text-gray-500">
                 {formatChatDateTime(pendingReplyTimestamp)}
               </p>
 
-              <div className="rounded-2xl rounded-tl-none border border-white/60 bg-white/80 p-4 text-sm leading-relaxed text-gray-700 shadow-sm backdrop-blur-sm">
+              <div className="rounded-2xl rounded-tl-none border border-white/60 bg-white/80 p-3 md:p-4 text-sm leading-relaxed text-gray-700 shadow-sm backdrop-blur-sm">
                 <div className="flex items-center gap-2 text-gray-400">
                   <Loader2 size={16} className="animate-spin" />
                   <span>{pendingReplyLabel}</span>
