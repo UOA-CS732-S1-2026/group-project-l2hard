@@ -98,6 +98,38 @@ const restaurantSchema = new Schema(
         isAvailable: {
             type: Boolean,
             default: true
+        },
+        derivedCuisineTypes: {
+            type: [String],
+            default: []
+        },
+        derivedFoodTypes: {
+            type: [String],
+            default: []
+        },
+        supportsFood: {
+            type: Boolean,
+            default: true
+        },
+        supportsDrink: {
+            type: Boolean,
+            default: false
+        },
+        menuCategorySummary: {
+            type: [String],
+            default: []
+        },
+        menuProteinSummary: {
+            type: [String],
+            default: []
+        },
+        menuDishTypeSummary: {
+            type: [String],
+            default: []
+        },
+        searchText: {
+            type: String,
+            default: ''
         }
     },
     {
@@ -109,7 +141,7 @@ const restaurantSchema = new Schema(
 restaurantSchema.index({ "location.geo": "2dsphere" });
 restaurantSchema.index({ cuisineTypes: 1, priceRange: 1 });
 restaurantSchema.index({ rating: -1, "location.distanceFromCampus": 1 });
-restaurantSchema.index({ name: 1 }, { unique: true });
+
 
 const Restaurant = model("Restaurant", restaurantSchema);
 

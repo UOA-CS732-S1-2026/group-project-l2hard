@@ -33,6 +33,76 @@ const menuSchema = new Schema(
         isAvailable: {
             type: Boolean,
             default: true
+        },
+        normalizedCategory: {
+            type: String,
+            default: null,
+            trim: true
+        },
+        primaryDishType: {
+            type: String,
+            default: null,
+            trim: true
+        },
+        dishTypes: {
+            type: [String],
+            default: []
+        },
+        proteinTags: {
+            type: [String],
+            default: []
+        },
+        cuisineTags: {
+            type: [String],
+            default: []
+        },
+        mealTags: {
+            type: [String],
+            default: []
+        },
+        isMainDish: {
+            type: Boolean,
+            default: false
+        },
+        isSide: {
+            type: Boolean,
+            default: false
+        },
+        isAddon: {
+            type: Boolean,
+            default: false
+        },
+        isCombo: {
+            type: Boolean,
+            default: false
+        },
+        includesDrink: {
+            type: Boolean,
+            default: false
+        },
+        supportsFoodIntent: {
+            type: Boolean,
+            default: true
+        },
+        supportsDrinkIntent: {
+            type: Boolean,
+            default: false
+        },
+        containsSalad: {
+            type: Boolean,
+            default: false
+        },
+        containsNoodles: {
+            type: Boolean,
+            default: false
+        },
+        nameTokens: {
+            type: [String],
+            default: []
+        },
+        searchText: {
+            type: String,
+            default: ''
         }
     },
     {
