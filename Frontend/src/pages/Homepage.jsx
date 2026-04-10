@@ -120,7 +120,7 @@ export default function Homepage() {
           </div>
         </div>
 
-        {/* 4. 底部搜索框：shrink-0 (绝对不允许被压缩)。
+        {/* 4. 底部搜索框：shrink-0 (绝对不允许被压缩)手机。
             它作为正常的流式元素跟在滚动区域下面，从此告别 absolute 绝对定位带来的高度计算混乱！*/}
         <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-white/85 backdrop-blur-2xl border-t border-orange-100/80 shadow-[0_-20px_50px_rgba(249,115,22,0.1)] z-50">
           <Search 
