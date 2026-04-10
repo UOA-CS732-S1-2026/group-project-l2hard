@@ -64,79 +64,73 @@ export default function Homepage() {
   const [distance, setDistance] = useState('1');
   const currentOffers = useMemo(() => buildOffersForBudget(budget), [budget]);
 
-  const permanentEmoji = currentOffers.length > 0 ? currentOffers[0].cuisineEmoji : '🍽️';
-
   return (
-    <div className="relative flex h-screen w-full overflow-hidden">
+    // 1. 锁死全屏外框，绝对不允许任何溢出发生
+    <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
 
-      {/* ✅ 背景（已改成你的菜单图） */}
-      {/* ✅ 新背景（完整显示 + 不裁剪 + 高级效果） */}
-{/* ✅ 真正正确的菜单背景方案 */}
-<div className="absolute inset-0 z-0">
-
-  <img
-    src="/menu-bg.png"
-    className="absolute inset-0 w-full h-full object-cover"
-  />
-
-</div>
-
-      <div className="relative z-10 flex h-full w-full">
-        <Navbar />
-
-        <main className="flex-1 flex flex-col h-full min-w-0">
-
-          <div className="flex-1 overflow-y-auto p-12 relative custom-scrollbar z-10">
-
-            {/* 大emoji背景 */}
-            
-
-            <div className="max-w-4xl mx-auto">
-
-              <div className="mb-10">
-                <h2 className="text-2xl font-bold text-stone-800">Hi there! 👋</h2>
-                <p className="text-stone-500 font-medium mt-1">Let's find your perfect meal around UoA.</p>
-              </div>
-
-              <h1 className="text-5xl font-serif text-stone-800 italic leading-tight mb-12">
-                "I have <span className="text-orange-600 font-bold">${budget}</span> <br /> 
-                and want a <span className="text-orange-600 font-bold">{cuisine}</span>."
-              </h1>
-
-              <div className="flex flex-col gap-8 mb-32 relative z-10">
-                {currentOffers.length > 0 ? (
-                  currentOffers.map((offer) => (
-                    <FoodCard 
-                      key={offer.id} 
-                      name={offer.name} 
-                      distance={offer.distance} 
-                      price={offer.price}
-                      suggestion={offer.suggestion}
-                      image={offer.imageUrl} 
-                      mealType={offer.type}  
-                    />
-                  ))
-                ) : (
-                  <div className="text-stone-500 font-bold p-10 bg-white/60 border border-stone-100 rounded-3xl shadow text-center backdrop-blur-sm">
-                    Budget might be too low. Try increasing it!
-                  </div>
-                )}
-              </div>
-
-            </div>
-          </div>
-
-          {/* 搜索栏 */}
-          <div className="p-8 bg-white/70 backdrop-blur-xl border-t border-white/50 shadow-[0_-10px_40px_rgba(0,0,0,0.03)] z-20 relative">
-            <Search 
-              budget={budget} setBudget={setBudget}
-              cuisine={cuisine} setCuisine={setCuisine}
-              distance={distance} setDistance={setDistance}
-            />
-          </div>
-
-        </main>
+      <div className="absolute inset-0 z-0 pointer-events-none">
+        <img
+          src="/menu-bg.png"
+          className="absolute inset-0 w-full h-full object-cover opacity-90"
+          alt="bg"
+        />
       </div>
+
+      <Navbar />
+
+      {/* 2. 🔴 修复 Bug 的核心位置 🔴：
+          加上 min-h-0 和 overflow-hidden。这告诉浏览器：“即使里面的卡片有 1 万张，你这个 main 容器的高度也不能超过屏幕高度！” */}
+      <main className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 overflow-hidden z-10">
+
+        {/* 3. 滚动区域：flex-1 (占据除搜索框外所有剩余空间) + overflow-y-auto (负责内部滚动) */}
+        <div className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
+          <div className="max-w-4xl mx-auto pb-4">
+
+            <div className="mb-6 md:mb-10">
+              <h2 className="text-xl md:text-2xl font-bold text-stone-800">Hi there! 👋</h2>
+              <p className="text-sm md:text-base text-stone-500 font-medium mt-1">Let's find your perfect meal around UoA.</p>
+            </div>
+
+            <h1 className="text-3xl md:text-5xl font-serif text-stone-800 italic leading-tight mb-8 md:mb-12">
+              "I have <span className="text-orange-600 font-bold">${budget}</span> <br className="hidden sm:block" /> 
+              and want a <span className="text-orange-600 font-bold">{cuisine}</span>."
+            </h1>
+
+            <div className="flex flex-col gap-6 md:gap-8 relative z-10">
+              {currentOffers.length > 0 ? (
+                currentOffers.map((offer) => (
+                  <FoodCard 
+                    key={offer.id} 
+                    name={offer.name} 
+                    distance={offer.distance} 
+                    price={offer.price}
+                    suggestion={offer.suggestion}
+                    image={offer.imageUrl} 
+                    mealType={offer.type}  
+                  />
+                ))
+              ) : (
+                <div className="text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
+                  <span className="text-2xl md:text-3xl block mb-2 md:mb-3">🥺</span>
+                  Budget might be too low. Try increasing it!
+                </div>
+              )}
+            </div>
+
+          </div>
+        </div>
+
+        {/* 4. 底部搜索框：shrink-0 (绝对不允许被压缩)手机。
+            它作为正常的流式元素跟在滚动区域下面，从此告别 absolute 绝对定位带来的高度计算混乱！*/}
+        <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-white/85 backdrop-blur-2xl border-t border-orange-100/80 shadow-[0_-20px_50px_rgba(249,115,22,0.1)] z-50">
+          <Search 
+            budget={budget} setBudget={setBudget}
+            cuisine={cuisine} setCuisine={setCuisine}
+            distance={distance} setDistance={setDistance}
+          />
+        </div>
+
+      </main>
     </div>
   );
-} 
+}
