@@ -28,50 +28,60 @@ export default function ChatInterface() {
   } = useChatPage(searchContext);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-[#fdf5e6] p-6 font-sans text-[#5d4037]">
-      <PageChatSidebar
-        activeSessionId={activeSessionId}
-        onClearSessions={handleClearSessions}
-        onDeleteSession={handleDeleteSession}
-        onNewChat={handleNewChat}
-        onSelectSession={setActiveSessionId}
-        sessions={sessions}
-      />
-
-      <main className="relative flex flex-1 flex-col overflow-hidden rounded-3xl border border-white/30 bg-white/20 shadow-inner backdrop-blur-sm">
-        <div className="pointer-events-none absolute right-10 top-10 flex select-none flex-col gap-4 text-6xl opacity-10">
-          <span>🥟</span>
-          <span>🥗</span>
-          <span>🍕</span>
-        </div>
-
-        <header className="z-10 shrink-0 p-8 pb-4">
-          <h1 className="text-3xl font-semibold tracking-tight text-gray-800/80">
-            Forkcast
-          </h1>
-          <p className="mt-2 text-sm text-stone-500">
-            Your campus food guide for quick meals, drinks, and budget-friendly combos.
-          </p>
-        </header>
-
-        <PageChatMessages
-          messages={currentMessages}
-          onSuggestionClick={handleApplySuggestion}
-          pendingReply={pendingReply}
-          pendingReplyLabel={pendingReplyLabel}
-          pendingReplyTimestamp={pendingReplyTimestamp}
-          scrollRef={scrollRef}
-          welcomeMessage={defaultWelcomeMessage}
+    <div className="fixed inset-0 flex w-full overflow-hidden bg-[#fdf5e6] font-sans text-[#5d4037]">
+      <div className="pointer-events-none absolute inset-0 z-0 opacity-80">
+        <img
+          src="/menu-bg.png"
+          alt="Chat background"
+          className="h-full w-full object-cover"
         />
+      </div>
 
-        <PageChatComposer
+      <div className="relative z-10 flex min-h-0 w-full flex-1">
+        <PageChatSidebar
           activeSessionId={activeSessionId}
-          inputValue={inputValue}
-          isLoading={isLoading}
-          onChange={setInputValue}
-          onSubmit={handleSendMessage}
+          onClearSessions={handleClearSessions}
+          onDeleteSession={handleDeleteSession}
+          onNewChat={handleNewChat}
+          onSelectSession={setActiveSessionId}
+          sessions={sessions}
         />
-      </main>
+
+        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white/65 backdrop-blur-xl md:m-4 md:rounded-[2rem] md:border md:border-white/40 md:shadow-[0_18px_60px_-20px_rgba(93,64,55,0.35)] lg:m-6 lg:rounded-[2.25rem]">
+          <div className="pointer-events-none absolute right-4 top-6 hidden select-none flex-col gap-3 text-5xl opacity-10 sm:flex md:right-8 md:top-8 md:text-6xl">
+            <span>🥟</span>
+            <span>🥗</span>
+            <span>🍕</span>
+          </div>
+
+          <header className="z-10 shrink-0 border-b border-white/40 px-5 pb-3 pt-5 sm:px-6 md:border-b-0 md:px-8 md:pb-4 md:pt-8">
+            <h1 className="text-2xl font-semibold tracking-tight text-gray-800/85 md:text-3xl">
+              Forkcast
+            </h1>
+            <p className="mt-1.5 max-w-2xl pr-12 text-xs text-stone-500 sm:text-sm md:mt-2 md:pr-20">
+              Your campus food guide for quick meals, drinks, and budget-friendly combos.
+            </p>
+          </header>
+
+          <PageChatMessages
+            messages={currentMessages}
+            onSuggestionClick={handleApplySuggestion}
+            pendingReply={pendingReply}
+            pendingReplyLabel={pendingReplyLabel}
+            pendingReplyTimestamp={pendingReplyTimestamp}
+            scrollRef={scrollRef}
+            welcomeMessage={defaultWelcomeMessage}
+          />
+
+          <PageChatComposer
+            activeSessionId={activeSessionId}
+            inputValue={inputValue}
+            isLoading={isLoading}
+            onChange={setInputValue}
+            onSubmit={handleSendMessage}
+          />
+        </main>
+      </div>
     </div>
   );
 }
