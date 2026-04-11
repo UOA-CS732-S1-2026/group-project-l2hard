@@ -9,8 +9,8 @@
   "vectorEntryCount": 1952,
   "chunkVectorEntryCount": 5856,
   "persistPaths": {
-    "documents": "/Users/imac/Desktop/732lab/group-project-l2hard/Backend/src/data/rag/document-embeddings.json",
-    "chunks": "/Users/imac/Desktop/732lab/group-project-l2hard/Backend/src/data/rag/chunk-embeddings.json",
-    "status": "/Users/imac/Desktop/732lab/group-project-l2hard/Backend/src/data/rag/status.json"
+    "documents": "/Users/heminghan/group-project-l2hard/Backend/src/data/rag/document-embeddings.json",
+    "chunks": "/Users/heminghan/group-project-l2hard/Backend/src/data/rag/chunk-embeddings.json",
+    "status": "/Users/heminghan/group-project-l2hard/Backend/src/data/rag/status.json"
   }
 }
