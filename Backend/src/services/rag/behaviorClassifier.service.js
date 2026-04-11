@@ -27,10 +27,14 @@ const COMPARISON_PHRASES = [
   'anything else',
   'other options',
   'more options',
+  'more choice',
+  'more choices',
+  'more option',
   'show me more',
   'compare',
   'alternatives',
   'another option',
+  'another choice',
 ];
 const CORRECTION_PHRASES = [
   'actually',
@@ -93,9 +97,19 @@ export const classifyTurnBehavior = ({ latestMessage = '', conversationContext =
   const hasFoodSignal = /\b(salad|burger|noodle|noodles|rice|pizza|pasta|sushi|bento|wrap|sandwich|soup|fries|dumpling|bun|meal|lunch|dinner|food)\b/i.test(latestMessage);
   const hasDrinkSignal = /\b(drink|drinks|coffee|tea|bubble tea|boba|milk tea|smoothie|juice|lemon tea)\b/i.test(latestMessage);
   const hasPreferenceSignal = /\b(spicy|sweet|healthy|light|fresh|filling|hot|cold|refreshing|cheap|budget|under\s+\$?\d+)/i.test(latestMessage);
+  const hasSpecificSignal = hasFoodSignal || hasDrinkSignal || hasPreferenceSignal;
+  const isShortRequestFragment = latest.split(/\s+/).filter(Boolean).length <= 4;
 
-  if (hasFoodSignal || hasDrinkSignal || hasPreferenceSignal || hasRequestKeywords) {
+  if (hasSpecificSignal) {
     return 'explicit_request';
+  }
+
+  if (hasRequestKeywords && context) {
+    return 'context_check';
+  }
+
+  if (hasRequestKeywords) {
+    return isShortRequestFragment ? 'vague_request' : 'explicit_request';
   }
 
   if (context && /\b(under|budget|drink|coffee|tea|combo|and)\b/i.test(latestMessage)) {
@@ -107,4 +121,3 @@ export const classifyTurnBehavior = ({ latestMessage = '', conversationContext =
 
 export const shouldIgnorePreviousContext = (behaviorType = '') =>
   behaviorType === 'new_task_soft' || behaviorType === 'new_task_hard';
-

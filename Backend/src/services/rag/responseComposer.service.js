@@ -395,6 +395,32 @@ const buildClarificationResponse = (query = {}) => {
     };
   }
 
+  if (query.clarificationMode === 'comparison_followup') {
+    const subjectText = resolvedFoodText || resolvedDrinkText || humanize(query.broadCategory || 'that');
+    const comparisonQuestion = optionsText
+      ? `Do you want more options for ${subjectText}, or something different? You can say ${optionsText}.`
+      : `Do you want more options for ${subjectText}, or should I switch to a different food type?`;
+
+    return {
+      reply_text: comparisonQuestion,
+      recommendations: [],
+      follow_up_question: comparisonQuestion,
+    };
+  }
+
+  if (query.clarificationMode === 'context_check') {
+    const subjectText = resolvedFoodText || resolvedDrinkText || humanize(query.broadCategory || 'that');
+    const contextQuestion = optionsText
+      ? `Are you still thinking about ${subjectText}, or do you want something new? You can say ${optionsText}.`
+      : `Are you still thinking about ${subjectText}, or do you want me to start a new search?`;
+
+    return {
+      reply_text: contextQuestion,
+      recommendations: [],
+      follow_up_question: contextQuestion,
+    };
+  }
+
   if (query.clarificationMode === 'broad_food_type') {
     return {
       reply_text: `I can help with that. I still need the exact ${query.broadCategory === 'drink' ? 'drink' : 'food type'} you want.`,

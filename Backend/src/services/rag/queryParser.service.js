@@ -317,6 +317,19 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
   const shouldResetContext = shouldIgnorePreviousContext(behaviorType);
   const effectiveContext = shouldResetContext ? '' : conversationContext;
   const baseQuery = parseQuery(latestMessage || effectiveContext || '', { dataset, behaviorType });
+  const hasCurrentMeaningfulSignal =
+    baseQuery.requestedFoods?.length > 0 ||
+    baseQuery.requestedDrinks?.length > 0 ||
+    baseQuery.requestedDishTerms?.length > 0 ||
+    baseQuery.broadCategories?.length > 0 ||
+    baseQuery.cuisines?.length > 0 ||
+    baseQuery.modifiers?.length > 0 ||
+    baseQuery.budgetMentioned ||
+    baseQuery.isComboRequest;
+  const isAmbiguousFollowUp =
+    Boolean(effectiveContext) &&
+    !hasCurrentMeaningfulSignal &&
+    (behaviorType === 'exploratory_comparison' || behaviorType === 'context_check');
 
   if (!effectiveContext || normalizeText(effectiveContext) === normalizeText(latestMessage || '')) {
     return {
@@ -387,7 +400,9 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
     hasComboSignal;
 
   let clarificationMode = null;
-  if (baseQuery.intent === 'greeting' && !hasMeaningfulSignal) {
+  if (isAmbiguousFollowUp) {
+    clarificationMode = behaviorType === 'exploratory_comparison' ? 'comparison_followup' : 'context_check';
+  } else if (baseQuery.intent === 'greeting' && !hasMeaningfulSignal) {
     clarificationMode = 'greeting';
   } else if (needsDrinkTypeForCombo) {
     clarificationMode = 'missing_drink_type';
@@ -398,9 +413,8 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
   }
 
   const shouldRecommend = behaviorType !== 'greeting' && (
-    hasMeaningfulSignal ||
+    (hasMeaningfulSignal && !isAmbiguousFollowUp) ||
     behaviorType === 'meta_followup' ||
-    behaviorType === 'exploratory_comparison' ||
     behaviorType === 'correction_request'
   );
 
