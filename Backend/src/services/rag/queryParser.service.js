@@ -1,3 +1,5 @@
+import { classifyTurnBehavior, shouldIgnorePreviousContext } from './behaviorClassifier.service.js';
+
 const STOP_WORDS = new Set([
   'i', 'me', 'my', 'want', 'would', 'like', 'to', 'eat', 'have', 'get', 'give', 'show',
   'need', 'some', 'a', 'an', 'the', 'for', 'with', 'and', 'or', 'please', 'hi', 'hello',
@@ -311,35 +313,58 @@ const findLatestBudgetDetailsFromMessages = (messages = [], dataset) => {
 
 export const parseConversationQuery = ({ latestMessage = '', messages = [], dataset } = {}) => {
   const conversationContext = buildConversationContext(messages);
-  const baseQuery = parseQuery(latestMessage || conversationContext || '', { dataset });
+  const behaviorType = classifyTurnBehavior({ latestMessage, conversationContext });
+  const shouldResetContext = shouldIgnorePreviousContext(behaviorType);
+  const effectiveContext = shouldResetContext ? '' : conversationContext;
+  const baseQuery = parseQuery(latestMessage || effectiveContext || '', { dataset, behaviorType });
 
-  if (!conversationContext || normalizeText(conversationContext) === normalizeText(latestMessage || '')) {
-    return baseQuery;
+  if (!effectiveContext || normalizeText(effectiveContext) === normalizeText(latestMessage || '')) {
+    return {
+      ...baseQuery,
+      behaviorType,
+      conversationContext: effectiveContext,
+    };
   }
 
-  const contextQuery = parseQuery(conversationContext, { dataset });
-  const combinedRaw = [conversationContext, latestMessage].filter(Boolean).join(' ');
-  const resolvedFoodTypes = mergeUnique(contextQuery.requestedFoods, baseQuery.requestedFoods);
-  const resolvedDrinkTypes = mergeUnique(contextQuery.requestedDrinks, baseQuery.requestedDrinks);
+  const contextQuery = parseQuery(effectiveContext, { dataset, behaviorType });
+  const combinedRaw = [effectiveContext, latestMessage].filter(Boolean).join(' ');
+  let resolvedFoodTypes = mergeUnique(contextQuery.requestedFoods, baseQuery.requestedFoods);
+  let resolvedDrinkTypes = mergeUnique(contextQuery.requestedDrinks, baseQuery.requestedDrinks);
   const resolvedTypes = mergeUnique(contextQuery.requestedDishTerms, baseQuery.requestedDishTerms);
   const cuisines = mergeUnique(contextQuery.cuisines, baseQuery.cuisines);
   const modifiers = mergeUnique(contextQuery.modifiers, baseQuery.modifiers);
   const broadCategories = mergeUnique(contextQuery.broadCategories, baseQuery.broadCategories);
-  const budgetDetails = baseQuery.budgetMentioned ? baseQuery.budgetDetails : (findLatestBudgetDetailsFromMessages(messages, dataset) || contextQuery.budgetDetails);
+  const budgetDetails = baseQuery.budgetMentioned
+    ? baseQuery.budgetDetails
+    : (findLatestBudgetDetailsFromMessages(messages, dataset) || contextQuery.budgetDetails);
   const budgetMentioned = Boolean(budgetDetails && Number.isFinite(Number(budgetDetails.amount)));
   const budget = budgetMentioned ? Number(budgetDetails.amount) : null;
   const explicitTotalBudget = budgetDetails?.operator === 'exact_total' || hasTotalBudgetLanguage(combinedRaw);
-  const comboRequested = contextQuery.isComboRequest || baseQuery.isComboRequest || hasDrinkWord(combinedRaw) && hasComboJoiner(combinedRaw);
+  const comboRequested = contextQuery.isComboRequest || baseQuery.isComboRequest || (hasDrinkWord(combinedRaw) && hasComboJoiner(combinedRaw));
   const budgetScope = explicitTotalBudget || comboRequested ? 'total' : 'item';
-  const hasComboSignal = comboRequested || (resolvedFoodTypes.length > 0 && (resolvedDrinkTypes.length > 0 || broadCategories.includes('drink')));
+  let hasComboSignal = comboRequested || (resolvedFoodTypes.length > 0 && (resolvedDrinkTypes.length > 0 || broadCategories.includes('drink')));
   const hasResolvedType = resolvedTypes.length > 0;
-  const needsDrinkTypeForCombo = hasComboSignal && resolvedFoodTypes.length > 0 && resolvedDrinkTypes.length === 0;
-  const needsFoodTypeForCombo = hasComboSignal && resolvedDrinkTypes.length > 0 && resolvedFoodTypes.length === 0;
-  const hasIncompleteCombo = needsDrinkTypeForCombo || needsFoodTypeForCombo;
+  let needsDrinkTypeForCombo = hasComboSignal && resolvedFoodTypes.length > 0 && resolvedDrinkTypes.length === 0;
+  let needsFoodTypeForCombo = hasComboSignal && resolvedDrinkTypes.length > 0 && resolvedFoodTypes.length === 0;
+  let hasIncompleteCombo = needsDrinkTypeForCombo || needsFoodTypeForCombo;
+
+  if (behaviorType === 'correction_request') {
+    if (/\b(no|without|remove|drop|lose)\s+(drink|drinks|coffee|tea|bubble tea|boba|milk tea|smoothie|juice|lemon tea)\b/i.test(latestMessage)) {
+      resolvedDrinkTypes = [];
+    }
+    if (/\b(no|without|remove|drop|lose)\s+(food|meal)\b/i.test(latestMessage)) {
+      resolvedFoodTypes = [];
+    }
+  }
+
+  hasComboSignal = comboRequested || (resolvedFoodTypes.length > 0 && (resolvedDrinkTypes.length > 0 || broadCategories.includes('drink')));
+  needsDrinkTypeForCombo = hasComboSignal && resolvedFoodTypes.length > 0 && resolvedDrinkTypes.length === 0;
+  needsFoodTypeForCombo = hasComboSignal && resolvedDrinkTypes.length > 0 && resolvedFoodTypes.length === 0;
+  hasIncompleteCombo = needsDrinkTypeForCombo || needsFoodTypeForCombo;
 
   let intent = 'general';
   if (hasComboSignal && resolvedFoodTypes.length > 0 && resolvedDrinkTypes.length > 0) intent = 'combo';
-  else if (isGreetingOnly(latestMessage || conversationContext) && !budgetMentioned && !hasResolvedType) intent = 'greeting';
+  else if (isGreetingOnly(latestMessage || effectiveContext) && !budgetMentioned && !hasResolvedType) intent = 'greeting';
   else if (resolvedDrinkTypes.length > 0 && !resolvedFoodTypes.length) intent = 'drink';
   else if (resolvedFoodTypes.length > 0) intent = 'food';
   else if (broadCategories.includes('drink')) intent = 'drink';
@@ -353,33 +378,37 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
         ? 'modifier_only'
         : 'missing';
 
+  const hasMeaningfulSignal =
+    hasResolvedType ||
+    broadCategories.length > 0 ||
+    cuisines.length > 0 ||
+    modifiers.length > 0 ||
+    budgetMentioned ||
+    hasComboSignal;
+
   let clarificationMode = null;
-  if (baseQuery.intent === 'greeting' && !hasResolvedType && !budgetMentioned) {
+  if (baseQuery.intent === 'greeting' && !hasMeaningfulSignal) {
     clarificationMode = 'greeting';
-  } else if (budgetMentioned && !hasResolvedType) {
-    clarificationMode = foodTypeStatus === 'broad' ? 'broad_food_type' : foodTypeStatus === 'modifier_only' ? 'modifier_only' : 'missing_food_type';
-  } else if (!budgetMentioned && hasResolvedType && !hasIncompleteCombo) {
-    clarificationMode = 'missing_budget';
   } else if (needsDrinkTypeForCombo) {
     clarificationMode = 'missing_drink_type';
   } else if (needsFoodTypeForCombo) {
     clarificationMode = 'missing_food_type';
-  } else if (!budgetMentioned && !hasResolvedType) {
-    clarificationMode = foodTypeStatus === 'broad' ? 'broad_food_type' : foodTypeStatus === 'modifier_only' ? 'modifier_only' : 'missing_both';
+  } else if (!hasMeaningfulSignal) {
+    clarificationMode = 'missing_both';
   }
 
-  const shouldRecommend = budgetMentioned && (hasComboSignal
-    ? resolvedFoodTypes.length > 0 && resolvedDrinkTypes.length > 0 && !hasIncompleteCombo
-    : hasResolvedType);
+  const shouldRecommend = behaviorType !== 'greeting' && (
+    hasMeaningfulSignal ||
+    behaviorType === 'meta_followup' ||
+    behaviorType === 'exploratory_comparison' ||
+    behaviorType === 'correction_request'
+  );
 
   let clarificationOptions = [];
-
   if (clarificationMode === 'broad_food_type') {
     clarificationOptions = baseQuery.clarificationOptions || contextQuery.clarificationOptions || [];
   } else if (clarificationMode === 'modifier_only') {
     clarificationOptions = baseQuery.clarificationOptions || contextQuery.clarificationOptions || [];
-  } else if (clarificationMode === 'missing_budget' && hasResolvedType) {
-    clarificationOptions = ['under $10', 'under $15', 'under $20'];
   } else {
     clarificationOptions = contextQuery.clarificationOptions?.length ? contextQuery.clarificationOptions : baseQuery.clarificationOptions;
   }
@@ -417,11 +446,12 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
     clarificationOptions,
     requiresMainDish: intent === 'food' && resolvedFoodTypes.some((type) => !SIDE_LIKE_TYPES.has(type)),
     shouldAskBudget: !budgetMentioned,
-    conversationContext,
+    behaviorType,
+    conversationContext: effectiveContext,
   };
 };
 
-export const parseQuery = (rawMessage = '', { dataset } = {}) => {
+export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_request' } = {}) => {
   const raw = String(rawMessage || '').trim();
   const normalized = normalizeText(raw);
   const tokens = tokenize(raw);
@@ -468,22 +498,27 @@ export const parseQuery = (rawMessage = '', { dataset } = {}) => {
   let clarificationMode = null;
   if (intent === 'greeting') {
     clarificationMode = 'greeting';
-  } else if (budgetMentioned && !hasResolvedType) {
-    clarificationMode = foodTypeStatus === 'broad' ? 'broad_food_type' : foodTypeStatus === 'modifier_only' ? 'modifier_only' : 'missing_food_type';
-  } else if (!budgetMentioned && hasResolvedType && !hasIncompleteCombo) {
-    clarificationMode = 'missing_budget';
   } else if (needsDrinkTypeForCombo) {
     clarificationMode = 'missing_drink_type';
   } else if (needsFoodTypeForCombo) {
     clarificationMode = 'missing_food_type';
-  } else if (!budgetMentioned && !hasResolvedType) {
-    clarificationMode = foodTypeStatus === 'broad' ? 'broad_food_type' : foodTypeStatus === 'modifier_only' ? 'modifier_only' : 'missing_both';
+  } else if (!hasResolvedType && !broadCategories.length && !cuisines.length && !modifiers.length && !budgetMentioned) {
+    clarificationMode = 'missing_both';
   }
 
-  const shouldRecommend = budgetMentioned && (
-    hasComboSignal
-      ? resolvedFoodTypes.length > 0 && resolvedDrinkTypes.length > 0 && !hasIncompleteCombo
-      : hasResolvedType
+  const hasMeaningfulSignal =
+    hasResolvedType ||
+    broadCategories.length > 0 ||
+    cuisines.length > 0 ||
+    modifiers.length > 0 ||
+    budgetMentioned ||
+    hasComboSignal;
+
+  const shouldRecommend = behaviorType !== 'greeting' && (
+    hasMeaningfulSignal ||
+    behaviorType === 'meta_followup' ||
+    behaviorType === 'exploratory_comparison' ||
+    behaviorType === 'correction_request'
   );
 
   let clarificationOptions = [];
@@ -493,10 +528,6 @@ export const parseQuery = (rawMessage = '', { dataset } = {}) => {
     clarificationOptions = buildOptionsForModifiers({ modifiers, lexicon });
   } else {
     clarificationOptions = buildGenericOptions(lexicon);
-  }
-
-  if (clarificationMode === 'missing_budget' && hasResolvedType) {
-    clarificationOptions = ['under $10', 'under $15', 'under $20'];
   }
 
   return {
@@ -532,6 +563,7 @@ export const parseQuery = (rawMessage = '', { dataset } = {}) => {
     shouldClarify: !shouldRecommend,
     clarificationMode,
     clarificationOptions: clarificationOptions.map(humanizeType),
+    behaviorType,
     lexiconSummary: {
       specificTypes: lexicon.specificTypes,
       commonFoodTypes: lexicon.commonFoodTypes,
