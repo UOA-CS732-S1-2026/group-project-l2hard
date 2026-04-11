@@ -400,10 +400,12 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
     hasComboSignal;
 
   let clarificationMode = null;
-  if (isAmbiguousFollowUp) {
-    clarificationMode = behaviorType === 'exploratory_comparison' ? 'comparison_followup' : 'context_check';
-  } else if (baseQuery.intent === 'greeting' && !hasMeaningfulSignal) {
+  if (baseQuery.intent === 'greeting' && !hasMeaningfulSignal) {
     clarificationMode = 'greeting';
+  } else if (!budgetMentioned && hasMeaningfulSignal) {
+    clarificationMode = 'missing_budget';
+  } else if (isAmbiguousFollowUp) {
+    clarificationMode = behaviorType === 'exploratory_comparison' ? 'comparison_followup' : 'context_check';
   } else if (needsDrinkTypeForCombo) {
     clarificationMode = 'missing_drink_type';
   } else if (needsFoodTypeForCombo) {
@@ -413,7 +415,7 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
   }
 
   const shouldRecommend = behaviorType !== 'greeting' && (
-    (hasMeaningfulSignal && !isAmbiguousFollowUp) ||
+    (budgetMentioned && hasMeaningfulSignal && !isAmbiguousFollowUp) ||
     behaviorType === 'meta_followup' ||
     behaviorType === 'correction_request'
   );
@@ -512,6 +514,8 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   let clarificationMode = null;
   if (intent === 'greeting') {
     clarificationMode = 'greeting';
+  } else if (!budgetMentioned && (hasResolvedType || broadCategories.length || cuisines.length || modifiers.length || hasComboSignal)) {
+    clarificationMode = 'missing_budget';
   } else if (needsDrinkTypeForCombo) {
     clarificationMode = 'missing_drink_type';
   } else if (needsFoodTypeForCombo) {
@@ -529,7 +533,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     hasComboSignal;
 
   const shouldRecommend = behaviorType !== 'greeting' && (
-    hasMeaningfulSignal ||
+    (budgetMentioned && hasMeaningfulSignal) ||
     behaviorType === 'meta_followup' ||
     behaviorType === 'exploratory_comparison' ||
     behaviorType === 'correction_request'
