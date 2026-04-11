@@ -128,6 +128,40 @@ const buildFoodReason = (candidate = {}, query = {}) => {
   return `${parts.slice(0, 2).join('. ')}.`;
 };
 
+const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNoMatch = false } = {}) => {
+  const behaviorType = query?.behaviorType || 'explicit_request';
+
+  if (behaviorType === 'meta_followup') {
+    return isNoMatch
+      ? 'I pulled this from the earlier request, but I still need one more detail.'
+      : 'Based on the earlier request, here’s the relevant option.';
+  }
+
+  if (behaviorType === 'exploratory_comparison') {
+    return recommendations.length > 1
+      ? 'Here are a few options you can compare.'
+      : 'Here’s one option, plus I can narrow it further if you want.';
+  }
+
+  if (behaviorType === 'correction_request') {
+    return isCombo
+      ? 'Got it, I updated the combo based on your correction.'
+      : 'Got it, I updated the recommendation based on your correction.';
+  }
+
+  if (isNoMatch) {
+    return 'I could not find a strong match yet, but I can narrow it down with one more detail.';
+  }
+
+  if (isCombo) {
+    return 'Nice, I found a food and drink combo that fits what you asked for.';
+  }
+
+  return recommendations.length > 1
+    ? 'I found a few options that fit what you asked for.'
+    : 'I found an option that fits what you asked for.';
+};
+
 /**
  * Builds reason for food+drink combo recommendation.
  * @param {Object} foodCandidate - Food item.
@@ -361,6 +395,32 @@ const buildClarificationResponse = (query = {}) => {
     };
   }
 
+  if (query.clarificationMode === 'comparison_followup') {
+    const subjectText = resolvedFoodText || resolvedDrinkText || humanize(query.broadCategory || 'that');
+    const comparisonQuestion = optionsText
+      ? `Do you want more options for ${subjectText}, or something different? You can say ${optionsText}.`
+      : `Do you want more options for ${subjectText}, or should I switch to a different food type?`;
+
+    return {
+      reply_text: comparisonQuestion,
+      recommendations: [],
+      follow_up_question: comparisonQuestion,
+    };
+  }
+
+  if (query.clarificationMode === 'context_check') {
+    const subjectText = resolvedFoodText || resolvedDrinkText || humanize(query.broadCategory || 'that');
+    const contextQuestion = optionsText
+      ? `Are you still thinking about ${subjectText}, or do you want something new? You can say ${optionsText}.`
+      : `Are you still thinking about ${subjectText}, or do you want me to start a new search?`;
+
+    return {
+      reply_text: contextQuestion,
+      recommendations: [],
+      follow_up_question: contextQuestion,
+    };
+  }
+
   if (query.clarificationMode === 'broad_food_type') {
     return {
       reply_text: `I can help with that. I still need the exact ${query.broadCategory === 'drink' ? 'drink' : 'food type'} you want.`,
@@ -413,9 +473,11 @@ const ensureCompleteReply = ({ replyText, followUpQuestion, recommendations = []
   }
 
   if (recommendations.length) {
-    const lead = query?.isComboRequest
-      ? 'Got it. I found an option that fits your combo request.'
-      : `Got it. Here ${recommendations.length === 1 ? 'is an option that fits' : 'are a few options that fit'} what you asked for.`;
+    const lead = buildLeadText({
+      query,
+      recommendations,
+      isCombo: Boolean(query?.isComboRequest),
+    });
     return { replyText: lead, followUpQuestion: safeFollowUp || null };
   }
 
@@ -451,7 +513,7 @@ export const composeStructuredResponse = ({
   if (comboCandidate?.food && comboCandidate?.drink) {
     const recommendations = [buildComboRecommendation(comboCandidate, query, normalizedLlm.reasonByMenuId)];
     const completed = ensureCompleteReply({
-      replyText: normalizedLlm.replyText || 'Nice choice. I found a food and drink combo that fits what you asked for.',
+      replyText: normalizedLlm.replyText || buildLeadText({ query, recommendations, isCombo: true }),
       followUpQuestion: normalizedLlm.followUpQuestion || null,
       recommendations,
       query,
@@ -466,7 +528,7 @@ export const composeStructuredResponse = ({
 
   if (!topMenuCandidates.length) {
     const completed = ensureCompleteReply({
-      replyText: normalizedLlm.replyText || 'I could not find a strong match yet, but I can narrow it down with one more detail.',
+      replyText: normalizedLlm.replyText || buildLeadText({ query, isNoMatch: true }),
       followUpQuestion:
         normalizedLlm.followUpQuestion ||
         (query.budget
@@ -490,7 +552,7 @@ export const composeStructuredResponse = ({
   const completed = ensureCompleteReply({
     replyText:
       normalizedLlm.replyText ||
-      `I found ${recommendations.length} option${recommendations.length > 1 ? 's' : ''} that look like a good fit.`,
+      buildLeadText({ query, recommendations }),
     followUpQuestion: normalizedLlm.followUpQuestion || null,
     recommendations,
     query,
