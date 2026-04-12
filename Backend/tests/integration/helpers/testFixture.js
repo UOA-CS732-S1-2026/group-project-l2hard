@@ -11,10 +11,34 @@ import { isMongoAvailable } from './testDb.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const backendRoot = path.resolve(__dirname, '../../..');
-const fixturePath = path.join(backendRoot, 'src/testing/fixtures/forkcast-integration-fixtures.json');
+const legacyFixturePath = path.join(backendRoot, 'src/testing/fixtures/forkcast-integration-fixtures.json');
+const defaultRestaurantPath = path.join(backendRoot, 'original_data/restaurant.json');
+const defaultMenuPath = path.join(backendRoot, 'original_data/menu.json');
 const ragTempDir = path.join(backendRoot, '.vitest');
 
-export const readFixturePayload = async () => JSON.parse(await fs.readFile(fixturePath, 'utf8'));
+const readJson = async (filePath) => JSON.parse(await fs.readFile(filePath, 'utf8'));
+
+const canRead = async (filePath) => {
+  try {
+    await fs.access(filePath);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+export const readFixturePayload = async () => {
+  if (await canRead(legacyFixturePath)) {
+    return readJson(legacyFixturePath);
+  }
+
+  const [restaurants, menus] = await Promise.all([
+    readJson(defaultRestaurantPath),
+    readJson(defaultMenuPath),
+  ]);
+
+  return { restaurants, menus };
+};
 
 const buildDatasetFromFixture = (payload) => {
   const restaurantById = new Map(payload.restaurants.map((restaurant) => [String(restaurant._id), restaurant]));

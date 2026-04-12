@@ -2,9 +2,9 @@ import { getDeepSeekProvider } from './ai/deepseekProvider.js';
 import { composeStructuredResponse } from './rag/responseComposer.service.js';
 import { retrieveCandidates } from './rag/retriever.service.js';
 
-const resolveProvider = (providerOverride = null) => providerOverride || getDeepSeekProvider();
+const provider = getDeepSeekProvider();
 
-const providerHasCredentials = (provider) => {
+const providerHasCredentials = () => {
   if (!provider || typeof provider.hasCredentials !== 'function') return false;
   return provider.hasCredentials();
 };
@@ -236,9 +236,9 @@ export const getStructuredChatReply = async ({
   messages = [],
   dataset,
   debug = false,
+  returnEvalArtifacts = false,
   providerOverride = null,
 } = {}) => {
-  const provider = resolveProvider(providerOverride);
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
 
@@ -250,10 +250,16 @@ export const getStructuredChatReply = async ({
   });
 
   let llmOutput = null;
+  const activeProvider = providerOverride || provider;
+  const activeProviderHasCredentials = () => {
+    if (!activeProvider || typeof activeProvider.hasCredentials !== 'function') return false;
+    return activeProvider.hasCredentials();
+  };
+  let providerUsed = false;
 
-  if (providerHasCredentials(provider) && !retrievalResult.query.shouldClarify) {
+  if (activeProviderHasCredentials() && !retrievalResult.query.shouldClarify) {
     try {
-      const result = await provider.chatCompletion({
+      const result = await activeProvider.chatCompletion({
         systemPrompt: buildSystemPrompt({ retrievalResult }),
         messages: buildModelMessages(messages, retrievalResult),
         jsonSchemaDescription: recommendationJsonSchemaDescription,
@@ -261,6 +267,7 @@ export const getStructuredChatReply = async ({
       });
 
       llmOutput = result?.json || null;
+      providerUsed = true;
     } catch (error) {
       console.error('DeepSeek recommendation generation failed, using fallback:', error);
     }
@@ -277,8 +284,24 @@ export const getStructuredChatReply = async ({
     response.debug = retrievalResult.debug;
   }
 
+  if (returnEvalArtifacts) {
+    response.eval = {
+      query: retrievalResult.query,
+      topMenuCandidates: retrievalResult.topMenuCandidates || [],
+      comboCandidate: retrievalResult.comboCandidate || null,
+      supportingChunks: retrievalResult.supportingChunks || [],
+      candidateScores: retrievalResult.candidateScores || [],
+      activeConstraintMode: retrievalResult.activeConstraintMode || null,
+      retrievalNotes: retrievalResult.retrievalNotes || [],
+      providerUsed,
+      rawLlmOutput: llmOutput,
+      debug: retrievalResult.debug || null,
+      fallbackMeta: retrievalResult.comboCandidate?.matchMeta || null,
+    };
+  }
+
   return response;
 };
 
-export const generateConversationTitle = async (messages = [], { providerOverride = null } = {}) =>
-  resolveProvider(providerOverride).generateTitle(messages);
+export const generateConversationTitle = async (messages = []) =>
+  provider.generateTitle(messages);

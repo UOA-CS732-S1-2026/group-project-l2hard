@@ -1,0 +1,3873 @@
+{
+  "generatedAt": "2026-04-12T22:55:21.401Z",
+  "datasetSource": "/Users/heminghan/group-project-l2hard-1/Backend/eval/datasets/food-ai-eval-set.v1.json",
+  "judgeMode": "deepseek_optional",
+  "caseResults": [
+    {
+      "caseId": "clear_salad_under_15",
+      "latestUserInput": "I want salad under 15",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 2,
+        "conversationUsefulness": 1,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "Top candidates align with the expected user need."
+        ],
+        "reason": [
+          "All reasons directly address the user's need for a salad under $15, clearly stating the item is a salad and confirming it is within budget. Each reason is specific, mentioning the exact price and sometimes noting the restaurant's rating, which adds useful context. The language is clear, concise, and fully aligned with the user's request."
+        ],
+        "conversation": [
+          "The reply acknowledges the user's request and confirms availability, which is helpful, but it lacks specific recommendations or actionable details (e.g., names of salads, locations, or prices) that would more directly move the user toward a decision."
+        ],
+        "final": [
+          "The final output is concise and decision-ready."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": []
+      },
+      "overallScore": 1.75,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "There are a few salad options under $15, including some on campus and nearby.",
+        "follow_up_question": null,
+        "recommendations": [
+          {
+            "id": "263165984b7fbf1cd98a8bd6",
+            "menu_id": "263165984b7fbf1cd98a8bd6",
+            "title": "Small Vegetable Salad",
+            "name": "Small Vegetable Salad",
+            "price": 5.99,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 5.99,
+              "displayText": "$5.99"
+            },
+            "restaurant_name": "Oodles 老白家兰州牛肉面(CBD)",
+            "restaurantName": "Oodles 老白家兰州牛肉面(CBD)",
+            "reason": "A small vegetable salad for $5.99, well under your budget, from a highly-rated Chinese spot on Kitchener Street.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "restaurants": [
+              {
+                "name": "Oodles 老白家兰州牛肉面(CBD)",
+                "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.8923,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "417cf375be96efeb117d6d76",
+            "menu_id": "417cf375be96efeb117d6d76",
+            "title": "Mini Meal (Curry, rice, salad)",
+            "name": "Mini Meal (Curry, rice, salad)",
+            "price": 6.9,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 6.9,
+              "displayText": "$6.90"
+            },
+            "restaurant_name": "CONSCIOUS EAT",
+            "restaurantName": "CONSCIOUS EAT",
+            "reason": "It matches your salad request directly. It stays within your $15.00 budget. CONSCIOUS EAT also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+            "mapUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+            "restaurants": [
+              {
+                "name": "CONSCIOUS EAT",
+                "mapUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.8862,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "86b5606a54e272d6c6c41388",
+            "menu_id": "86b5606a54e272d6c6c41388",
+            "title": "Salad",
+            "name": "Salad",
+            "price": 3,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 3,
+              "displayText": "$3.00"
+            },
+            "restaurant_name": "ChiChop",
+            "restaurantName": "ChiChop",
+            "reason": "It matches your salad request directly. It stays within your $15.00 budget. You can get it from ChiChop.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+            "mapUrl": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+            "restaurants": [
+              {
+                "name": "ChiChop",
+                "mapUrl": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.8722,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "77343c17072af11b32943613",
+            "menu_id": "77343c17072af11b32943613",
+            "title": "Green Salad",
+            "name": "Green Salad",
+            "price": 8,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 8,
+              "displayText": "$8.00"
+            },
+            "restaurant_name": "Changan Burger",
+            "restaurantName": "Changan Burger",
+            "reason": "It matches your salad request directly. It stays within your $15.00 budget. Changan Burger also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6",
+            "mapUrl": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6",
+            "restaurants": [
+              {
+                "name": "Changan Burger",
+                "mapUrl": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.7489,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "9b26f4afe1fdc79aaffd4a4c",
+            "menu_id": "9b26f4afe1fdc79aaffd4a4c",
+            "title": "Biang Biang vegetable salad",
+            "name": "Biang Biang vegetable salad",
+            "price": 8.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 8.5,
+              "displayText": "$8.50"
+            },
+            "restaurant_name": "Biang Biang City",
+            "restaurantName": "Biang Biang City",
+            "reason": "It matches your salad request directly. It stays within your $15.00 budget. Biang Biang City also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "restaurants": [
+              {
+                "name": "Biang Biang City",
+                "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.7859,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          }
+        ]
+      },
+      "evalDebug": {
+        "activeConstraintMode": "strict_all_constraints",
+        "retrievalNotes": [
+          "constraint_mode:strict_all_constraints",
+          "menu_candidates:14",
+          "primary_need:general"
+        ],
+        "query": {
+          "raw": "I want salad under 15",
+          "normalized": "i want salad under 15",
+          "tokens": [
+            "i",
+            "want",
+            "salad",
+            "under",
+            "15"
+          ],
+          "keywords": [
+            "salad",
+            "15"
+          ],
+          "budget": 15,
+          "budgetDetails": {
+            "amount": 15,
+            "operator": "under",
+            "raw": "under 15"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "food",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [
+            "salad"
+          ],
+          "requestedFoods": [
+            "salad"
+          ],
+          "requestedDrinks": [],
+          "requestedDishTerms": [
+            "salad"
+          ],
+          "resolvedFoodType": "salad",
+          "resolvedFoodTypes": [
+            "salad"
+          ],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "resolved",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": false,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": true,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "general",
+            "positiveSignals": [
+              "salad"
+            ],
+            "negativeSignals": [],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "hard",
+            "drinkType": "none",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want salad under 15"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "light_food_under_15",
+      "latestUserInput": "I want something light under 15",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 1,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "Top candidates align with the expected user need."
+        ],
+        "reason": [
+          "The reasons correctly identify that each option is light and within budget, aligning with the user's need. However, they lack specificity and detail; many reasons are generic and repetitive (e.g., 'fits the lighter meal idea better than the heavier options'), failing to explain why the item is light or highlight unique features. The reasons are useful but could be more informative to better guide the user's choice."
+        ],
+        "conversation": [
+          "The reply directly acknowledges the user's request for something light under $15, confirms the budget constraint, and provides a clear, relevant category suggestion (salad and soup options) to move the conversation forward efficiently without unnecessary delay or questions."
+        ],
+        "final": [
+          "The final output is concise and decision-ready."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": []
+      },
+      "overallScore": 1.75,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "Got it — looking for a light meal under $15. Here are a few salad and soup options that fit your budget.",
+        "follow_up_question": null,
+        "recommendations": [
+          {
+            "id": "417cf375be96efeb117d6d76",
+            "menu_id": "417cf375be96efeb117d6d76",
+            "title": "Mini Meal (Curry, rice, salad)",
+            "name": "Mini Meal (Curry, rice, salad)",
+            "price": 6.9,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 6.9,
+              "displayText": "$6.90"
+            },
+            "restaurant_name": "CONSCIOUS EAT",
+            "restaurantName": "CONSCIOUS EAT",
+            "reason": "It fits the lighter meal idea better than the heavier options. It stays within your $15.00 budget. CONSCIOUS EAT also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+            "mapUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+            "restaurants": [
+              {
+                "name": "CONSCIOUS EAT",
+                "mapUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.36,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "5039ceed6b70f9953429884e",
+            "menu_id": "5039ceed6b70f9953429884e",
+            "title": "Miso Soup",
+            "name": "Miso Soup",
+            "price": 5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 5,
+              "displayText": "$5.00"
+            },
+            "restaurant_name": "Ikkyu Japanese Restaurant",
+            "restaurantName": "Ikkyu Japanese Restaurant",
+            "reason": "Miso soup at $5.00 is a light Japanese option from Ikkyu, rated 4.4, and leaves plenty of room in your $15 budget.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/bE3VEGt2RZXrevANA",
+            "mapUrl": "https://maps.app.goo.gl/bE3VEGt2RZXrevANA",
+            "restaurants": [
+              {
+                "name": "Ikkyu Japanese Restaurant",
+                "mapUrl": "https://maps.app.goo.gl/bE3VEGt2RZXrevANA",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3592,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "263165984b7fbf1cd98a8bd6",
+            "menu_id": "263165984b7fbf1cd98a8bd6",
+            "title": "Small Vegetable Salad",
+            "name": "Small Vegetable Salad",
+            "price": 5.99,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 5.99,
+              "displayText": "$5.99"
+            },
+            "restaurant_name": "Oodles 老白家兰州牛肉面(CBD)",
+            "restaurantName": "Oodles 老白家兰州牛肉面(CBD)",
+            "reason": "A small vegetable salad for $5.99 from Oodles fits your light request and budget, and the restaurant has a high 4.9 rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "restaurants": [
+              {
+                "name": "Oodles 老白家兰州牛肉面(CBD)",
+                "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3584,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "9b26f4afe1fdc79aaffd4a4c",
+            "menu_id": "9b26f4afe1fdc79aaffd4a4c",
+            "title": "Biang Biang vegetable salad",
+            "name": "Biang Biang vegetable salad",
+            "price": 8.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 8.5,
+              "displayText": "$8.50"
+            },
+            "restaurant_name": "Biang Biang City",
+            "restaurantName": "Biang Biang City",
+            "reason": "It fits the lighter meal idea better than the heavier options. It stays within your $15.00 budget. Biang Biang City also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "restaurants": [
+              {
+                "name": "Biang Biang City",
+                "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3524,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "1bd890f94b19e4089669df58",
+            "menu_id": "1bd890f94b19e4089669df58",
+            "title": "Shredded potato salad with chilli oil",
+            "name": "Shredded potato salad with chilli oil",
+            "price": 8.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 8.5,
+              "displayText": "$8.50"
+            },
+            "restaurant_name": "Biang Biang City",
+            "restaurantName": "Biang Biang City",
+            "reason": "It fits the lighter meal idea better than the heavier options. It stays within your $15.00 budget. Biang Biang City also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "restaurants": [
+              {
+                "name": "Biang Biang City",
+                "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3516,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          }
+        ]
+      },
+      "evalDebug": {
+        "activeConstraintMode": "strict_all_constraints",
+        "retrievalNotes": [
+          "constraint_mode:strict_all_constraints",
+          "menu_candidates:624",
+          "primary_need:light_food"
+        ],
+        "query": {
+          "raw": "I want something light under 15",
+          "normalized": "i want something light under 15",
+          "tokens": [
+            "i",
+            "want",
+            "something",
+            "light",
+            "under",
+            "15"
+          ],
+          "keywords": [
+            "light",
+            "15"
+          ],
+          "budget": 15,
+          "budgetDetails": {
+            "amount": 15,
+            "operator": "under",
+            "raw": "under 15"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "food",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [],
+          "requestedFoods": [],
+          "requestedDrinks": [],
+          "requestedDishTerms": [],
+          "resolvedFoodType": null,
+          "resolvedFoodTypes": [],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [
+            "light"
+          ],
+          "foodTypeStatus": "modifier_only",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": false,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": true,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "light_food",
+            "positiveSignals": [
+              "salad",
+              "wrap",
+              "soup",
+              "smoothie",
+              "tea"
+            ],
+            "negativeSignals": [
+              "hotpot",
+              "buffet",
+              "burger",
+              "fries",
+              "pasta",
+              "pizza",
+              "kebab",
+              "dessert",
+              "bubble_tea"
+            ],
+            "fallbackStrategy": "strict_light_then_safe_light",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "none",
+            "drinkType": "none",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want something light under 15"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "cheap_drink_under_8",
+      "latestUserInput": "I want a cheap drink under 8",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 1,
+        "conversationUsefulness": 1,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "Top candidates align with the expected user need."
+        ],
+        "reason": [
+          "Reasons correctly state that each drink is under $8, aligning with the user's budget constraint.",
+          "Reasons lack specificity about what makes the drink 'inexpensive' or 'cheap' beyond the price; they do not compare value or explain why the drink is a good deal.",
+          "Some reasons include irrelevant details like restaurant ratings, which are not directly requested by the user.",
+          "The reason for 'Snack & Drink Combo' incorrectly states 'It matches the drink you asked for' when the user asked for a drink, not a combo, showing misalignment.",
+          "Overall, reasons are basic and functional but not highly tailored or insightful regarding the user's need for an inexpensive drink."
+        ],
+        "conversation": [
+          "The reply acknowledges the user's request and confirms availability, which is helpful, but it lacks specific recommendations or actionable next steps, making it less efficient for moving the conversation forward."
+        ],
+        "final": [
+          "The final output is concise and decision-ready."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": []
+      },
+      "overallScore": 1.5,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "Sure, there are a few cheap drink options under $8 near campus.",
+        "follow_up_question": null,
+        "recommendations": [
+          {
+            "id": "7d899358831648e2b48421d4",
+            "menu_id": "7d899358831648e2b48421d4",
+            "title": "Softdrinks (420ml)",
+            "name": "Softdrinks (420ml)",
+            "price": 3.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 3.5,
+              "displayText": "$3.50"
+            },
+            "restaurant_name": "Hello Food Limited",
+            "restaurantName": "Hello Food Limited",
+            "reason": "A soft drink at $3.50 fits your budget and is available right on campus.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+            "mapUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+            "restaurants": [
+              {
+                "name": "Hello Food Limited",
+                "mapUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.5468,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "e6cb7731a9a4b3900d3ae999",
+            "menu_id": "e6cb7731a9a4b3900d3ae999",
+            "title": "Orchid Scented Green Tea",
+            "name": "Orchid Scented Green Tea",
+            "price": 5.8,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 5.8,
+              "displayText": "$5.80"
+            },
+            "restaurant_name": "Chahalo 茶话弄",
+            "restaurantName": "Chahalo 茶话弄",
+            "reason": "Orchid Scented Green Tea is $5.80, well under $8, and comes from a bubble tea spot with a 4.6 rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/NBugaGeZL1uGFPAS7",
+            "mapUrl": "https://maps.app.goo.gl/NBugaGeZL1uGFPAS7",
+            "restaurants": [
+              {
+                "name": "Chahalo 茶话弄",
+                "mapUrl": "https://maps.app.goo.gl/NBugaGeZL1uGFPAS7",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.4885,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "9e3a7b365132d9449f29ba2c",
+            "menu_id": "9e3a7b365132d9449f29ba2c",
+            "title": "Snack & Drink Combo",
+            "name": "Snack & Drink Combo",
+            "price": 6.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 6.5,
+              "displayText": "$6.50"
+            },
+            "restaurant_name": "Go Ramen",
+            "restaurantName": "Go Ramen",
+            "reason": "It matches the drink you asked for. It stays within your $8.00 budget. Go Ramen also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77",
+            "mapUrl": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77",
+            "restaurants": [
+              {
+                "name": "Go Ramen",
+                "mapUrl": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.5621,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "0f8fdf19d6d4c70edf797f6c",
+            "menu_id": "0f8fdf19d6d4c70edf797f6c",
+            "title": "Tie Kwan Yin Oolong Tea",
+            "name": "Tie Kwan Yin Oolong Tea",
+            "price": 7.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 7.5,
+              "displayText": "$7.50"
+            },
+            "restaurant_name": "麥吉 Machi Machi CBD",
+            "restaurantName": "麥吉 Machi Machi CBD",
+            "reason": "It matches the drink you asked for. It stays within your $8.00 budget. 麥吉 Machi Machi CBD also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8",
+            "mapUrl": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8",
+            "restaurants": [
+              {
+                "name": "麥吉 Machi Machi CBD",
+                "mapUrl": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.4682,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "870b1bf557389802002e54d1",
+            "menu_id": "870b1bf557389802002e54d1",
+            "title": "Pekoe Jasmine Green Tea",
+            "name": "Pekoe Jasmine Green Tea",
+            "price": 7.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 7.5,
+              "displayText": "$7.50"
+            },
+            "restaurant_name": "麥吉 Machi Machi CBD",
+            "restaurantName": "麥吉 Machi Machi CBD",
+            "reason": "It matches the drink you asked for. It stays within your $8.00 budget. 麥吉 Machi Machi CBD also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8",
+            "mapUrl": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8",
+            "restaurants": [
+              {
+                "name": "麥吉 Machi Machi CBD",
+                "mapUrl": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.4556,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          }
+        ]
+      },
+      "evalDebug": {
+        "activeConstraintMode": "strict_all_constraints",
+        "retrievalNotes": [
+          "constraint_mode:strict_all_constraints",
+          "menu_candidates:163",
+          "primary_need:cheap_drink"
+        ],
+        "query": {
+          "raw": "I want a cheap drink under 8",
+          "normalized": "i want a cheap drink under 8",
+          "tokens": [
+            "i",
+            "want",
+            "a",
+            "cheap",
+            "drink",
+            "under",
+            "8"
+          ],
+          "keywords": [
+            "cheap",
+            "drink",
+            "8"
+          ],
+          "budget": 8,
+          "budgetDetails": {
+            "amount": 8,
+            "operator": "under",
+            "raw": "under 8"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "drink",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [],
+          "requestedFoods": [],
+          "requestedDrinks": [
+            "drink"
+          ],
+          "requestedDishTerms": [
+            "drink"
+          ],
+          "resolvedFoodType": "drink",
+          "resolvedFoodTypes": [
+            "drink"
+          ],
+          "broadCategory": "drink",
+          "broadCategories": [
+            "drink"
+          ],
+          "modifiers": [
+            "cheap"
+          ],
+          "foodTypeStatus": "resolved",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": false,
+          "wantsDrink": true,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": false,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": false,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "cheap_drink",
+            "positiveSignals": [
+              "drink",
+              "tea",
+              "coffee",
+              "juice",
+              "smoothie"
+            ],
+            "negativeSignals": [],
+            "fallbackStrategy": "cheap_drink_first",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "none",
+            "drinkType": "none",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want a cheap drink under 8"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "combo_salad_lemon_tea_total_20",
+      "latestUserInput": "I want salad and lemon tea under 20 in total",
+      "scores": {
+        "retrievalQuality": 0,
+        "reasonQuality": 0,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 0
+      },
+      "notes": {
+        "retrieval": [
+          "No usable top candidates were available."
+        ],
+        "reason": [
+          "The recommendations list is empty, providing no specific options for a salad and lemon tea combination under a total budget of 20. This fails to address the user's need for actionable suggestions, resulting in low specificity and usefulness."
+        ],
+        "conversation": [
+          "The reply directly addresses the user's request by confirming a lemon tea option within budget and explaining the absence of salad data, then offers a clear follow-up question to guide the user toward a next step, making the conversation efficient and actionable."
+        ],
+        "final": [
+          "No recommendation was produced for a case that expected a usable answer."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [
+          "no_candidates"
+        ],
+        "reason": [
+          "missing_reasons"
+        ]
+      },
+      "overallScore": 0.5,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "I found a lemon tea that fits your budget, but I don't see any salad options in the data. The lemon tea is at Meeso Coffee, which has a low price range, so it should leave room for a salad if you find one nearby.",
+        "follow_up_question": "Do you want me to look for salad options separately, or would you prefer to stick with just the lemon tea for now?",
+        "recommendations": []
+      },
+      "evalDebug": {
+        "activeConstraintMode": "strict_all_constraints",
+        "retrievalNotes": [
+          "constraint_mode:strict_all_constraints",
+          "menu_candidates:201",
+          "primary_need:combo_with_lemon_tea"
+        ],
+        "query": {
+          "raw": "I want salad and lemon tea under 20 in total",
+          "normalized": "i want salad and lemon tea under 20 in total",
+          "tokens": [
+            "i",
+            "want",
+            "salad",
+            "and",
+            "lemon",
+            "tea",
+            "under",
+            "20",
+            "in",
+            "total"
+          ],
+          "keywords": [
+            "salad",
+            "lemon",
+            "tea",
+            "20"
+          ],
+          "budget": 20,
+          "budgetDetails": {
+            "amount": 20,
+            "operator": "under",
+            "raw": "under 20"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "total",
+          "explicitTotalBudget": true,
+          "intent": "combo",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [
+            "salad"
+          ],
+          "requestedFoods": [
+            "salad"
+          ],
+          "requestedDrinks": [
+            "tea"
+          ],
+          "requestedDishTerms": [
+            "tea",
+            "salad"
+          ],
+          "resolvedFoodType": "tea",
+          "resolvedFoodTypes": [
+            "tea",
+            "salad"
+          ],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "resolved",
+          "isComboRequest": true,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": true,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": false,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "combo_with_lemon_tea",
+            "positiveSignals": [
+              "lemon tea",
+              "tea",
+              "iced tea",
+              "citrus tea",
+              "salad"
+            ],
+            "negativeSignals": [
+              "bubble tea"
+            ],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": [
+              "bubble_tea_if_corrected"
+            ]
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "hard",
+            "drinkType": "hard",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want salad and lemon tea under 20 in total"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "japanese_lunch_under_18",
+      "latestUserInput": "I want Japanese lunch under 18",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 1,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "Top candidates align with the expected user need."
+        ],
+        "reason": [
+          "The reasons are generally clear and address budget and cuisine, but lack specificity about why items are Japanese (e.g., 'Fried Potato' and 'Buddha Bowl' are not obviously Japanese, and 'Vegan Stir Fried Noodles' and 'Beef Brisket Noodle Soup' are generically labeled as Japanese without explanation).",
+          "Usefulness is moderate: budget is covered, but some reasons are repetitive (e.g., identical phrasing for items 3 and 4) and fail to convincingly justify the Japanese-style claim for certain dishes.",
+          "Alignment with the user's need for a 'Japanese-style lunch' is inconsistent; some items seem misaligned (e.g., 'Fried Potato' as a 'Japanese noodle option' is misleading), reducing overall coherence."
+        ],
+        "conversation": [
+          "The system reply directly acknowledges the user's request for Japanese lunch under $18, confirms availability, and provides a clear, actionable response without unnecessary follow-up questions, allowing the user to proceed efficiently."
+        ],
+        "final": [
+          "The final output is concise and decision-ready."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": [
+          "partial_constraint_coverage"
+        ]
+      },
+      "overallScore": 1.75,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "Sure, I found a few Japanese lunch options under $18.",
+        "follow_up_question": null,
+        "recommendations": [
+          {
+            "id": "cb759adf712773b254a62023",
+            "menu_id": "cb759adf712773b254a62023",
+            "title": "Spicy ramen upgrade",
+            "name": "Spicy ramen upgrade",
+            "price": 1.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 1.5,
+              "displayText": "$1.50"
+            },
+            "restaurant_name": "Koiya Japanese Restaurant",
+            "restaurantName": "Koiya Japanese Restaurant",
+            "reason": "This spicy ramen upgrade is a Japanese noodle dish for just $1.50, well under your budget, and it's from a restaurant with a 4.7 rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/8bcusFZC1XcUhtSX7",
+            "mapUrl": "https://maps.app.goo.gl/8bcusFZC1XcUhtSX7",
+            "restaurants": [
+              {
+                "name": "Koiya Japanese Restaurant",
+                "mapUrl": "https://maps.app.goo.gl/8bcusFZC1XcUhtSX7",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.6099,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "faa5ccbb39f8a15a52fa453b",
+            "menu_id": "faa5ccbb39f8a15a52fa453b",
+            "title": "Fried Potato",
+            "name": "Fried Potato",
+            "price": 8,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 8,
+              "displayText": "$8.00"
+            },
+            "restaurant_name": "Go Ramen",
+            "restaurantName": "Go Ramen",
+            "reason": "Fried Potato at Go Ramen is a Japanese noodle option for $8.00, fitting your budget, and the restaurant also has a 4.7 rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77",
+            "mapUrl": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77",
+            "restaurants": [
+              {
+                "name": "Go Ramen",
+                "mapUrl": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.5644,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "02f7d477bc8b26c5300de026",
+            "menu_id": "02f7d477bc8b26c5300de026",
+            "title": "Vegan Stir Fried Noodles",
+            "name": "Vegan Stir Fried Noodles",
+            "price": 18,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 18,
+              "displayText": "$18.00"
+            },
+            "restaurant_name": "Hello Food Limited",
+            "restaurantName": "Hello Food Limited",
+            "reason": "It fits your japanese preference and still works as a lunch-style main. It stays within your $18.00 budget. You can get it from Hello Food Limited.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+            "mapUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+            "restaurants": [
+              {
+                "name": "Hello Food Limited",
+                "mapUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.4428,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "c23af4bc00fb8fc10e02f9d5",
+            "menu_id": "c23af4bc00fb8fc10e02f9d5",
+            "title": "Beef Brisket Noodle Soup",
+            "name": "Beef Brisket Noodle Soup",
+            "price": 18,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 18,
+              "displayText": "$18.00"
+            },
+            "restaurant_name": "Hello Food Limited",
+            "restaurantName": "Hello Food Limited",
+            "reason": "It fits your japanese preference and still works as a lunch-style main. It stays within your $18.00 budget. You can get it from Hello Food Limited.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+            "mapUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+            "restaurants": [
+              {
+                "name": "Hello Food Limited",
+                "mapUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.4404,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "20c8920de193f4932b872801",
+            "menu_id": "20c8920de193f4932b872801",
+            "title": "Buddha Bowl",
+            "name": "Buddha Bowl",
+            "price": 18,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 18,
+              "displayText": "$18.00"
+            },
+            "restaurant_name": "The Don",
+            "restaurantName": "The Don",
+            "reason": "The Buddha Bowl at The Don is a Japanese and healthy bowl for $18.00, right at your budget limit, and the restaurant has a 4.5 rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/K3c6A9nb2ZfLuKkN9",
+            "mapUrl": "https://maps.app.goo.gl/K3c6A9nb2ZfLuKkN9",
+            "restaurants": [
+              {
+                "name": "The Don",
+                "mapUrl": "https://maps.app.goo.gl/K3c6A9nb2ZfLuKkN9",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.6617,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          }
+        ]
+      },
+      "evalDebug": {
+        "activeConstraintMode": "strict_all_constraints",
+        "retrievalNotes": [
+          "constraint_mode:strict_all_constraints",
+          "menu_candidates:232",
+          "primary_need:japanese_lunch"
+        ],
+        "query": {
+          "raw": "I want Japanese lunch under 18",
+          "normalized": "i want japanese lunch under 18",
+          "tokens": [
+            "i",
+            "want",
+            "japanese",
+            "lunch",
+            "under",
+            "18"
+          ],
+          "keywords": [
+            "japanese",
+            "lunch",
+            "18"
+          ],
+          "budget": 18,
+          "budgetDetails": {
+            "amount": 18,
+            "operator": "under",
+            "raw": "under 18"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "food",
+          "cuisines": [
+            "japanese"
+          ],
+          "cuisine": "japanese",
+          "proteins": [],
+          "dishTypes": [],
+          "requestedFoods": [],
+          "requestedDrinks": [],
+          "requestedDishTerms": [],
+          "resolvedFoodType": null,
+          "resolvedFoodTypes": [],
+          "broadCategory": "meal",
+          "broadCategories": [
+            "meal"
+          ],
+          "modifiers": [],
+          "foodTypeStatus": "broad",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": false,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": true,
+            "excludeSnackOnlyForJapanese": true
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "japanese_lunch",
+            "positiveSignals": [
+              "sushi",
+              "bento",
+              "rice",
+              "noodles",
+              "soup",
+              "japanese"
+            ],
+            "negativeSignals": [
+              "burger",
+              "dessert",
+              "fries",
+              "bun",
+              "corn"
+            ],
+            "fallbackStrategy": "strict_cuisine_then_meal_type",
+            "mustNotInclude": [
+              "drink_only",
+              "dessert_only",
+              "snack_only"
+            ]
+          },
+          "strictnessLevel": {
+            "cuisine": "hard",
+            "dishType": "none",
+            "drinkType": "none",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want Japanese lunch under 18"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "vague_salad_needs_budget",
+      "latestUserInput": "I want salad",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 0,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "No retrieval quality penalty because this case is mainly about clarification or comparison flow."
+        ],
+        "reason": [
+          "The recommendations list is empty, providing no options to the user.",
+          "The user's vague request for salad requires suggestions to help narrow choices, but no such guidance is offered.",
+          "The response lacks specificity and usefulness, failing to align with the need to explore or clarify options."
+        ],
+        "conversation": [
+          "The reply efficiently clarifies the user's vague request by asking for a specific budget category, providing clear options (main, noodles, cafe, dessert, rice) to guide the user toward a useful next step."
+        ],
+        "final": [
+          "The turn still helps the user continue the task."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": []
+      },
+      "overallScore": 1.5,
+      "providerUsed": false,
+      "response": {
+        "reply_text": "Got it, you want salad. What budget are you aiming for? You can say main, noodles, cafe, dessert, rice.",
+        "follow_up_question": "What budget are you aiming for? You can say main, noodles, cafe, dessert, rice.",
+        "recommendations": []
+      },
+      "evalDebug": {
+        "activeConstraintMode": "clarification_gate",
+        "retrievalNotes": [
+          "clarification_gate"
+        ],
+        "query": {
+          "raw": "I want salad",
+          "normalized": "i want salad",
+          "tokens": [
+            "i",
+            "want",
+            "salad"
+          ],
+          "keywords": [
+            "salad"
+          ],
+          "budget": null,
+          "budgetDetails": null,
+          "budgetMentioned": false,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "food",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [
+            "salad"
+          ],
+          "requestedFoods": [
+            "salad"
+          ],
+          "requestedDrinks": [],
+          "requestedDishTerms": [
+            "salad"
+          ],
+          "resolvedFoodType": "salad",
+          "resolvedFoodTypes": [
+            "salad"
+          ],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "resolved",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": false,
+          "shouldRecommend": false,
+          "shouldClarify": true,
+          "clarificationMode": "missing_budget",
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": true,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": true,
+          "preferenceProfile": {
+            "primaryNeed": "general",
+            "positiveSignals": [
+              "salad"
+            ],
+            "negativeSignals": [],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "hard",
+            "drinkType": "none",
+            "budget": "none"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want salad"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "generic_request_needs_direction",
+      "latestUserInput": "recommend something",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 0,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "No retrieval quality penalty because this case is mainly about clarification or comparison flow."
+        ],
+        "reason": [
+          "The recommendations list is empty, providing no specific guidance or options to the user.",
+          "The response fails to ask clarifying questions or suggest categories, which is necessary when the user's request is too vague.",
+          "It does not align with the user's need for direction, as it offers no actionable information or next steps."
+        ],
+        "conversation": [
+          "The reply efficiently clarifies the user's vague request by offering clear categories (food, drinks, combo) and specifying needed details (type, budget), with a concrete example.",
+          "It provides a structured follow-up question listing specific options (main, noodles, cafe, etc.) to guide the user's next response, promoting natural forward progress."
+        ],
+        "final": [
+          "The turn still helps the user continue the task."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": []
+      },
+      "overallScore": 1.5,
+      "providerUsed": false,
+      "response": {
+        "reply_text": "I can help with food, drinks, or a combo. Tell me the type you want and your budget, like salad under $15 or coffee under $8.",
+        "follow_up_question": "Tell me the missing detail next. You can choose main, noodles, cafe, dessert, rice.",
+        "recommendations": []
+      },
+      "evalDebug": {
+        "activeConstraintMode": "clarification_gate",
+        "retrievalNotes": [
+          "clarification_gate"
+        ],
+        "query": {
+          "raw": "recommend something",
+          "normalized": "recommend something",
+          "tokens": [
+            "recommend",
+            "something"
+          ],
+          "keywords": [],
+          "budget": null,
+          "budgetDetails": null,
+          "budgetMentioned": false,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "general",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [],
+          "requestedFoods": [],
+          "requestedDrinks": [],
+          "requestedDishTerms": [],
+          "resolvedFoodType": null,
+          "resolvedFoodTypes": [],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "missing",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": false,
+          "wantsDrink": false,
+          "shouldRecommend": false,
+          "shouldClarify": true,
+          "clarificationMode": "missing_both",
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "context_check",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": false,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": false,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": true,
+          "preferenceProfile": {
+            "primaryNeed": "general",
+            "positiveSignals": [],
+            "negativeSignals": [],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "none",
+            "drinkType": "none",
+            "budget": "none"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "recommend something"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "greeting_should_guide",
+      "latestUserInput": "hi",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 0,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "No retrieval quality penalty because this case is mainly about clarification or comparison flow."
+        ],
+        "reason": [
+          "The recommendations list is empty, providing no specific guidance to the user as required by the need 'The system should guide the user into the task.'",
+          "No useful or actionable suggestions are offered to transition from a greeting ('hi') to the intended task, failing to meet the user's explicit need for guidance."
+        ],
+        "conversation": [
+          "The reply immediately introduces the assistant's purpose and clearly requests the specific information needed (type of food/drink, budget) with helpful examples, efficiently guiding the user forward from a generic greeting."
+        ],
+        "final": [
+          "The turn still helps the user continue the task."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": []
+      },
+      "overallScore": 1.5,
+      "providerUsed": false,
+      "response": {
+        "reply_text": "Hi, I’m Forkcast. Tell me what you feel like eating, whether you want food or a drink, and your budget, like salad under $15 or tea under $8.",
+        "follow_up_question": "Tell me what you feel like eating and your budget, like salad under $15 or salad and lemon tea under $20.",
+        "recommendations": []
+      },
+      "evalDebug": {
+        "activeConstraintMode": "clarification_gate",
+        "retrievalNotes": [
+          "clarification_gate"
+        ],
+        "query": {
+          "raw": "hi",
+          "normalized": "hi",
+          "tokens": [
+            "hi"
+          ],
+          "keywords": [],
+          "budget": null,
+          "budgetDetails": null,
+          "budgetMentioned": false,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "greeting",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [],
+          "requestedFoods": [],
+          "requestedDrinks": [],
+          "requestedDishTerms": [],
+          "resolvedFoodType": null,
+          "resolvedFoodTypes": [],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "missing",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": false,
+          "wantsDrink": false,
+          "shouldRecommend": false,
+          "shouldClarify": true,
+          "clarificationMode": "greeting",
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "greeting",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": false,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": false,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": true,
+          "preferenceProfile": {
+            "primaryNeed": "general",
+            "positiveSignals": [],
+            "negativeSignals": [],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "none",
+            "drinkType": "none",
+            "budget": "none"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": ""
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "progressive_refinement_salad_drink_budget",
+      "latestUserInput": "20 with drink",
+      "scores": {
+        "retrievalQuality": 0,
+        "reasonQuality": 0,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 0
+      },
+      "notes": {
+        "retrieval": [
+          "No usable top candidates were available."
+        ],
+        "reason": [
+          "The recommendations list is empty, providing no specific suggestions to address the user's need for salad options within a $20 budget that include a drink. This lacks usefulness and fails to align with the user's request for progressive refinement based on the new constraint."
+        ],
+        "conversation": [
+          "The reply acknowledges the user's request for salad and a drink, confirms the budget, and asks a clear follow-up question with specific drink options, helping the user progress efficiently."
+        ],
+        "final": [
+          "No recommendation was produced for a case that expected a usable answer."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [
+          "no_candidates"
+        ],
+        "reason": [
+          "missing_reasons"
+        ]
+      },
+      "overallScore": 0.5,
+      "providerUsed": false,
+      "response": {
+        "reply_text": "Got it, you want salad and a drink. I also picked up your $20.00 total budget.",
+        "follow_up_question": "What drink do you want with it? You can say main, noodles, cafe, dessert, rice.",
+        "recommendations": []
+      },
+      "evalDebug": {
+        "activeConstraintMode": "clarification_gate",
+        "retrievalNotes": [
+          "clarification_gate"
+        ],
+        "query": {
+          "raw": "20 with drink",
+          "normalized": "20 with drink",
+          "tokens": [
+            "20",
+            "with",
+            "drink"
+          ],
+          "keywords": [
+            "20",
+            "drink"
+          ],
+          "budget": 20,
+          "budgetDetails": {
+            "amount": 20,
+            "operator": "exact",
+            "raw": "20"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "total",
+          "explicitTotalBudget": false,
+          "intent": "combo",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [
+            "salad"
+          ],
+          "requestedFoods": [
+            "salad"
+          ],
+          "requestedDrinks": [
+            "drink"
+          ],
+          "requestedDishTerms": [
+            "drink",
+            "salad"
+          ],
+          "resolvedFoodType": "drink",
+          "resolvedFoodTypes": [
+            "drink",
+            "salad"
+          ],
+          "broadCategory": "drink",
+          "broadCategories": [
+            "drink"
+          ],
+          "modifiers": [],
+          "foodTypeStatus": "resolved",
+          "isComboRequest": true,
+          "needsDrinkTypeForCombo": true,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": true,
+          "shouldRecommend": false,
+          "shouldClarify": true,
+          "clarificationMode": "missing_drink_type",
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": false,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "general",
+            "positiveSignals": [
+              "salad",
+              "drink"
+            ],
+            "negativeSignals": [],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "hard",
+            "drinkType": "none",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want salad 20 with drink"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "correction_bubble_to_lemon_tea",
+      "latestUserInput": "No, not bubble tea, lemon tea",
+      "scores": {
+        "retrievalQuality": 0,
+        "reasonQuality": 2,
+        "conversationUsefulness": 2,
+        "finalUsefulness": 0
+      },
+      "notes": {
+        "retrieval": [
+          "No usable top candidates were available."
+        ],
+        "reason": [
+          "The reason is highly specific, directly addressing the user's explicit correction from bubble tea to lemon tea and the instruction to stop centering bubble tea.",
+          "It is useful as it provides a clear, actionable instruction for the system to update the user's preference and adjust its behavior accordingly.",
+          "It perfectly aligns with the user's stated need to replace the drink preference and cease focusing on bubble tea."
+        ],
+        "conversation": [
+          "The system correctly acknowledges the user's correction from bubble tea to lemon tea by not repeating the error, and efficiently moves the conversation forward by asking a clarifying question about salad preferences to refine the recommendation."
+        ],
+        "final": [
+          "No recommendation was produced for a case that expected a usable answer."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [
+          "no_candidates"
+        ],
+        "reason": [
+          "missing_reasons"
+        ]
+      },
+      "overallScore": 1,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "Do you have a specific type of salad in mind, or a cuisine preference? That would help me find a better match.",
+        "follow_up_question": "Do you have a specific type of salad in mind, or a cuisine preference? That would help me find a better match.",
+        "recommendations": []
+      },
+      "evalDebug": {
+        "activeConstraintMode": "strict_all_constraints",
+        "retrievalNotes": [
+          "constraint_mode:strict_all_constraints",
+          "menu_candidates:201",
+          "primary_need:combo_with_lemon_tea"
+        ],
+        "query": {
+          "raw": "No, not bubble tea, lemon tea",
+          "normalized": "no not bubble tea lemon tea",
+          "tokens": [
+            "no",
+            "not",
+            "bubble",
+            "tea",
+            "lemon",
+            "tea"
+          ],
+          "keywords": [
+            "no",
+            "not",
+            "bubble",
+            "tea",
+            "lemon",
+            "tea"
+          ],
+          "budget": 20,
+          "budgetDetails": {
+            "amount": 20,
+            "operator": "under",
+            "raw": "under 20"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "total",
+          "explicitTotalBudget": false,
+          "intent": "combo",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [
+            "salad"
+          ],
+          "requestedFoods": [
+            "salad"
+          ],
+          "requestedDrinks": [
+            "tea"
+          ],
+          "requestedDishTerms": [
+            "bubble_tea",
+            "tea",
+            "salad",
+            "lemon_tea"
+          ],
+          "resolvedFoodType": "bubble_tea",
+          "resolvedFoodTypes": [
+            "bubble_tea",
+            "tea",
+            "salad",
+            "lemon_tea"
+          ],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "resolved",
+          "isComboRequest": true,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": true,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "correction_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": false,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "combo_with_lemon_tea",
+            "positiveSignals": [
+              "lemon tea",
+              "tea",
+              "iced tea",
+              "citrus tea",
+              "salad"
+            ],
+            "negativeSignals": [
+              "bubble tea"
+            ],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": [
+              "bubble_tea_if_corrected"
+            ]
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "hard",
+            "drinkType": "hard",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [
+              "bubble_tea"
+            ],
+            "addedDrinkTypes": [
+              "lemon_tea"
+            ]
+          },
+          "conversationContext": "I want salad and bubble tea under 20 No, not bubble tea, lemon tea"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "comparison_followup",
+      "latestUserInput": "what else",
+      "scores": {
+        "retrievalQuality": 2,
+        "reasonQuality": 2,
+        "conversationUsefulness": 0,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "Top candidates align with the expected user need."
+        ],
+        "reason": [
+          "All reasons are specific, mentioning exact dish names, prices, and restaurant details, which aligns with the user's need for continued alternatives on the same topic.",
+          "Reasons are useful, clearly explaining why each salad fits the budget and matches the request, helping the user compare options.",
+          "The response directly follows the user's 'what else' prompt by offering additional salad alternatives without restarting or deviating from the topic."
+        ],
+        "conversation": [
+          "The reply does not help the user move forward naturally or efficiently. It acknowledges the request but provides no actual information or options to compare, leaving the user with no progress."
+        ],
+        "final": [
+          "The turn still helps the user continue the task."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [],
+        "reason": []
+      },
+      "overallScore": 1.5,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "Here are a few more options to compare.",
+        "follow_up_question": null,
+        "recommendations": [
+          {
+            "id": "263165984b7fbf1cd98a8bd6",
+            "menu_id": "263165984b7fbf1cd98a8bd6",
+            "title": "Small Vegetable Salad",
+            "name": "Small Vegetable Salad",
+            "price": 5.99,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 5.99,
+              "displayText": "$5.99"
+            },
+            "restaurant_name": "Oodles 老白家兰州牛肉面(CBD)",
+            "restaurantName": "Oodles 老白家兰州牛肉面(CBD)",
+            "reason": "It matches your salad request directly. It stays within your $15.00 budget. Oodles 老白家兰州牛肉面(CBD) also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "restaurants": [
+              {
+                "name": "Oodles 老白家兰州牛肉面(CBD)",
+                "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.7544,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "417cf375be96efeb117d6d76",
+            "menu_id": "417cf375be96efeb117d6d76",
+            "title": "Mini Meal (Curry, rice, salad)",
+            "name": "Mini Meal (Curry, rice, salad)",
+            "price": 6.9,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 6.9,
+              "displayText": "$6.90"
+            },
+            "restaurant_name": "CONSCIOUS EAT",
+            "restaurantName": "CONSCIOUS EAT",
+            "reason": "It matches your salad request directly. It stays within your $15.00 budget. CONSCIOUS EAT also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+            "mapUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+            "restaurants": [
+              {
+                "name": "CONSCIOUS EAT",
+                "mapUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.6245,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "86b5606a54e272d6c6c41388",
+            "menu_id": "86b5606a54e272d6c6c41388",
+            "title": "Salad",
+            "name": "Salad",
+            "price": 3,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 3,
+              "displayText": "$3.00"
+            },
+            "restaurant_name": "ChiChop",
+            "restaurantName": "ChiChop",
+            "reason": "It matches your salad request directly. It stays within your $15.00 budget. You can get it from ChiChop.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+            "mapUrl": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+            "restaurants": [
+              {
+                "name": "ChiChop",
+                "mapUrl": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.5039,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "77343c17072af11b32943613",
+            "menu_id": "77343c17072af11b32943613",
+            "title": "Green Salad",
+            "name": "Green Salad",
+            "price": 8,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 8,
+              "displayText": "$8.00"
+            },
+            "restaurant_name": "Changan Burger",
+            "restaurantName": "Changan Burger",
+            "reason": "Green Salad fits your budget at $8.00 and is from Changan Burger, which has a 4.8 rating on Kitchener Street.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6",
+            "mapUrl": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6",
+            "restaurants": [
+              {
+                "name": "Changan Burger",
+                "mapUrl": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.6339,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          },
+          {
+            "id": "1bd890f94b19e4089669df58",
+            "menu_id": "1bd890f94b19e4089669df58",
+            "title": "Shredded potato salad with chilli oil",
+            "name": "Shredded potato salad with chilli oil",
+            "price": 8.5,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 8.5,
+              "displayText": "$8.50"
+            },
+            "restaurant_name": "Biang Biang City",
+            "restaurantName": "Biang Biang City",
+            "reason": "Shredded potato salad with chilli oil is $8.50, under your $15 limit, and comes from Biang Biang City on Lorne Street with a 4.4 rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+            "restaurants": [
+              {
+                "name": "Biang Biang City",
+                "mapUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.6493,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": true,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": []
+            }
+          }
+        ]
+      },
+      "evalDebug": {
+        "activeConstraintMode": "strict_all_constraints",
+        "retrievalNotes": [
+          "constraint_mode:strict_all_constraints",
+          "menu_candidates:14",
+          "primary_need:general"
+        ],
+        "query": {
+          "raw": "what else",
+          "normalized": "what else",
+          "tokens": [
+            "what",
+            "else"
+          ],
+          "keywords": [
+            "what",
+            "else"
+          ],
+          "budget": 15,
+          "budgetDetails": {
+            "amount": 15,
+            "operator": "under",
+            "raw": "under 15"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "food",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [
+            "salad"
+          ],
+          "requestedFoods": [
+            "salad"
+          ],
+          "requestedDrinks": [],
+          "requestedDishTerms": [
+            "salad"
+          ],
+          "resolvedFoodType": "salad",
+          "resolvedFoodTypes": [
+            "salad"
+          ],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "missing",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": false,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "exploratory_comparison",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": true,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "general",
+            "positiveSignals": [
+              "salad"
+            ],
+            "negativeSignals": [],
+            "fallbackStrategy": "safe_nearest",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "hard",
+            "drinkType": "none",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want salad under 15 what else"
+        },
+        "fallbackMeta": null
+      }
+    },
+    {
+      "caseId": "fallback_steak_under_20",
+      "latestUserInput": "I want steak under 20",
+      "scores": {
+        "retrievalQuality": 0,
+        "reasonQuality": 1,
+        "conversationUsefulness": 1,
+        "finalUsefulness": 2
+      },
+      "notes": {
+        "retrieval": [
+          "Top candidates do not align well with the expected user need.",
+          "The first result looks misaligned with the expected need."
+        ],
+        "reason": [
+          "The reason correctly identifies the fallback strategy and budget compliance, but lacks specificity about why each item is the 'closest' beef-based alternative to steak, making it somewhat generic and repetitive across recommendations."
+        ],
+        "conversation": [
+          "The reply acknowledges the user's request and provides a relevant, honest update about the data limitations, which helps move the conversation forward. However, it does not offer any specific alternative dishes or ask a clarifying question to refine the search, making the assistance somewhat incomplete."
+        ],
+        "final": [
+          "The final output is concise and decision-ready."
+        ]
+      },
+      "failureTypes": {
+        "retrieval": [
+          "constraint_leak",
+          "bad_top_1"
+        ],
+        "reason": []
+      },
+      "overallScore": 1,
+      "providerUsed": true,
+      "response": {
+        "reply_text": "I found a few beef dishes under $20, but no specific steak items in the data. Here are the closest options.",
+        "follow_up_question": null,
+        "recommendations": [
+          {
+            "id": "5e4ee57bae6e54629f133e59",
+            "menu_id": "5e4ee57bae6e54629f133e59",
+            "title": "Beef Burger",
+            "name": "Beef Burger",
+            "price": 9,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 9,
+              "displayText": "$9.00"
+            },
+            "restaurant_name": "来来凉皮Lailai Liang Pi",
+            "restaurantName": "来来凉皮Lailai Liang Pi",
+            "reason": "There is no exact steak match here, so this is one of the closest beef-based mains instead. It stays within your $20.00 budget. 来来凉皮Lailai Liang Pi also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA",
+            "mapUrl": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA",
+            "restaurants": [
+              {
+                "name": "来来凉皮Lailai Liang Pi",
+                "mapUrl": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3592,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": false,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": [
+                "coversFood"
+              ]
+            }
+          },
+          {
+            "id": "5f47eaa14b81c0b8c5d9e0da",
+            "menu_id": "5f47eaa14b81c0b8c5d9e0da",
+            "title": "Beef&Green Pepper Burger",
+            "name": "Beef&Green Pepper Burger",
+            "price": 9,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 9,
+              "displayText": "$9.00"
+            },
+            "restaurant_name": "来来凉皮Lailai Liang Pi",
+            "restaurantName": "来来凉皮Lailai Liang Pi",
+            "reason": "There is no exact steak match here, so this is one of the closest beef-based mains instead. It stays within your $20.00 budget. 来来凉皮Lailai Liang Pi also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA",
+            "mapUrl": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA",
+            "restaurants": [
+              {
+                "name": "来来凉皮Lailai Liang Pi",
+                "mapUrl": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3584,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": false,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": [
+                "coversFood"
+              ]
+            }
+          },
+          {
+            "id": "85fa48cc8f41b8fd14186e8f",
+            "menu_id": "85fa48cc8f41b8fd14186e8f",
+            "title": "Beef Fried Rice",
+            "name": "Beef Fried Rice",
+            "price": 15,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 15,
+              "displayText": "$15.00"
+            },
+            "restaurant_name": "Little Panda Takeaway",
+            "restaurantName": "Little Panda Takeaway",
+            "reason": "There is no exact steak match here, so this is one of the closest beef-based mains instead. It stays within your $20.00 budget. Little Panda Takeaway also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/9T1VmSEztUNhTGY39",
+            "mapUrl": "https://maps.app.goo.gl/9T1VmSEztUNhTGY39",
+            "restaurants": [
+              {
+                "name": "Little Panda Takeaway",
+                "mapUrl": "https://maps.app.goo.gl/9T1VmSEztUNhTGY39",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3465,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": false,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": true,
+              "missing": [
+                "coversFood"
+              ]
+            }
+          },
+          {
+            "id": "dae27d36a4b9b9fba5ee5bc1",
+            "menu_id": "dae27d36a4b9b9fba5ee5bc1",
+            "title": "Braised Pork & Beef Bun",
+            "name": "Braised Pork & Beef Bun",
+            "price": 5.8,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 5.8,
+              "displayText": "$5.80"
+            },
+            "restaurant_name": "Oodles 老白家兰州牛肉面(CBD)",
+            "restaurantName": "Oodles 老白家兰州牛肉面(CBD)",
+            "reason": "There is no exact steak match here, so this is one of the closest beef-based mains instead. It stays within your $20.00 budget. Oodles 老白家兰州牛肉面(CBD) also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+            "restaurants": [
+              {
+                "name": "Oodles 老白家兰州牛肉面(CBD)",
+                "mapUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.36,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": false,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversFood",
+                "coversMainDish"
+              ]
+            }
+          },
+          {
+            "id": "3d9ec06cbce40207a8e6d3e2",
+            "menu_id": "3d9ec06cbce40207a8e6d3e2",
+            "title": "Vietnamese Beef Noodle Soup",
+            "name": "Vietnamese Beef Noodle Soup",
+            "price": 13.7,
+            "price_breakdown": {
+              "isCombo": false,
+              "item1Price": null,
+              "item2Price": null,
+              "totalPrice": 13.7,
+              "displayText": "$13.70"
+            },
+            "restaurant_name": "Standing Room Espresso Symonds Street",
+            "restaurantName": "Standing Room Espresso Symonds Street",
+            "reason": "There is no exact steak match here, so this is one of the closest beef-based mains instead. It stays within your $20.00 budget. Standing Room Espresso Symonds Street also has a strong rating.",
+            "evidence": [],
+            "recommendationType": "single",
+            "imageUrl": null,
+            "map_url": "https://maps.app.goo.gl/CY6t6brawpEsVZeM8",
+            "mapUrl": "https://maps.app.goo.gl/CY6t6brawpEsVZeM8",
+            "restaurants": [
+              {
+                "name": "Standing Room Espresso Symonds Street",
+                "mapUrl": "https://maps.app.goo.gl/CY6t6brawpEsVZeM8",
+                "type": "restaurant"
+              }
+            ],
+            "score": 0.3531,
+            "reasonCoverage": {
+              "coversBudget": true,
+              "coversFood": false,
+              "coversDrink": true,
+              "coversCuisine": true,
+              "coversCorrection": true,
+              "coversLight": true,
+              "coversMainDish": false,
+              "missing": [
+                "coversFood",
+                "coversMainDish"
+              ]
+            }
+          }
+        ]
+      },
+      "evalDebug": {
+        "activeConstraintMode": "relaxed_requested_term",
+        "retrievalNotes": [
+          "constraint_mode:relaxed_requested_term",
+          "menu_candidates:936",
+          "primary_need:steak_exact"
+        ],
+        "query": {
+          "raw": "I want steak under 20",
+          "normalized": "i want steak under 20",
+          "tokens": [
+            "i",
+            "want",
+            "steak",
+            "under",
+            "20"
+          ],
+          "keywords": [
+            "steak",
+            "20"
+          ],
+          "budget": 20,
+          "budgetDetails": {
+            "amount": 20,
+            "operator": "under",
+            "raw": "under 20"
+          },
+          "budgetMentioned": true,
+          "budgetScope": "item",
+          "explicitTotalBudget": false,
+          "intent": "food",
+          "cuisines": [],
+          "cuisine": null,
+          "proteins": [],
+          "dishTypes": [
+            "steak"
+          ],
+          "requestedFoods": [
+            "steak"
+          ],
+          "requestedDrinks": [],
+          "requestedDishTerms": [
+            "steak"
+          ],
+          "resolvedFoodType": "steak",
+          "resolvedFoodTypes": [
+            "steak"
+          ],
+          "broadCategory": null,
+          "broadCategories": [],
+          "modifiers": [],
+          "foodTypeStatus": "resolved",
+          "isComboRequest": false,
+          "needsDrinkTypeForCombo": false,
+          "needsFoodTypeForCombo": false,
+          "wantsFood": true,
+          "wantsDrink": false,
+          "shouldRecommend": true,
+          "shouldClarify": false,
+          "clarificationMode": null,
+          "clarificationOptions": [
+            "main",
+            "noodles",
+            "cafe",
+            "dessert",
+            "rice"
+          ],
+          "behaviorType": "explicit_request",
+          "lexiconSummary": {
+            "aliasesByType": {},
+            "commonFoodTypes": [
+              "main",
+              "noodles",
+              "cafe",
+              "dessert",
+              "rice",
+              "addon",
+              "chicken",
+              "soup",
+              "burger",
+              "salad",
+              "bowl",
+              "fries",
+              "combo",
+              "bun",
+              "wrap",
+              "dumpling",
+              "box",
+              "pork",
+              "pasta",
+              "beef",
+              "snack",
+              "curry",
+              "bento",
+              "sandwich",
+              "pizza",
+              "sushi",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ],
+            "commonDrinkTypes": [
+              "drink",
+              "tea",
+              "coffee",
+              "smoothie",
+              "bubble_tea",
+              "juice"
+            ],
+            "specificTypes": [
+              "pasta",
+              "addon",
+              "tea",
+              "drink",
+              "dessert",
+              "smoothie",
+              "salad",
+              "wrap",
+              "coffee",
+              "bowl",
+              "dumpling",
+              "chicken",
+              "combo",
+              "noodles",
+              "soup",
+              "bun",
+              "fries",
+              "rice",
+              "bento",
+              "box",
+              "snack",
+              "beef",
+              "burger",
+              "cafe",
+              "main",
+              "pork",
+              "pizza",
+              "sandwich",
+              "curry",
+              "bubble_tea",
+              "sushi",
+              "juice",
+              "steak",
+              "kebab",
+              "hotpot",
+              "buffet"
+            ]
+          },
+          "requiresMainDish": true,
+          "hard_constraints": {
+            "excludeAddon": true,
+            "excludeDrinkOnlyForFood": true,
+            "excludeSnackOnlyForJapanese": false
+          },
+          "shouldAskBudget": false,
+          "preferenceProfile": {
+            "primaryNeed": "steak_exact",
+            "positiveSignals": [
+              "steak",
+              "beef"
+            ],
+            "negativeSignals": [
+              "drink",
+              "dessert"
+            ],
+            "fallbackStrategy": "exact_steak_then_beef_main",
+            "mustNotInclude": []
+          },
+          "strictnessLevel": {
+            "cuisine": "none",
+            "dishType": "hard",
+            "drinkType": "none",
+            "budget": "hard"
+          },
+          "correctedEntities": {
+            "removedDrinkTypes": [],
+            "addedDrinkTypes": []
+          },
+          "conversationContext": "I want steak under 20"
+        },
+        "fallbackMeta": null
+      }
+    }
+  ],
+  "averages": {
+    "retrievalQuality": 1.33,
+    "reasonQuality": 0.83,
+    "conversationUsefulness": 1.58,
+    "finalUsefulness": 1.5,
+    "overall": 1.31
+  }
+}
