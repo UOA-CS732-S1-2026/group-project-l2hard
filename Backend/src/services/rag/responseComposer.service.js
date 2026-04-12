@@ -92,7 +92,7 @@ const buildSingleReason = (candidate = {}, query = {}) => {
 
   if (query.preferenceProfile?.primaryNeed === 'steak_exact') {
     if (text.includes('steak')) parts.push('It is an exact steak-style match');
-    else if (text.includes('beef')) parts.push('There is no exact steak match here, so this is one of the closest beef-based mains instead');
+    else if (text.includes('beef')) parts.push(`There is no exact steak match in the current data, so ${candidate.name} is one of the closest beef-based mains instead`);
   }
 
   if (query.correctedEntities?.removedDrinkTypes?.includes('bubble_tea') && query.requestedDrinks?.length) {
@@ -101,12 +101,23 @@ const buildSingleReason = (candidate = {}, query = {}) => {
 
   if (Number.isFinite(price) && Number.isFinite(budget)) {
     if (query.budgetScope === 'total' && query.isComboRequest) parts.push(`It leaves room within your ${formatPrice(budget)} total budget`);
-    else if (price <= budget) parts.push(`It stays within your ${formatPrice(budget)} budget`);
+    else if (price <= budget) {
+      if (query.preferenceProfile?.primaryNeed === 'cheap_drink') {
+        const remaining = Number((budget - price).toFixed(2));
+        parts.push(`At ${formatPrice(price)}, it is cheap and still leaves ${formatPrice(remaining)} under your ${formatPrice(budget)} cap`);
+      } else {
+        parts.push(`It stays within your ${formatPrice(budget)} budget`);
+      }
+    }
     else parts.push(`It is close to your ${formatPrice(budget)} budget`);
   }
 
-  if (Number(candidate.rating) >= 4.3) parts.push(`${candidate.restaurantName || 'The restaurant'} also has a strong rating`);
-  else if (candidate.restaurantName) parts.push(`You can get it from ${candidate.restaurantName}`);
+  if (query.preferenceProfile?.primaryNeed !== 'cheap_drink') {
+    if (Number(candidate.rating) >= 4.3) parts.push(`${candidate.restaurantName || 'The restaurant'} also has a strong rating`);
+    else if (candidate.restaurantName) parts.push(`You can get it from ${candidate.restaurantName}`);
+  } else if (candidate.restaurantName) {
+    parts.push(`You can grab it from ${candidate.restaurantName}`);
+  }
 
   return `${parts.slice(0, 3).join('. ')}.`;
 };
@@ -143,7 +154,11 @@ const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNo
     return isCombo ? 'Got it, I updated the combo based on your correction.' : 'Got it, I updated the recommendation based on your correction.';
   }
 
-  if (query.behaviorType === 'exploratory_comparison') return recommendations.length > 1 ? 'Here are a few more options to compare.' : 'Here is one more option to compare.';
+  if (query.behaviorType === 'exploratory_comparison') {
+    return recommendations.length > 1
+      ? 'Here are a few more options to compare. I can sort them by lower price, higher rating, or closer location.'
+      : 'Here is one more option to compare. I can also switch to something different if you want.';
+  }
   if (isNoMatch) return 'I could not find an exact match yet, but I can still narrow it down with one more detail.';
   if (isCombo && comboCandidate?.matchMeta?.missingRequestedDrink) return `I found a combo that stays within budget, but the drink side uses a fallback because ${humanize(comboCandidate.matchMeta.missingRequestedDrink)} is missing in the data.`;
   if (isCombo) return 'I found a food and drink combo that fits what you asked for.';
@@ -241,6 +256,16 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
 };
 
 const formatOptions = (options = []) => options.filter(Boolean).slice(0, 5).join(', ');
+const getDrinkOptions = (query = {}) =>
+  (query?.lexiconSummary?.commonDrinkTypes || [])
+    .filter((type) => type && type !== 'drink')
+    .slice(0, 4)
+    .map(humanize);
+const getFoodOptions = (query = {}) =>
+  (query?.lexiconSummary?.commonFoodTypes || [])
+    .filter(Boolean)
+    .slice(0, 5)
+    .map(humanize);
 
 const buildClarificationResponse = (query = {}) => {
   const optionsText = formatOptions(query.clarificationOptions || []);
@@ -251,7 +276,7 @@ const buildClarificationResponse = (query = {}) => {
     return {
       reply_text: 'Hi, I’m Forkcast. Tell me what you feel like eating, whether you want food or a drink, and your budget, like salad under $15 or tea under $8.',
       recommendations: [],
-      follow_up_question: 'Tell me what you feel like eating and your budget, like salad under $15 or salad and lemon tea under $20.',
+      follow_up_question: 'What do you feel like eating, and what is your budget, like salad under $15 or salad and lemon tea under $20?',
     };
   }
 
@@ -265,10 +290,11 @@ const buildClarificationResponse = (query = {}) => {
   }
 
   if (query.clarificationMode === 'missing_drink_type') {
+    const drinkOptionsText = formatOptions(getDrinkOptions(query));
     return {
       reply_text: `Got it, you want ${resolvedFoodText || 'food'} and a drink.` + (query.budgetMentioned ? ` I also picked up your ${formatPrice(query.budget)} ${query.budgetScope === 'total' ? 'total budget' : 'budget'}.` : ''),
       recommendations: [],
-      follow_up_question: optionsText ? `What drink do you want with it? You can say ${optionsText}.` : 'What drink do you want with it, like lemon tea, coffee, or bubble tea?',
+      follow_up_question: drinkOptionsText ? `What drink do you want with it? You can say ${drinkOptionsText}.` : 'What drink do you want with it, like lemon tea, coffee, or bubble tea?',
     };
   }
 
@@ -279,17 +305,18 @@ const buildClarificationResponse = (query = {}) => {
   }
 
   if (query.clarificationMode === 'missing_food_type') {
+    const foodOptionsText = formatOptions(getFoodOptions(query));
     return {
       reply_text: resolvedDrinkText ? `Got it, you want ${resolvedDrinkText}. I still need the food part.` : 'I can help with that.',
       recommendations: [],
-      follow_up_question: optionsText ? `Tell me the missing food or drink type. You can choose ${optionsText}.` : 'Tell me the food or drink type you want, like burger, noodles, salad, coffee, or lemon tea.',
+      follow_up_question: foodOptionsText ? `Tell me the food type you want. You can choose ${foodOptionsText}.` : 'Tell me the food type you want, like burger, noodles, or salad.',
     };
   }
 
   return {
     reply_text: 'I can help with food, drinks, or a combo. Tell me the type you want and your budget, like salad under $15 or coffee under $8.',
     recommendations: [],
-    follow_up_question: optionsText ? `Tell me the missing detail next. You can choose ${optionsText}.` : 'Tell me what you want and your budget, like burger under $15 or salad and lemon tea under $20.',
+    follow_up_question: optionsText ? `Which detail can you add next? You can choose ${optionsText}.` : 'What do you want and what is your budget, like burger under $15 or salad and lemon tea under $20?',
   };
 };
 
@@ -298,16 +325,36 @@ const ensureCompleteReply = ({ replyText, followUpQuestion, recommendations = []
   const safeFollowUp = typeof followUpQuestion === 'string' ? followUpQuestion.trim() : '';
   const shouldOverrideLead = !safeReply || safeReply.length <= 12 || query?.behaviorType === 'exploratory_comparison' || query?.behaviorType === 'correction_request';
   if (!shouldOverrideLead && safeReply.length > 12) return { replyText: safeReply, followUpQuestion: safeFollowUp || null };
-  if (recommendations.length) return { replyText: buildLeadText({ query, recommendations, isCombo: Boolean(query?.isComboRequest), comboCandidate }), followUpQuestion: safeFollowUp || null };
+  if (recommendations.length) {
+    const defaultFollowUp = query?.behaviorType === 'exploratory_comparison'
+      ? 'Do you want me to sort these by lower price, higher rating, or closer location?'
+      : null;
+    return {
+      replyText: buildLeadText({ query, recommendations, isCombo: Boolean(query?.isComboRequest), comboCandidate }),
+      followUpQuestion: safeFollowUp || defaultFollowUp,
+    };
+  }
   if (safeFollowUp) return { replyText: safeFollowUp, followUpQuestion: safeFollowUp };
   const fallbackQuestion = query?.budget ? 'Tell me one more detail, like the cuisine or drink you want.' : 'Tell me your budget or the exact food or drink type you want.';
   return { replyText: fallbackQuestion, followUpQuestion: fallbackQuestion };
 };
 
 export const composeStructuredResponse = ({ query, topMenuCandidates = [], comboCandidate = null, llmOutput = null }) => {
-  if (query.shouldClarify) return buildClarificationResponse(query);
-
   const normalizedLlm = normalizeLlmOutput(llmOutput);
+  if (query.shouldClarify) {
+    if (query.clarificationMode === 'missing_drink_type' && topMenuCandidates.length) {
+      const provisional = topMenuCandidates
+        .slice(0, 2)
+        .map((candidate) => buildSingleRecommendation(candidate, query, normalizedLlm.reasonByMenuId));
+      const base = buildClarificationResponse(query);
+      return {
+        reply_text: `${base.reply_text} I can already suggest a couple of food options while we lock the drink.`,
+        recommendations: provisional,
+        follow_up_question: base.follow_up_question,
+      };
+    }
+    return buildClarificationResponse(query);
+  }
 
   if (comboCandidate?.food && comboCandidate?.drink) {
     const recommendations = [buildComboRecommendation(comboCandidate, query, normalizedLlm.reasonByMenuId)];

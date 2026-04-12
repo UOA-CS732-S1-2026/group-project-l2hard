@@ -87,6 +87,37 @@ const isPureDrinkCandidate = (candidate = {}) => {
   return Boolean(candidate.supportsDrinkIntent) || /(tea|coffee|drink|smoothie|juice|milk tea|bubble tea|boba|latte)/.test(text);
 };
 
+const isComboMealCandidate = (candidate = {}) => {
+  const text = buildCandidateText(candidate);
+  return /(combo|meal deal|set meal)/.test(text) || candidate.primaryDishType === 'combo';
+};
+
+const toCandidateFromDocument = (document = {}, score = 0) => {
+  const source = document?.source;
+  const metadata = document?.metadata || {};
+  if (!source) return null;
+
+  return {
+    ...source,
+    score,
+    scoreBreakdown: null,
+    normalizedCategory: metadata.normalizedCategory || metadata.category || '',
+    proteinTags: metadata.proteinTags || [],
+    cuisineTags: metadata.cuisineTypes || [],
+    dishTypes: metadata.dishTypes || [],
+    primaryDishType: metadata.primaryDishType || null,
+    isAddon: Boolean(metadata.isAddon),
+    isMainDish: Boolean(metadata.isMainDish),
+    isSide: Boolean(metadata.isSide),
+    isDrink: isDrinkLike(metadata),
+    isFood: isFoodLike(metadata),
+    restaurantCuisineTypes: metadata.restaurantCuisineTypes || metadata.cuisineTypes || [],
+    supportsDrinkIntent: Boolean(metadata.supportsDrinkIntent),
+    supportsFoodIntent: Boolean(metadata.supportsFoodIntent),
+    evidence: [`Category: ${metadata.normalizedCategory || metadata.category || 'unknown'}`, `Restaurant: ${source.restaurantName || 'unknown'}`],
+  };
+};
+
 const priceBonus = (price, budget, { isCheapDrink = false } = {}) => {
   if (budget == null || !Number.isFinite(Number(price))) return 0;
   const numericPrice = Number(price);
@@ -214,9 +245,10 @@ const scoreFoodCandidate = (candidate = {}, query = {}) => {
 
   if (query.preferenceProfile?.primaryNeed === 'steak_exact') {
     if (text.includes('steak')) score += 6;
-    else if (/(beef.*(rice|bowl|fried rice)|beef burger|beef)/.test(text)) score += 2;
+    else if (/(beef.*(rice|bowl|fried rice|noodle|noodles|soup))/.test(text)) score += 4;
+    else if (/beef/.test(text)) score += 1;
     else score -= 5;
-    if (/(bun|dumpling|salad|tea|fries|drink)/.test(text)) score -= 6;
+    if (/(burger|bun|dumpling|salad|tea|fries|drink|dessert|snack)/.test(text)) score -= 9;
   }
 
   score += priceBonus(candidate.price, query.budget);
@@ -277,6 +309,55 @@ const buildComboCandidate = (foodCandidates = [], drinkCandidates = [], query = 
   return best;
 };
 
+const buildFallbackComboCandidate = (foodCandidates = [], drinkCandidates = [], query = {}) => {
+  if (!(query.isComboRequest || query.intent === 'combo')) return null;
+
+  const sortedFoods = [...foodCandidates]
+    .filter((item) => !item.isAddon && !item.isDrink)
+    .sort((a, b) => scoreFoodCandidate(b, query) - scoreFoodCandidate(a, query))
+    .slice(0, 8);
+  const sortedDrinks = [...drinkCandidates]
+    .filter((item) => isPureDrinkCandidate(item) && item.isDrink && !isComboMealCandidate(item))
+    .sort((a, b) => scoreDrinkCandidate(b, query) - scoreDrinkCandidate(a, query))
+    .slice(0, 8);
+
+  if (!sortedFoods.length || !sortedDrinks.length) return null;
+
+  let bestWithinBudget = null;
+  let bestNearBudget = null;
+
+  for (const food of sortedFoods) {
+    for (const drink of sortedDrinks) {
+      const total = Number(food.price || 0) + Number(drink.price || 0);
+      const score = scoreFoodCandidate(food, query) + scoreDrinkCandidate(drink, query);
+      const exactDrinkMatch = (query.requestedDrinks || []).length
+        ? (query.requestedDrinks || []).some((term) => buildCandidateText(drink).includes(term.replace(/_/g, ' ')) || buildCandidateText(drink).includes(term))
+        : false;
+      const candidate = {
+        food,
+        drink,
+        total,
+        score,
+        matchMeta: {
+          exactFoodMatch: (query.requestedFoods || []).some((term) => buildCandidateText(food).includes(term)),
+          exactDrinkMatch,
+          missingRequestedDrink: exactDrinkMatch ? null : ((query.requestedDrinks || [])[0] || null),
+          fallbackDrinkType: exactDrinkMatch ? null : 'tea',
+          totalBudgetFit: query.budget == null ? true : total <= Number(query.budget),
+        },
+      };
+
+      if (query.budget == null || total <= Number(query.budget)) {
+        if (!bestWithinBudget || candidate.score > bestWithinBudget.score) bestWithinBudget = candidate;
+      } else if (!bestNearBudget || (total - Number(query.budget)) < (bestNearBudget.total - Number(query.budget))) {
+        bestNearBudget = candidate;
+      }
+    }
+  }
+
+  return bestWithinBudget || bestNearBudget;
+};
+
 const getRelaxedQuery = (query, stage) => {
   if (stage === 'relaxed_requested_term' || stage === 'relax_surface_term_keep_semantic_intent') {
     return {
@@ -331,6 +412,11 @@ const passesHardConstraints = (document, query, stage = 'strict_all_constraints'
     if (isDrinkLike(metadata)) return false;
     if (stage !== 'strict_all_constraints' && isSnackOnly(metadata)) return false;
     if (stage !== 'strict_all_constraints' && JAPANESE_NEGATIVE_TERMS.some((term) => text.includes(term))) return false;
+  }
+
+  if (query.preferenceProfile?.primaryNeed === 'steak_exact' && stage !== 'strict_all_constraints') {
+    if (!/(beef|steak)/.test(text)) return false;
+    if (/(fries|dessert|drink|snack)/.test(text)) return false;
   }
 
   if (requestedDishTypes.length && stage === 'strict_all_constraints') {
@@ -393,7 +479,13 @@ const selectByStage = (allMenuDocuments, query) => {
 
 export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false } = {}) => {
   const query = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
-  if (query.shouldClarify) {
+  const allowProvisionalRecommendation =
+    query.shouldClarify &&
+    query.clarificationMode === 'missing_drink_type' &&
+    query.budgetMentioned &&
+    (query.requestedFoods || []).length > 0;
+
+  if (query.shouldClarify && !allowProvisionalRecommendation) {
     return {
       query,
       topMenuCandidates: [],
@@ -416,7 +508,23 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   const allDocuments = ragIndex.docs || [];
   const allMenuDocuments = allDocuments.filter((document) => document.type === 'menu_item');
   const restaurantDocuments = allDocuments.filter((document) => document.type === 'restaurant');
-  const { docs: menuItemDocuments, stage: activeConstraintMode, stageQuery } = selectByStage(allMenuDocuments, query);
+  const retrievalQuery = allowProvisionalRecommendation
+    ? {
+      ...query,
+      shouldClarify: false,
+      shouldRecommend: true,
+      intent: 'food',
+      isComboRequest: false,
+      requestedDrinks: [],
+      dishTypes: query.requestedFoods || [],
+      requestedDishTerms: query.requestedFoods || [],
+    }
+    : query;
+
+  const { docs: menuItemDocuments, stage: selectedConstraintMode, stageQuery } = selectByStage(allMenuDocuments, retrievalQuery);
+  const activeConstraintMode = allowProvisionalRecommendation
+    ? `clarification_with_provisional:${selectedConstraintMode}`
+    : selectedConstraintMode;
   const retrievalNotes = [`constraint_mode:${activeConstraintMode}`, `menu_candidates:${menuItemDocuments.length}`, `primary_need:${query.preferenceProfile?.primaryNeed || 'general'}`];
 
   const documentLookup = buildDocumentLookup(allDocuments);
@@ -458,42 +566,44 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       vector: vectorResults,
       semantic: semanticResults,
       chunk: chunkResults.filter((entry) => entry.chunk?.metadata?.menuId).map((entry) => ({ documentId: `menu:${entry.chunk.metadata.menuId}`, score: entry.score, document: documentLookup.get(`menu:${entry.chunk.metadata.menuId}`) })),
-      business: menuItemDocuments.map((document) => ({ documentId: document.id, score: businessRuleBonus(document, stageQuery), document })),
+      business: menuItemDocuments.map((document) => ({ documentId: document.id, score: businessRuleBonus(document, retrievalQuery), document })),
     },
     weights: getFusionWeights(),
   }).slice(0, 16);
 
-  const enrichedCandidates = fusedMenuResults.map((entry) => {
-    const source = entry.document?.source;
-    const metadata = entry.document?.metadata || {};
-    if (!source) return null;
-    return {
-      ...source,
-      score: entry.totalScore,
+  const enrichedCandidates = fusedMenuResults
+    .map((entry) => ({
+      ...toCandidateFromDocument(entry.document, entry.totalScore),
       scoreBreakdown: entry.breakdown,
-      normalizedCategory: metadata.normalizedCategory || metadata.category || '',
-      proteinTags: metadata.proteinTags || [],
-      cuisineTags: metadata.cuisineTypes || [],
-      dishTypes: metadata.dishTypes || [],
-      primaryDishType: metadata.primaryDishType || null,
-      isAddon: Boolean(metadata.isAddon),
-      isMainDish: Boolean(metadata.isMainDish),
-      isSide: Boolean(metadata.isSide),
-      isDrink: isDrinkLike(metadata),
-      isFood: isFoodLike(metadata),
-      restaurantCuisineTypes: metadata.restaurantCuisineTypes || metadata.cuisineTypes || [],
-      supportsDrinkIntent: Boolean(metadata.supportsDrinkIntent),
-      supportsFoodIntent: Boolean(metadata.supportsFoodIntent),
-      evidence: [`Category: ${metadata.normalizedCategory || metadata.category || 'unknown'}`, `Restaurant: ${source.restaurantName || 'unknown'}`],
-    };
-  }).filter(Boolean);
+    }))
+    .filter(Boolean);
 
-  const rerankedFoodCandidates = [...enrichedCandidates].sort((a, b) => scoreFoodCandidate(b, query) - scoreFoodCandidate(a, query));
-  const rerankedDrinkCandidates = [...enrichedCandidates].sort((a, b) => scoreDrinkCandidate(b, query) - scoreDrinkCandidate(a, query));
-  const comboCandidate = buildComboCandidate(rerankedFoodCandidates, rerankedDrinkCandidates, query);
+  let candidatePool = [...enrichedCandidates];
+  if (query.intent === 'combo') {
+    const hasFood = candidatePool.some((item) => !item.isDrink);
+    const hasDrink = candidatePool.some((item) => item.isDrink);
+
+    if (!hasFood || !hasDrink) {
+      const semanticBoosted = menuItemDocuments
+        .map((document) => toCandidateFromDocument(document, semanticScore(document, stageQuery)))
+        .filter(Boolean)
+        .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
+        .slice(0, 120);
+      const byId = new Map(candidatePool.map((item) => [String(item.id), item]));
+      semanticBoosted.forEach((item) => {
+        if (!byId.has(String(item.id))) byId.set(String(item.id), item);
+      });
+      candidatePool = [...byId.values()];
+    }
+  }
+
+  const rerankedFoodCandidates = [...candidatePool].sort((a, b) => scoreFoodCandidate(b, retrievalQuery) - scoreFoodCandidate(a, retrievalQuery));
+  const rerankedDrinkCandidates = [...candidatePool].sort((a, b) => scoreDrinkCandidate(b, query) - scoreDrinkCandidate(a, query));
+  const comboCandidate = buildComboCandidate(rerankedFoodCandidates, rerankedDrinkCandidates, query)
+    || buildFallbackComboCandidate(rerankedFoodCandidates, rerankedDrinkCandidates, query);
 
   let topMenuCandidates = [];
-  if (query.intent === 'drink') topMenuCandidates = rerankedDrinkCandidates.filter((item) => item.isDrink && isPureDrinkCandidate(item)).slice(0, 5);
+  if (query.intent === 'drink') topMenuCandidates = rerankedDrinkCandidates.filter((item) => item.isDrink && isPureDrinkCandidate(item) && !isComboMealCandidate(item)).slice(0, 5);
   else if (query.intent === 'food') topMenuCandidates = rerankedFoodCandidates.filter((item) => !item.isDrink).slice(0, 5);
   else if (query.intent === 'combo') topMenuCandidates = rerankedFoodCandidates.filter((item) => !item.isDrink).slice(0, 5);
   else topMenuCandidates = rerankedFoodCandidates.slice(0, 5);
