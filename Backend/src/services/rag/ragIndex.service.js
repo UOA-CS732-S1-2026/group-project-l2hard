@@ -8,10 +8,20 @@ import { InMemoryVectorStore } from './vectorStore.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const RAG_DATA_DIR = path.resolve(__dirname, '../../data/rag');
-const DOCUMENT_EMBEDDINGS_PATH = path.join(RAG_DATA_DIR, 'document-embeddings.json');
-const CHUNK_EMBEDDINGS_PATH = path.join(RAG_DATA_DIR, 'chunk-embeddings.json');
-const STATUS_PATH = path.join(RAG_DATA_DIR, 'status.json');
+const DEFAULT_RAG_DATA_DIR = path.resolve(__dirname, '../../data/rag');
+
+const getPersistPaths = () => {
+  const ragDataDir = process.env.RAG_DATA_DIR
+    ? path.resolve(process.cwd(), process.env.RAG_DATA_DIR)
+    : DEFAULT_RAG_DATA_DIR;
+
+  return {
+    ragDataDir,
+    documents: path.join(ragDataDir, 'document-embeddings.json'),
+    chunks: path.join(ragDataDir, 'chunk-embeddings.json'),
+    status: path.join(ragDataDir, 'status.json'),
+  };
+};
 
 const state = {
   ready: false,
@@ -23,11 +33,7 @@ const state = {
   chunkCount: 0,
   vectorEntryCount: 0,
   chunkVectorEntryCount: 0,
-  persistPaths: {
-    documents: DOCUMENT_EMBEDDINGS_PATH,
-    chunks: CHUNK_EMBEDDINGS_PATH,
-    status: STATUS_PATH,
-  },
+  persistPaths: getPersistPaths(),
   docs: [],
   chunks: [],
   documentStore: new InMemoryVectorStore([]),
@@ -55,7 +61,7 @@ const buildDatasetSignature = (dataset = {}) => {
  * Ensures RAG data directory exists.
  */
 const ensureDirectory = async () => {
-  await fs.mkdir(RAG_DATA_DIR, { recursive: true });
+  await fs.mkdir(state.persistPaths.ragDataDir, { recursive: true });
 };
 
 const attachDocumentSource = (entries = [], documentsById = new Map()) =>
@@ -93,7 +99,7 @@ const attachChunkSource = (entries = [], chunksById = new Map()) =>
 const writeStatusFile = async () => {
   await ensureDirectory();
   await fs.writeFile(
-    STATUS_PATH,
+    state.persistPaths.status,
     JSON.stringify(
       {
         ready: state.ready,
@@ -130,6 +136,28 @@ const hydrateState = async ({ documents, chunks, documentEntries, chunkEntries, 
   await writeStatusFile();
 };
 
+export const refreshPersistPaths = () => {
+  state.persistPaths = getPersistPaths();
+  return state.persistPaths;
+};
+
+export const resetRagIndexForTesting = () => {
+  state.ready = false;
+  state.loading = false;
+  state.loadedAt = null;
+  state.lastIndexedAt = null;
+  state.datasetSignature = null;
+  state.documentCount = 0;
+  state.chunkCount = 0;
+  state.vectorEntryCount = 0;
+  state.chunkVectorEntryCount = 0;
+  state.docs = [];
+  state.chunks = [];
+  state.documentStore = new InMemoryVectorStore([]);
+  state.chunkStore = new InMemoryVectorStore([]);
+  refreshPersistPaths();
+};
+
 /**
  * Ensures RAG index is built/loaded for dataset.
  * Handles embedding, chunking, persistence, reuse check.
@@ -139,6 +167,7 @@ const hydrateState = async ({ documents, chunks, documentEntries, chunkEntries, 
  * @returns {Object} Index state.
  */
 export const ensureRagIndex = async ({ dataset, forceReindex = false, logger = console } = {}) => {
+  refreshPersistPaths();
   const datasetSignature = buildDatasetSignature(dataset);
 
   if (!forceReindex && state.ready && state.datasetSignature === datasetSignature) {
@@ -158,8 +187,8 @@ export const ensureRagIndex = async ({ dataset, forceReindex = false, logger = c
   let persistedChunkEntries = [];
 
   if (!forceReindex) {
-    persistedDocumentEntries = await loadPersistedEmbeddings(DOCUMENT_EMBEDDINGS_PATH);
-    persistedChunkEntries = await loadPersistedEmbeddings(CHUNK_EMBEDDINGS_PATH);
+    persistedDocumentEntries = await loadPersistedEmbeddings(state.persistPaths.documents);
+    persistedChunkEntries = await loadPersistedEmbeddings(state.persistPaths.chunks);
   }
 
   const canReuseDocumentEmbeddings =
@@ -182,12 +211,12 @@ export const ensureRagIndex = async ({ dataset, forceReindex = false, logger = c
 
   if (!canReuseDocumentEmbeddings) {
     logger.info?.(`Persisting ${documentEntries.length} document embeddings`);
-    await persistEmbeddings(documentEntries, DOCUMENT_EMBEDDINGS_PATH);
+    await persistEmbeddings(documentEntries, state.persistPaths.documents);
   }
 
   if (!canReuseChunkEmbeddings) {
     logger.info?.(`Persisting ${chunkEntries.length} chunk embeddings`);
-    await persistEmbeddings(chunkEntries, CHUNK_EMBEDDINGS_PATH);
+    await persistEmbeddings(chunkEntries, state.persistPaths.chunks);
   }
 
   await hydrateState({ documents, chunks, documentEntries, chunkEntries, datasetSignature });
@@ -211,7 +240,7 @@ export const getRagIndexSnapshot = () => state;
 
 export const readPersistedRagStatus = async () => {
   try {
-    const content = await fs.readFile(STATUS_PATH, 'utf8');
+    const content = await fs.readFile(state.persistPaths.status, 'utf8');
     return JSON.parse(content);
   } catch (error) {
     if (error?.code === 'ENOENT') {

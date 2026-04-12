@@ -7,7 +7,9 @@
     "start": "node src/app.js",
     "dev": "node src/app.js",
     "seed": "node src/seed.js",
-    "reindex:embeddings": "node src/scripts/reindexEmbeddings.js"
+    "reindex:embeddings": "node src/scripts/reindexEmbeddings.js",
+    "test:ai:real": "vitest run --config vitest.integration.config.js",
+    "test:ai:real:watch": "vitest --config vitest.integration.config.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -19,5 +21,8 @@
     "mongodb": "^7.1.1",
     "mongoose": "^9.3.2",
     "resend": "^6.9.4"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.4"
   }
 }

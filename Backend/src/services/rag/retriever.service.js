@@ -237,6 +237,11 @@ const scoreFoodCandidate = (candidate = {}, query = {}) => {
     else score -= 6;
   }
 
+  if ((query.fallbackTargetTerms || []).includes('steak')) {
+    if (/\bbeef\b/i.test(text)) score += 10;
+    if (/\bsteak\b/i.test(text)) score += 4;
+  }
+
   return score;
 };
 
@@ -315,11 +320,34 @@ const passesHardConstraints = (document, query) => {
   const requestedDishTypes = query.dishTypes || query.dish_types || [];
   const requestedDishTerms =
     query.requestedDishTerms || query.requested_dish_terms || query.requestedFoods || [];
+  const requestedDrinkTerms = query.requestedDrinks || [];
+  const dishTypes = (metadata.dishTypes || []).map((item) =>
+    item === 'noodles' ? 'noodle' : String(item).toLowerCase()
+  );
+  const primary = String(metadata.primaryDishType || '')
+    .toLowerCase()
+    .replace('noodles', 'noodle');
+  const requested = requestedDishTypes.map((type) =>
+    String(type).toLowerCase().replace('noodles', 'noodle')
+  );
+  const isDrinkCandidate = metadata.supportsDrinkIntent && !metadata.supportsFoodIntent;
+
+  if (query.hard_constraints?.excludeAddon && metadata.isAddon) return false;
 
   if (query.intent === 'food' && !metadata.supportsFoodIntent) return false;
   if (query.intent === 'drink' && !metadata.supportsDrinkIntent) return false;
 
-  if (query.hard_constraints?.excludeAddon && metadata.isAddon) return false;
+  if (query.isComboRequest || query.intent === 'combo') {
+    if (isDrinkCandidate) {
+      if (requestedDrinkTerms.length) {
+        const matchedDrink = requestedDrinkTerms.some((term) => title.includes(String(term).toLowerCase()) || dishTypes.includes(String(term).toLowerCase()) || primary === String(term).toLowerCase());
+        if (!matchedDrink) return false;
+      }
+      return !(query.budget != null && Number.isFinite(metadata.price) && metadata.price > query.budget);
+    }
+
+    if (!metadata.supportsFoodIntent) return false;
+  }
 
   if ((query.requiresMainDish || query.requires_main_dish) && (metadata.isAddon || (!metadata.isMainDish && metadata.isSide))) {
     return false;
@@ -340,16 +368,6 @@ const passesHardConstraints = (document, query) => {
   }
 
   if (requestedDishTypes.length) {
-    const dishTypes = (metadata.dishTypes || []).map((item) =>
-      item === 'noodles' ? 'noodle' : String(item).toLowerCase()
-    );
-    const primary = String(metadata.primaryDishType || '')
-      .toLowerCase()
-      .replace('noodles', 'noodle');
-    const requested = requestedDishTypes.map((type) =>
-      String(type).toLowerCase().replace('noodles', 'noodle')
-    );
-
     const hasDishType = requested.some((type) => dishTypes.includes(type) || primary === type);
 
     if (!hasDishType) return false;
@@ -400,6 +418,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   const restaurantDocuments = allDocuments.filter((document) => document.type === 'restaurant');
 
   let activeConstraintMode = 'strict';
+  let scoringQuery = query;
 
   let menuItemDocuments = allMenuDocuments.filter((document) => passesHardConstraints(document, query));
 
@@ -410,7 +429,12 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       requestedDishTerms: [],
       requested_dish_terms: [],
       requestedFoods: [],
+      dishTypes: [],
+      resolvedFoodTypes: [],
+      resolvedFoodType: null,
+      fallbackTargetTerms: query.requestedDishTerms || query.requestedFoods || [],
     };
+    scoringQuery = relaxedQuery;
     menuItemDocuments = allMenuDocuments.filter((document) => passesHardConstraints(document, relaxedQuery));
   }
 
@@ -421,6 +445,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       cuisines: [],
       cuisine: null,
     };
+    scoringQuery = relaxedQuery;
     menuItemDocuments = allMenuDocuments.filter((document) => passesHardConstraints(document, relaxedQuery));
   }
 
@@ -459,7 +484,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   const semanticResults = menuItemDocuments
     .map((document) => ({
       documentId: document.id,
-      score: semanticScore(document, query),
+      score: semanticScore(document, scoringQuery),
       document,
     }))
     .filter((entry) => entry.score > -3)
@@ -495,7 +520,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
         })),
       business: menuItemDocuments.map((document) => ({
         documentId: document.id,
-        score: businessRuleBonus(document, query),
+        score: businessRuleBonus(document, scoringQuery),
         document,
       })),
     },
@@ -532,14 +557,14 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
     .filter(Boolean);
 
   const rerankedFoodCandidates = [...enrichedCandidates]
-    .sort((a, b) => scoreFoodCandidate(b, query) - scoreFoodCandidate(a, query))
+    .sort((a, b) => scoreFoodCandidate(b, scoringQuery) - scoreFoodCandidate(a, scoringQuery))
     .slice(0, 10);
 
   const rerankedDrinkCandidates = [...enrichedCandidates]
-    .sort((a, b) => scoreDrinkCandidate(b, query) - scoreDrinkCandidate(a, query))
+    .sort((a, b) => scoreDrinkCandidate(b, scoringQuery) - scoreDrinkCandidate(a, scoringQuery))
     .slice(0, 10);
 
-  const comboCandidate = buildComboCandidate(rerankedFoodCandidates, rerankedDrinkCandidates, query);
+  const comboCandidate = buildComboCandidate(rerankedFoodCandidates, rerankedDrinkCandidates, scoringQuery);
 
   let topMenuCandidates = rerankedFoodCandidates;
 

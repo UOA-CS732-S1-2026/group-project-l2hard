@@ -64,7 +64,8 @@ const TYPE_SYNONYMS = {
   bubble_tea: ['bubble tea', 'milk tea', 'boba', 'boba tea', 'pearl milk tea'],
   tea: ['tea', 'green tea', 'black tea', 'iced tea', 'hot tea', 'lemon tea'],
   coffee: ['coffee', 'latte', 'flat white', 'espresso', 'cappuccino', 'americano', 'iced coffee'],
-  smoothie: ['smoothie', 'smoothies', 'juice blend']
+  smoothie: ['smoothie', 'smoothies', 'juice blend'],
+  steak: ['steak', 'cheese steak', 'steak melt', 'minute steak']
 };
 
 const MODIFIER_TO_TYPES = {
@@ -241,6 +242,28 @@ const detectFromSynonymMap = (normalizedTextValue = '', map = {}) =>
       .map(([key]) => key)
   );
 
+const detectExplicitRequestedTerms = (normalizedTextValue = '') =>
+  unique([
+    /\bsteak\b/i.test(normalizedTextValue) ? 'steak' : null,
+  ]);
+
+const detectNegatedTypes = (normalizedTextValue = '', lexicon) => {
+  const negationSignals = ['no', 'not', 'without', 'remove', 'drop', 'lose', 'instead of'];
+  const excluded = [];
+
+  for (const [type, aliases] of lexicon.aliasesByType.entries()) {
+    const matched = aliases.some((alias) =>
+      negationSignals.some((signal) =>
+        new RegExp(`(^|\\s)${signal}\\s+${escapeRegExp(alias)}(?=\\s|$)`, 'i').test(normalizedTextValue)
+      )
+    );
+
+    if (matched) excluded.push(type);
+  }
+
+  return unique(excluded);
+};
+
 const buildOptionsForBroadCategory = ({ broadCategory, cuisines = [], lexicon }) => {
   if (broadCategory === 'drink') return lexicon.commonDrinkTypes.slice(0, 4);
   if (broadCategory === 'snack') {
@@ -280,8 +303,8 @@ const isGreetingOnly = (value = '') => {
 };
 
 const hasTotalBudgetLanguage = (value = '') => /(in total|total|altogether|all up|for both|for all|combined|together)/i.test(String(value || ''));
-const hasComboJoiner = (value = '') => /(and|with|plus)/i.test(String(value || ''));
-const hasDrinkWord = (value = '') => /(drink|drinks|tea|coffee|smoothie|bubble tea|boba|milk tea|juice|lemon tea)/i.test(String(value || ''));
+const hasComboJoiner = (value = '') => /\b(and|with|plus)\b/i.test(String(value || ''));
+const hasDrinkWord = (value = '') => /\b(drink|drinks|tea|coffee|smoothie|bubble tea|boba|milk tea|juice|lemon tea)\b/i.test(String(value || ''));
 
 const mergeUnique = (...arrays) => unique(arrays.flat().filter(Boolean));
 
@@ -340,10 +363,12 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
   }
 
   const contextQuery = parseQuery(effectiveContext, { dataset, behaviorType });
+  const lexicon = buildTypeLexicon(dataset);
+  const negatedTypes = detectNegatedTypes(normalizeText(latestMessage), lexicon);
   const combinedRaw = [effectiveContext, latestMessage].filter(Boolean).join(' ');
   let resolvedFoodTypes = mergeUnique(contextQuery.requestedFoods, baseQuery.requestedFoods);
   let resolvedDrinkTypes = mergeUnique(contextQuery.requestedDrinks, baseQuery.requestedDrinks);
-  const resolvedTypes = mergeUnique(contextQuery.requestedDishTerms, baseQuery.requestedDishTerms);
+  let resolvedTypes = mergeUnique(contextQuery.requestedDishTerms, baseQuery.requestedDishTerms);
   const cuisines = mergeUnique(contextQuery.cuisines, baseQuery.cuisines);
   const modifiers = mergeUnique(contextQuery.modifiers, baseQuery.modifiers);
   const broadCategories = mergeUnique(contextQuery.broadCategories, baseQuery.broadCategories);
@@ -368,7 +393,13 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
     if (/\b(no|without|remove|drop|lose)\s+(food|meal)\b/i.test(latestMessage)) {
       resolvedFoodTypes = [];
     }
+    if (negatedTypes.length) {
+      resolvedFoodTypes = resolvedFoodTypes.filter((type) => !negatedTypes.includes(type));
+      resolvedDrinkTypes = resolvedDrinkTypes.filter((type) => !negatedTypes.includes(type));
+    }
   }
+
+  resolvedTypes = mergeUnique(resolvedFoodTypes, resolvedDrinkTypes, resolvedTypes.filter((type) => !negatedTypes.includes(type)));
 
   hasComboSignal = comboRequested || (resolvedFoodTypes.length > 0 && (resolvedDrinkTypes.length > 0 || broadCategories.includes('drink')));
   needsDrinkTypeForCombo = hasComboSignal && resolvedFoodTypes.length > 0 && resolvedDrinkTypes.length === 0;
@@ -414,8 +445,8 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
     clarificationMode = 'missing_both';
   }
 
-  const shouldRecommend = behaviorType !== 'greeting' && (
-    (budgetMentioned && hasMeaningfulSignal && !isAmbiguousFollowUp) ||
+  const shouldRecommend = behaviorType !== 'greeting' && clarificationMode === null && (
+    (hasMeaningfulSignal && !isAmbiguousFollowUp) ||
     behaviorType === 'meta_followup' ||
     behaviorType === 'correction_request'
   );
@@ -481,7 +512,10 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   const broadCategories = detectFromSynonymMap(normalized, BROAD_CATEGORY_SYNONYMS);
   if (cuisines.length && !broadCategories.includes('meal')) broadCategories.unshift('meal');
   const modifiers = detectFromSynonymMap(normalized, MODIFIER_SYNONYMS);
-  const resolvedTypes = detectCanonicalTypes(normalized, lexicon);
+  const resolvedTypes = unique([
+    ...detectCanonicalTypes(normalized, lexicon),
+    ...detectExplicitRequestedTerms(normalized),
+  ]);
 
   const resolvedFoodTypes = resolvedTypes.filter((type) => !DRINK_TYPES.has(type));
   const resolvedDrinkTypes = resolvedTypes.filter((type) => DRINK_TYPES.has(type));
@@ -532,8 +566,8 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     budgetMentioned ||
     hasComboSignal;
 
-  const shouldRecommend = behaviorType !== 'greeting' && (
-    (budgetMentioned && hasMeaningfulSignal) ||
+  const shouldRecommend = behaviorType !== 'greeting' && clarificationMode === null && (
+    hasMeaningfulSignal ||
     behaviorType === 'meta_followup' ||
     behaviorType === 'exploratory_comparison' ||
     behaviorType === 'correction_request'

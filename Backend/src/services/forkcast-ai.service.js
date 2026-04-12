@@ -2,9 +2,9 @@ import { getDeepSeekProvider } from './ai/deepseekProvider.js';
 import { composeStructuredResponse } from './rag/responseComposer.service.js';
 import { retrieveCandidates } from './rag/retriever.service.js';
 
-const provider = getDeepSeekProvider();
+const resolveProvider = (providerOverride = null) => providerOverride || getDeepSeekProvider();
 
-const providerHasCredentials = () => {
+const providerHasCredentials = (provider) => {
   if (!provider || typeof provider.hasCredentials !== 'function') return false;
   return provider.hasCredentials();
 };
@@ -236,7 +236,9 @@ export const getStructuredChatReply = async ({
   messages = [],
   dataset,
   debug = false,
+  providerOverride = null,
 } = {}) => {
+  const provider = resolveProvider(providerOverride);
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
 
@@ -249,7 +251,7 @@ export const getStructuredChatReply = async ({
 
   let llmOutput = null;
 
-  if (providerHasCredentials() && !retrievalResult.query.shouldClarify) {
+  if (providerHasCredentials(provider) && !retrievalResult.query.shouldClarify) {
     try {
       const result = await provider.chatCompletion({
         systemPrompt: buildSystemPrompt({ retrievalResult }),
@@ -278,5 +280,5 @@ export const getStructuredChatReply = async ({
   return response;
 };
 
-export const generateConversationTitle = async (messages = []) =>
-  provider.generateTitle(messages);
+export const generateConversationTitle = async (messages = [], { providerOverride = null } = {}) =>
+  resolveProvider(providerOverride).generateTitle(messages);
