@@ -1,7 +1,17 @@
-import { useState } from 'react'; // 🟢 新增：引入 useState 控制抽屉开关
-import { Link } from 'react-router-dom';
-import { Home, History, LogOut, MessageSquare, Plus, Trash2, ChevronRight, ChevronLeft } from 'lucide-react'; // 🟢 新增：引入左右箭头图标
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  Home,
+  History,
+  LogOut,
+  MessageSquare,
+  Plus,
+  Trash2,
+  ChevronRight,
+  ChevronLeft,
+} from 'lucide-react';
 import { formatChatDateTime } from '../../utils/date.js';
+import { clearAuth, getStoredUser, isLoggedIn } from '../../utils/auth.js';
 
 export default function PageChatSidebar({
   activeSessionId,
@@ -11,7 +21,11 @@ export default function PageChatSidebar({
   onSelectSession,
   sessions,
 }) {
-  const [isOpen, setIsOpen] = useState(false); // 🟢 新增：移动端侧边栏开关状态
+  const [isOpen, setIsOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const user = useMemo(() => getStoredUser(), []);
+  const loggedIn = isLoggedIn();
 
   const handleClearAll = () => {
     if (sessions.length === 0) return;
@@ -35,26 +49,29 @@ export default function PageChatSidebar({
     }
   };
 
+  const handleLogout = () => {
+    const confirmed = window.confirm('Sign out of your account?');
+    if (!confirmed) return;
+
+    clearAuth();
+    onClearSessions?.();
+    navigate('/login');
+  };
+
   return (
     <>
-      {/* 🟢 新增：移动端打开时的半透明背景遮罩，点击可关闭 */}
       {isOpen && (
-        <div 
+        <div
           className="fixed inset-0 z-40 bg-stone-900/20 backdrop-blur-sm md:hidden"
           onClick={() => setIsOpen(false)}
         />
       )}
 
-      {/* 🟢 修改：调整 `<aside>` 的类名
-          - 移动端 (默认)：fixed 绝对定位，脱离文档流，通过 translate-x 控制拉出
-          - 电脑端 (md:)：relative 相对定位，取消位移，恢复你原本的样式 */}
       <aside className={`
         fixed inset-y-0 left-0 z-50 flex h-full w-64 min-h-0 flex-col overflow-visible rounded-r-3xl border border-white/50 bg-white/90 p-4 shadow-2xl backdrop-blur-xl transition-transform duration-300
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
         md:relative md:mr-6 md:translate-x-0 md:overflow-hidden md:rounded-3xl md:bg-white/40 md:shadow-sm md:backdrop-blur-md
       `}>
-        
-        {/* 🟢 新增：附着在侧边栏边缘的“拉出/收回”箭头按钮 (仅移动端显示) */}
         <button
           onClick={() => setIsOpen(!isOpen)}
           className="absolute top-1/2 -right-10 z-50 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-r-2xl border border-l-0 border-white/50 bg-white/90 text-[#e64a19] shadow-[4px_0_15px_-3px_rgba(0,0,0,0.1)] md:hidden"
@@ -62,8 +79,6 @@ export default function PageChatSidebar({
           {isOpen ? <ChevronLeft size={24} /> : <ChevronRight size={24} />}
         </button>
 
-        {/* ================= 下方完全保留你的原始代码 ================= */}
-        
         <div className="mb-6 flex shrink-0 cursor-default items-center gap-3 px-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8d6e63] text-xl text-white shadow-md">
             🍜
@@ -74,7 +89,7 @@ export default function PageChatSidebar({
         </div>
 
         <button
-          onClick={() => { onNewChat(); setIsOpen(false); }} // 🟢 微调：新建对话后自动收起侧边栏
+          onClick={() => { onNewChat(); setIsOpen(false); }}
           className="mb-6 flex shrink-0 items-center gap-3 rounded-2xl bg-[#e64a19] px-4 py-3 font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#d84315] hover:shadow-lg"
         >
           <MessageSquare size={18} />
@@ -97,6 +112,7 @@ export default function PageChatSidebar({
               <Trash2 size={13} />
             </button>
           </div>
+
           <ul className="space-y-1">
             {sessions.map((session) => (
               <li
@@ -110,7 +126,7 @@ export default function PageChatSidebar({
               >
                 <button
                   type="button"
-                  onClick={() => { onSelectSession(session.id); setIsOpen(false); }} // 🟢 微调：切换对话后自动收起侧边栏
+                  onClick={() => { onSelectSession(session.id); setIsOpen(false); }}
                   className="flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
                   <MessageSquare
@@ -128,13 +144,14 @@ export default function PageChatSidebar({
                     </div>
                   </div>
                 </button>
+
                 <button
                   type="button"
                   onClick={(event) => {
                     event.stopPropagation();
                     handleDeleteOne(session.id, session.title);
                   }}
-                  className="rounded-full p-1 text-stone-400 opacity-0 transition-all hover:bg-white/60 hover:text-red-500 group-hover:opacity-100 md:opacity-0 opacity-100" // 🟢 微调：手机端始终显示删除按钮防止无法 hover
+                  className="rounded-full p-1 text-stone-400 opacity-100 transition-all hover:bg-white/60 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100"
                   aria-label={`Delete ${session.title}`}
                   title="Delete chat"
                 >
@@ -157,20 +174,44 @@ export default function PageChatSidebar({
             <span className="text-sm font-semibold">Back to Home</span>
           </Link>
 
-          <div className="group flex cursor-pointer items-center gap-3 rounded-2xl bg-white/30 p-2 transition-colors hover:bg-white/50">
-            <img
-              src="https://api.dicebear.com/7.x/avataaars/svg?seed=Alex"
-              alt="Avatar"
-              className="h-10 w-10 rounded-full border-2 border-white bg-amber-100"
-            />
-            <span className="flex-1 text-sm font-semibold text-[#4e342e]">
-              Alex
-            </span>
-            <LogOut
-              size={18}
-              className="text-gray-400 transition-colors group-hover:text-red-500"
-            />
-          </div>
+          {loggedIn ? (
+            <div className="group flex items-center gap-3 rounded-2xl bg-white/30 p-2 transition-colors hover:bg-white/50">
+              <img
+                src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User'}
+                alt="Avatar"
+                className="h-10 w-10 rounded-full border-2 border-white bg-amber-100"
+              />
+              <span className="flex-1 text-sm font-semibold text-[#4e342e]">
+                {user?.username || user?.name || 'User'}
+              </span>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-full p-1 text-gray-400 transition-colors hover:bg-white/60 hover:text-red-500"
+                aria-label="Log out"
+                title="Log out"
+              >
+                <LogOut size={18} />
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              className="group flex items-center gap-3 rounded-2xl bg-white/30 p-2 transition-colors hover:bg-white/50"
+            >
+              <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white bg-amber-100 text-lg">
+                🔐
+              </div>
+              <div className="flex-1">
+                <div className="text-sm font-semibold text-[#4e342e]">
+                  Sign In
+                </div>
+                <div className="text-[11px] text-stone-500">
+                  Login to save chats
+                </div>
+              </div>
+            </Link>
+          )}
         </div>
       </aside>
     </>

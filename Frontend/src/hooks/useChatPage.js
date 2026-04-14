@@ -238,27 +238,7 @@ export const useChatPage = (searchContext) => {
     });
 
     try {
-      const response = await requestChatResponse(nextMessages);
-
-      if (!response.ok) {
-        let errorMessage = 'Failed to get response';
-
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-        } catch {
-          const message = await response.text();
-          errorMessage = message || errorMessage;
-        }
-
-        throw new Error(errorMessage);
-      }
-
-      setPendingReply((current) =>
-        current ? { ...current, stage: 'retrieval' } : null
-      );
-
-      const data = await response.json();
+      const data = await requestChatResponse(nextMessages);
 
       setPendingReply((current) =>
         current ? { ...current, stage: 'generation' } : null
