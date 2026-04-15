@@ -573,10 +573,10 @@ export default function PageChatMessages({
                   // 🟢 修改：稍微减小移动端的内边距 (p-3)
                   className={`rounded-2xl p-3 md:p-4 text-sm leading-relaxed shadow-sm ${
                     isUser
-                      ? 'rounded-tr-none bg-[#ffccbc] text-[#4e342e]'
+                      ? 'rounded-tr-none bg-[#ffd670] text-[#4e342e]'
                       : cards.length > 0
-                        ? 'w-full rounded-tl-none border border-white/60 bg-white/85 text-gray-700 backdrop-blur-sm'
-                        : 'rounded-tl-none border border-white/60 bg-white/80 text-gray-700 backdrop-blur-sm'
+                        ? 'w-full rounded-tl-none border border-white/60 bg-[#ff9770]/85 text-gray-700 backdrop-blur-sm'
+                        : 'rounded-tl-none border border-white/60 bg-[#ff9770]/80 text-gray-700 backdrop-blur-sm'
                   }`}
                 >
                   {message.content || cards.length > 0 ? (
