@@ -22,7 +22,7 @@
     "google-auth-library": "^10.6.2",
     "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.1.1",
-    "mongoose": "^9.3.2",
+    "mongoose": "^9.4.1",
     "resend": "^6.9.4"
   },
   "devDependencies": {

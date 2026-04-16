@@ -6,6 +6,7 @@ import ragRoutes from './rag.routes.js';
 import restaurantRouter from './restaurant.route.js';
 import menuRouter from './menu.route.js';
 import profileRouter from './profile.route.js';
+import favoriteRouter from './favorite.route.js';
 
 const router = express.Router();
 
@@ -28,4 +29,5 @@ router.use('/restaurants', restaurantRouter);
 router.use('/menus', menuRouter);
 
 router.use('/profile', profileRouter);
+router.use('/favorites', favoriteRouter);
 export default router;
