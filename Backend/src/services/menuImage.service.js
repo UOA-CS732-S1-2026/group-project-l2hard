@@ -1,98 +1,29 @@
 /**
- * This file maps menu items to pre-generated static menu images.
- * Images are served from Frontend/public/menu-images and referenced as /menu-images/*.png.
+ * This file resolves menu items to generated static menu images.
+ * The source of truth is the 505-item image_group_key list, not a hardcoded top-20 map.
  */
+
+import { MENU_IMAGE_GROUPS } from '../data/menuImageGroups.js';
 
 const MENU_IMAGE_BASE_PATH = '/menu-images';
 
-export const MENU_IMAGE_KEYS = new Set([
-  'cold-noodles',
-  'chicken-fried-rice',
-  'yangzhou-fried-rice',
-  'lanzhou-beef-noodles',
-  'shanghai-fried-noodles',
-  'singapore-fried-vermicelli',
-  'spicy-beef-noodles',
-  'vegan-stir-fried-noodles',
-  'bbq-pork-fried-rice',
-  'kimchi-fried-rice',
-  'vegan-fried-rice',
-  'seafood-ramen',
-  'beef-bibimbap',
-  'braised-pork-rice-bowl',
-  'cheese-katsu-don',
-  'egg-katsu-don',
-  'miso-katsu-don',
-  'ricecake-skewers',
-  'teriyaki-chicken-don',
-  'bbq-pork-noodle-soup',
-]);
-
-const MENU_IMAGE_ALIASES = {
-  'cold noodles': 'cold-noodles',
-  'cold noodles lanzhou style': 'cold-noodles',
-  'cold noodles meat and vegetable': 'cold-noodles',
-  'cold noodles sesame': 'cold-noodles',
-  'cold noodles sour and spicy': 'cold-noodles',
-  'cold plain udon': 'cold-noodles',
-  'half size cold plain udon': 'cold-noodles',
-
-  'chicken fried rice': 'chicken-fried-rice',
-  'fried rice with chicken': 'chicken-fried-rice',
-
-  'yangzhou fried rice': 'yangzhou-fried-rice',
-  'yang zhou fried rice': 'yangzhou-fried-rice',
-
-  'lanzhou beef noodles': 'lanzhou-beef-noodles',
-  'shanghai fried noodles': 'shanghai-fried-noodles',
-  'singapore fried vermicelli': 'singapore-fried-vermicelli',
-  'spicy beef noodles': 'spicy-beef-noodles',
-
-  'vegan stir fried noodles': 'vegan-stir-fried-noodles',
-  'vegan stir-fried noodles': 'vegan-stir-fried-noodles',
-
-  'bbq pork fried rice': 'bbq-pork-fried-rice',
-  'barbeque pork fried rice': 'bbq-pork-fried-rice',
-
-  'kimchi fried rice': 'kimchi-fried-rice',
-  'vegan fried rice': 'vegan-fried-rice',
-  'seafood ramen': 'seafood-ramen',
-  'beef bibimbap': 'beef-bibimbap',
-
-  'braised pork rice bowl': 'braised-pork-rice-bowl',
-  'braised pork rice': 'braised-pork-rice-bowl',
-  'braised pork with rice': 'braised-pork-rice-bowl',
-
-  'cheese katsu don': 'cheese-katsu-don',
-  'cheese katsu don chicken': 'cheese-katsu-don',
-  'cheese katsu don pork': 'cheese-katsu-don',
-
-  'egg katsu don': 'egg-katsu-don',
-  'egg katsu don chicken pork': 'egg-katsu-don',
-  'egg katsu don prawn': 'egg-katsu-don',
-
-  'miso katsu don': 'miso-katsu-don',
-  'miso katsu don chicken pork': 'miso-katsu-don',
-  'miso katsu don prawn': 'miso-katsu-don',
-
-  'ricecake skewers': 'ricecake-skewers',
-  'rice cake skewers': 'ricecake-skewers',
-
-  'teriyaki chicken don': 'teriyaki-chicken-don',
-  'teriyaki chicken donburi': 'teriyaki-chicken-don',
-
-  'bbq pork noodle soup': 'bbq-pork-noodle-soup',
-  'barbeque pork noodle soup': 'bbq-pork-noodle-soup',
-};
+export const MENU_IMAGE_KEYS = new Set(
+  MENU_IMAGE_GROUPS.map((group) => group.imageGroupKey).filter(Boolean)
+);
 
 export const normalizeMenuImageName = (value = '') =>
   String(value || '')
     .toLowerCase()
     .replace(/&/g, ' and ')
-    .replace(/barbeque/g, 'bbq')
+    .replace(/\+/g, ' and ')
+    .replace(/\bbarbeque\b/g, 'bbq')
+    .replace(/\bveges\b/g, 'vegetables')
+    .replace(/\bvege\b/g, 'vegetable')
     .replace(/\bwith drink\b/g, ' ')
-    .replace(/\((?:r|l|regular|large|small|with drink|\d+\s*pcs?|\d+\s*pc)\)/g, ' ')
-    .replace(/\b\d+\s*(?:pcs?|pc)\b/g, ' ')
+    .replace(/\boption\s*\d+\b/g, ' ')
+    .replace(/\b(?:regular|large|small|tall|grande|venti|half size|hot|cold|combo)\b/g, ' ')
+    .replace(/\((?:[^)]*)\)/g, ' ')
+    .replace(/\b\d+\s*(?:pcs?|pc|pack|strips?)\b/g, ' ')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -102,37 +33,93 @@ const slugify = (value = '') =>
     .replace(/\s+/g, '-')
     .replace(/^-+|-+$/g, '');
 
+const splitSampleMenuItems = (sampleMenuItems = '') =>
+  String(sampleMenuItems || '')
+    .split('|')
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+const addAlias = (aliases, sourceName, imageGroupKey) => {
+  const normalizedName = normalizeMenuImageName(sourceName);
+
+  if (!normalizedName || !imageGroupKey || !MENU_IMAGE_KEYS.has(imageGroupKey)) return;
+
+  if (!aliases[normalizedName]) {
+    aliases[normalizedName] = imageGroupKey;
+  }
+
+  const slugName = slugify(normalizedName);
+  if (slugName && !aliases[slugName]) {
+    aliases[slugName] = imageGroupKey;
+  }
+};
+
+const buildMenuImageAliases = () => {
+  const aliases = {};
+
+  MENU_IMAGE_GROUPS.forEach((group) => {
+    addAlias(aliases, group.imageGroupKey, group.imageGroupKey);
+    addAlias(aliases, group.displayName, group.imageGroupKey);
+
+    splitSampleMenuItems(group.sampleMenuItems).forEach((sampleItem) => {
+      addAlias(aliases, sampleItem, group.imageGroupKey);
+    });
+  });
+
+  return aliases;
+};
+
+const MENU_IMAGE_ALIASES = buildMenuImageAliases();
+
+const getCandidateNames = (menuItem = {}) => [
+  menuItem.imageGroupKey,
+  menuItem.image_group_key,
+  menuItem.name,
+  menuItem.displayName,
+  menuItem.category,
+  menuItem.normalizedCategory,
+  menuItem.primaryDishType,
+  ...(Array.isArray(menuItem.dishTypes) ? menuItem.dishTypes : []),
+].filter(Boolean);
+
 const resolveRuleBasedImageKey = (normalizedName = '') => {
   if (
     normalizedName.includes('cold') &&
     (normalizedName.includes('noodle') || normalizedName.includes('udon'))
   ) {
-    return 'cold-noodles';
+    return MENU_IMAGE_KEYS.has('cold-noodles') ? 'cold-noodles' : null;
   }
 
   if (normalizedName.includes('seafood') && normalizedName.includes('ramen')) {
-    return 'seafood-ramen';
+    return MENU_IMAGE_KEYS.has('seafood-ramen') ? 'seafood-ramen' : null;
   }
 
   return null;
 };
 
 export const resolveMenuImageKey = (menuItem = {}) => {
-  const normalizedName = normalizeMenuImageName(menuItem.name);
-  const aliasKey = MENU_IMAGE_ALIASES[normalizedName];
+  const candidates = getCandidateNames(menuItem);
 
-  if (aliasKey && MENU_IMAGE_KEYS.has(aliasKey)) {
-    return aliasKey;
+  for (const candidate of candidates) {
+    if (MENU_IMAGE_KEYS.has(candidate)) return candidate;
+
+    const normalizedName = normalizeMenuImageName(candidate);
+    const aliasKey = MENU_IMAGE_ALIASES[normalizedName] || MENU_IMAGE_ALIASES[slugify(normalizedName)];
+
+    if (aliasKey && MENU_IMAGE_KEYS.has(aliasKey)) {
+      return aliasKey;
+    }
+
+    const slugKey = slugify(normalizedName);
+    if (MENU_IMAGE_KEYS.has(slugKey)) {
+      return slugKey;
+    }
   }
 
+  const normalizedName = normalizeMenuImageName(menuItem.name);
   const ruleKey = resolveRuleBasedImageKey(normalizedName);
   if (ruleKey && MENU_IMAGE_KEYS.has(ruleKey)) {
     return ruleKey;
-  }
-
-  const slugKey = slugify(normalizedName);
-  if (MENU_IMAGE_KEYS.has(slugKey)) {
-    return slugKey;
   }
 
   return null;
@@ -154,6 +141,7 @@ export const attachMenuImage = (menuItem = {}) => {
   return {
     ...menuItem,
     imageGroupKey,
+    image_group_key: menuItem.image_group_key || imageGroupKey,
     imageUrl: imageGroupKey ? `${MENU_IMAGE_BASE_PATH}/${imageGroupKey}.png` : null,
   };
 };

@@ -58,11 +58,11 @@ export const loadDataset = async () => {
 
   const availableMenuItems = normalizedMenuItems.map((item) => {
     const restaurant = normalizedRestaurantById.get(String(item.restaurantId));
-    return {
+    return attachMajorCategory(attachMenuImage({
       ...item,
       restaurantCuisineTypes: restaurant?.cuisineTypes ?? item.restaurantCuisineTypes,
       restaurantDerivedCuisineTypes: restaurant?.derivedCuisineTypes ?? item.restaurantDerivedCuisineTypes,
-    };
+    }));
   });
 
   const menuItemById = new Map(availableMenuItems.map((item) => [String(item.id), item]));

@@ -1,5 +1,6 @@
 import React from 'react';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard.js';
+import MenuImage from './common/MenuImage.jsx';
 
 /**
  * RecommendationCard - A polished, food-focused recommendation card
@@ -100,6 +101,7 @@ export default function RecommendationCard({
   fullReason,
   priceInfo,
   heroImage,
+  heroImageKey,
   body,
   restaurants,
   title,
@@ -112,12 +114,10 @@ export default function RecommendationCard({
       {/* HERO SECTION - Food-focused with image background */}
       <div className="relative h-56 overflow-hidden bg-linear-to-br from-orange-50 to-amber-50">
         {/* Background image with subtle overlay */}
-        <img
+        <MenuImage
           src={heroImage || FOOD_CARD_BACKGROUND_SRC}
+          imageGroupKey={heroImageKey}
           alt={displayDish}
-          onError={(event) => {
-            event.currentTarget.src = FOOD_CARD_BACKGROUND_SRC;
-          }}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 

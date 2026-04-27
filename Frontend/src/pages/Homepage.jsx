@@ -182,6 +182,7 @@ export default function Homepage() {
                     fullReason={offer.suggestion}
                     priceInfo={buildPriceInfo(offer)}
                     heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
+                    heroImageKey={offer.imageGroupKey || offer.image_group_key}
                     body={offer.suggestion}
                     restaurants={buildRestaurants(offer)}
                   />

@@ -1,4 +1,5 @@
 import React from 'react';
+import MenuImage from './common/MenuImage.jsx';
 
 const defaultMainImage = '/food-card-background.jpg';
 
@@ -8,6 +9,7 @@ export default function FoodCard({
   price,
   suggestion,
   image,
+  imageGroupKey,
   mealType,
   restaurantName,
   mapUrl,
@@ -17,12 +19,10 @@ export default function FoodCard({
   return (
     <div className="group relative overflow-hidden bg-white/90 backdrop-blur-sm rounded-[2rem] md:rounded-[2.5rem] shadow-[0_20px_50px_rgba(120,72,24,0.08)] border border-white/80 hover:shadow-[0_25px_60px_rgba(249,115,22,0.15)] transition-all duration-300 hover:-translate-y-1">
       <div className="relative h-56 md:h-72 overflow-hidden rounded-t-[2rem] md:rounded-t-[2.5rem]">
-        <img
+        <MenuImage
           src={image || defaultMainImage}
+          imageGroupKey={imageGroupKey}
           alt={name}
-          onError={(event) => {
-            event.currentTarget.src = defaultMainImage;
-          }}
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
