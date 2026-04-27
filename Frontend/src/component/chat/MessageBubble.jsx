@@ -49,6 +49,9 @@ const normalizeAssistantMarkdown = (content = '') => {
 export default function MessageBubble({ message, pendingReplyLabel, isPendingForMessage }) {
   const normalizedContent =
     message.role === 'assistant' ? normalizeAssistantMarkdown(message.content) : message.content;
+  const imageAttachments = Array.isArray(message.attachments)
+    ? message.attachments.filter((attachment) => attachment?.type === 'image' && attachment?.dataUrl)
+    : [];
 
   return (
     <div className={`flex gap-4 max-w-3xl mx-auto ${message.role === 'user' ? 'flex-row-reverse' : ''}`}>
@@ -67,8 +70,10 @@ export default function MessageBubble({ message, pendingReplyLabel, isPendingFor
           ? 'bg-orange-50 text-gray-800 rounded-tr-sm'
           : 'bg-gray-50 text-gray-800 border border-gray-100 rounded-tl-sm'
           }`}>
-          {message.content ? (
-            <div className="prose prose-sm sm:prose-base max-w-none prose-orange">
+          {message.content || imageAttachments.length > 0 ? (
+            <div className="space-y-3">
+              {message.content ? (
+              <div className="prose prose-sm sm:prose-base max-w-none prose-orange">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
                 components={{
@@ -110,6 +115,21 @@ export default function MessageBubble({ message, pendingReplyLabel, isPendingFor
               >
                 {normalizedContent}
               </ReactMarkdown>
+              </div>
+              ) : null}
+
+              {imageAttachments.length > 0 && (
+                <div className={`grid gap-2 ${imageAttachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                  {imageAttachments.map((attachment) => (
+                    <img
+                      key={attachment.id || attachment.name || attachment.dataUrl}
+                      src={attachment.dataUrl}
+                      alt={attachment.name || 'Uploaded image'}
+                      className="max-h-56 w-full rounded-xl object-cover"
+                    />
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="flex items-center gap-2 text-gray-400">

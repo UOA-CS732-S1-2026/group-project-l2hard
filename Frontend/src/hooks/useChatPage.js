@@ -26,6 +26,7 @@ const normalizeMessage = (message) => ({
       : message.replyText ?? message.text ?? '',
   timestamp: message.timestamp ?? parseStoredTimestamp(message.time),
   image: message.image,
+  attachments: Array.isArray(message.attachments) ? message.attachments : [],
   recommendation: message.recommendation,
   structuredContent: message.structuredContent ?? null,
 });
@@ -115,6 +116,9 @@ const buildUpdatedSession = (session, messages, overrides = {}) => ({
   messages,
   updatedAt: Date.now(),
 });
+
+const stripLocalOnlyMessageData = (messages = []) =>
+  messages.map(({ attachments, image, recommendation, ...message }) => message);
 
 export const useChatPage = (searchContext) => {
   const initialSessionsRef = useRef(null);
@@ -209,14 +213,16 @@ export const useChatPage = (searchContext) => {
     }
   };
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = async ({ attachments = [] } = {}) => {
     const trimmedInput = inputValue.trim();
-    if (!trimmedInput || isLoading) return;
+    const safeAttachments = Array.isArray(attachments) ? attachments : [];
+    if ((!trimmedInput && safeAttachments.length === 0) || isLoading) return;
 
     const userMessage = {
       id: createId(),
       role: 'user',
-      content: trimmedInput,
+      content: trimmedInput || (safeAttachments.length > 0 ? 'I uploaded an image.' : ''),
+      attachments: safeAttachments,
       timestamp: Date.now(),
     };
 
@@ -238,7 +244,7 @@ export const useChatPage = (searchContext) => {
     });
 
     try {
-      const data = await requestChatResponse(nextMessages);
+      const data = await requestChatResponse(stripLocalOnlyMessageData(nextMessages));
 
       setPendingReply((current) =>
         current ? { ...current, stage: 'generation' } : null
@@ -264,7 +270,7 @@ export const useChatPage = (searchContext) => {
         nextMessages.length === 1;
 
       if (sessionNeedsGeneratedTitle && modelContent.trim()) {
-        const newTitle = await generateTitle(nextMessages, DEFAULT_CHAT_TITLE);
+        const newTitle = await generateTitle(stripLocalOnlyMessageData(nextMessages), DEFAULT_CHAT_TITLE);
         updateSessionMessages(
           targetSessionId,
           [

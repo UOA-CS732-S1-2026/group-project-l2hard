@@ -531,6 +531,9 @@ export default function PageChatMessages({
         {messages.map((message) => {
           const isUser = message.role === 'user';
           const structuredContent = !isUser ? message.structuredContent : null;
+          const imageAttachments = Array.isArray(message.attachments)
+            ? message.attachments.filter((attachment) => attachment?.type === 'image' && attachment?.dataUrl)
+            : [];
           const { intro, cards } = !isUser && structuredContent
             ? {
                 intro: buildStructuredIntro(structuredContent),
@@ -579,7 +582,7 @@ export default function PageChatMessages({
                         : 'rounded-tl-none border border-white/60 bg-[#ff9770]/80 text-gray-700 backdrop-blur-sm'
                   }`}
                 >
-                  {message.content || cards.length > 0 ? (
+                  {message.content || cards.length > 0 || imageAttachments.length > 0 ? (
                     cards.length > 0 ? (
                       <div className="space-y-4">
                         {intro ? <MarkdownContent content={intro} /> : null}
@@ -600,13 +603,30 @@ export default function PageChatMessages({
                           ))}
                         </div>
                       </div>
-                    ) : (
+                    ) : message.content ? (
                       <MarkdownContent content={message.content} />
-                    )
+                    ) : null
                   ) : (
                     <div className="flex items-center gap-2 text-gray-400">
                       <Loader2 size={16} className="animate-spin" />
                       <span>Thinking...</span>
+                    </div>
+                  )}
+
+                  {imageAttachments.length > 0 && (
+                    <div className={`mt-4 grid gap-2 ${imageAttachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      {imageAttachments.map((attachment) => (
+                        <div
+                          key={attachment.id || attachment.name || attachment.dataUrl}
+                          className="overflow-hidden rounded-xl border border-white/60 bg-white shadow-md"
+                        >
+                          <img
+                            src={attachment.dataUrl}
+                            alt={attachment.name || 'Uploaded image'}
+                            className="max-h-56 w-full object-cover"
+                          />
+                        </div>
+                      ))}
                     </div>
                   )}
 
