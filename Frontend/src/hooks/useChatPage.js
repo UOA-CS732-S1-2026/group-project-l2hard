@@ -12,6 +12,7 @@ import {
   requestChatResponse,
   requestConversationTitle,
 } from '../services/chatApi.js';
+import { getBrowserLocation, isValidLocation } from '../utils/location.js';
 
 // Create stable local ids for chat sessions and messages.
 // 为聊天会话和消息创建稳定的本地 id。
@@ -137,6 +138,7 @@ export const useChatPage = (searchContext) => {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [pendingReply, setPendingReply] = useState(null);
+  const [userLocation, setUserLocation] = useState(null);
 
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) || null;
@@ -144,6 +146,22 @@ export const useChatPage = (searchContext) => {
     () => activeSession?.messages ?? emptyMessagesRef.current,
     [activeSession]
   );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadUserLocation = async () => {
+      const result = await getBrowserLocation();
+      if (!isMounted) return;
+      if (isValidLocation(result.location)) setUserLocation(result.location);
+    };
+
+    loadUserLocation();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const persistedSessions = sessions.filter(
@@ -244,7 +262,7 @@ export const useChatPage = (searchContext) => {
     });
 
     try {
-      const data = await requestChatResponse(stripLocalOnlyMessageData(nextMessages));
+      const data = await requestChatResponse(stripLocalOnlyMessageData(nextMessages), { userLocation });
 
       setPendingReply((current) =>
         current ? { ...current, stage: 'generation' } : null

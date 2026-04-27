@@ -2,6 +2,7 @@ import { generateEmbedding } from './embedding.service.js';
 import { getFusionWeights, fuseRetrievalScores } from './fusion.service.js';
 import { ensureRagIndex, getRagIndexState, readPersistedRagStatus } from './ragIndex.service.js';
 import { parseConversationQuery } from './queryParser.service.js';
+import { attachDistanceInfo, getDistanceRankingScore } from '../location.service.js';
 
 const tokenize = (value = '') =>
   String(value || '')
@@ -217,6 +218,7 @@ const businessRuleBonus = (document, query) => {
 
 const scoreFoodCandidate = (candidate = {}, query = {}) => {
   let score = Number(candidate.score || 0);
+  score += getDistanceRankingScore(candidate, query);
   const text = buildCandidateText(candidate);
   if (candidate.isDrink) score -= 12;
   if (candidate.isAddon) score -= 10;
@@ -257,6 +259,7 @@ const scoreFoodCandidate = (candidate = {}, query = {}) => {
 
 const scoreDrinkCandidate = (candidate = {}, query = {}) => {
   let score = Number(candidate.score || 0);
+  score += getDistanceRankingScore(candidate, query);
   const text = buildCandidateText(candidate);
   if (!candidate.isDrink || !isPureDrinkCandidate(candidate)) score -= 12;
   if (candidate.isAddon) score -= 4;
@@ -477,7 +480,7 @@ const selectByStage = (allMenuDocuments, query) => {
   return { docs: [], stage: 'none', stageQuery: query };
 };
 
-export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false } = {}) => {
+export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false, userLocation = null } = {}) => {
   const query = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
   const allowProvisionalRecommendation =
     query.shouldClarify &&
@@ -572,10 +575,20 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   }).slice(0, 16);
 
   const enrichedCandidates = fusedMenuResults
-    .map((entry) => ({
-      ...toCandidateFromDocument(entry.document, entry.totalScore),
-      scoreBreakdown: entry.breakdown,
-    }))
+    .map((entry) => {
+      const candidate = toCandidateFromDocument(entry.document, entry.totalScore);
+      const restaurant = candidate ? dataset.restaurantById?.get(String(candidate.restaurantId)) : null;
+
+      return candidate
+        ? attachDistanceInfo(
+            {
+              ...candidate,
+              scoreBreakdown: entry.breakdown,
+            },
+            { userLocation, restaurant: restaurant || candidate }
+          )
+        : null;
+    })
     .filter(Boolean);
 
   let candidatePool = [...enrichedCandidates];
@@ -591,7 +604,10 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
         .slice(0, 120);
       const byId = new Map(candidatePool.map((item) => [String(item.id), item]));
       semanticBoosted.forEach((item) => {
-        if (!byId.has(String(item.id))) byId.set(String(item.id), item);
+        if (!byId.has(String(item.id))) {
+          const restaurant = dataset.restaurantById?.get(String(item.restaurantId));
+          byId.set(String(item.id), attachDistanceInfo(item, { userLocation, restaurant: restaurant || item }));
+        }
       });
       candidatePool = [...byId.values()];
     }
@@ -636,7 +652,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       keywordResults: keywordResults.map((entry) => ({ documentId: entry.documentId, score: Number(entry.score.toFixed(4)) })),
       vectorResults: vectorResults.map((entry) => ({ documentId: entry.documentId, score: Number(entry.score.toFixed(4)) })),
       semanticResults: semanticResults.map((entry) => ({ documentId: entry.documentId, score: Number(entry.score.toFixed(4)) })),
-      finalCandidates: topMenuCandidates.map((item) => ({ id: item.id, name: item.name, score: Number(item.score.toFixed(4)), primaryDishType: item.primaryDishType, proteinTags: item.proteinTags, dishTypes: item.dishTypes, isAddon: item.isAddon, isDrink: item.isDrink })),
+      finalCandidates: topMenuCandidates.map((item) => ({ id: item.id, name: item.name, score: Number(item.score.toFixed(4)), primaryDishType: item.primaryDishType, proteinTags: item.proteinTags, dishTypes: item.dishTypes, isAddon: item.isAddon, isDrink: item.isDrink, distanceMinutes: item.distanceMinutes, distanceSource: item.distanceSource })),
       comboCandidate: comboCandidate ? { food: comboCandidate.food.name, drink: comboCandidate.drink.name, total: Number(comboCandidate.total.toFixed(2)), score: Number(comboCandidate.score.toFixed(4)), matchMeta: comboCandidate.matchMeta } : null,
     } : undefined,
   };

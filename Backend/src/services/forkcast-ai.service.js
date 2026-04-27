@@ -31,6 +31,7 @@ const buildSystemPrompt = ({ retrievalResult }) => {
         `cuisines: ${(item.cuisineTags || []).join(', ') || 'none'}`,
         `rating: ${item.rating ?? 'unknown'}`,
         `address: ${item.address || 'unknown'}`,
+        `distance: ${item.distanceLabel || 'unknown'}`,
       ].join('\n')
     )
     .join('\n\n');
@@ -181,6 +182,10 @@ const buildFallbackReason = (item, query) => {
     );
   }
 
+  if (item.distanceLabel) {
+    parts.push(`it is ${item.distanceLabel}`);
+  }
+
   if (!parts.length) {
     parts.push('it is one of the closest matches from the menu data');
   }
@@ -238,6 +243,7 @@ export const getStructuredChatReply = async ({
   debug = false,
   returnEvalArtifacts = false,
   providerOverride = null,
+  userLocation = null,
 } = {}) => {
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
@@ -247,6 +253,7 @@ export const getStructuredChatReply = async ({
     latestUserMessage,
     messages,
     debug,
+    userLocation,
   });
 
   let llmOutput = null;

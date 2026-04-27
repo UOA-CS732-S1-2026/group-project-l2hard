@@ -105,6 +105,7 @@ export default function RecommendationCard({
   body,
   restaurants,
   title,
+  distanceLabel,
 }) {
   const displayDish = dish || title;
   const cardPriceText = getCardPriceText(priceInfo);
@@ -148,6 +149,12 @@ export default function RecommendationCard({
             </p>
           ) : null}
 
+          {distanceLabel ? (
+            <div className="inline-flex w-fit items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 text-xs font-bold text-orange-700 shadow-sm backdrop-blur-sm">
+              📍 {distanceLabel}
+            </div>
+          ) : null}
+
           {/* Price badge - Eye-catching but not dominant */}
           {priceInfo && (
             <div className={`mt-3 inline-flex items-center rounded-full border backdrop-blur-sm shadow-sm ${
@@ -189,6 +196,11 @@ export default function RecommendationCard({
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-stone-700">
                   📍 {restaurants[0].name}
+                  {restaurants[0].distanceLabel ? (
+                    <span className="ml-2 text-xs font-semibold text-orange-600">
+                      {restaurants[0].distanceLabel}
+                    </span>
+                  ) : null}
                 </span>
                 <a
                   href={restaurants[0].mapUrl}
@@ -207,6 +219,11 @@ export default function RecommendationCard({
                     <div key={index} className="flex items-center justify-between bg-stone-50/50 rounded-lg p-3 border border-stone-100/50">
                       <span className="text-sm font-medium text-stone-700">
                         📍 {restaurant.name}
+                        {restaurant.distanceLabel ? (
+                          <span className="ml-2 text-xs font-semibold text-orange-600">
+                            {restaurant.distanceLabel}
+                          </span>
+                        ) : null}
                       </span>
                       <a
                         href={restaurant.mapUrl}

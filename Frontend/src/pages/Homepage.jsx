@@ -4,6 +4,7 @@ import Search from '../component/Search';
 import RecommendationCard from '../component/RecommendationCard';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
 import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
+import { getBrowserLocation, isValidLocation } from '../utils/location';
 
 const DEFAULT_CATEGORY_OPTIONS = [
   { id: 'noodles', icon: '🍜', label: 'Noodles', count: 0 },
@@ -50,9 +51,35 @@ export default function Homepage() {
   const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
   const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
   const [currentOffers, setCurrentOffers] = useState([]);
+  const [userLocation, setUserLocation] = useState(null);
+  const [locationStatus, setLocationStatus] = useState('idle');
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadUserLocation = async () => {
+      setLocationStatus('loading');
+      const result = await getBrowserLocation();
+      if (!isMounted) return;
+
+      if (isValidLocation(result.location)) {
+        setUserLocation(result.location);
+        setLocationStatus('ready');
+      } else {
+        setUserLocation(null);
+        setLocationStatus('unavailable');
+      }
+    };
+
+    loadUserLocation();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -102,7 +129,7 @@ export default function Homepage() {
     const loadHomepageOffers = async () => {
       try {
         setIsOffersLoading(true);
-        const data = await getHomepageOffers({ category, budget, distance });
+        const data = await getHomepageOffers({ category, budget, distance, userLocation });
 
         if (!isMounted) return;
 
@@ -124,7 +151,7 @@ export default function Homepage() {
     return () => {
       isMounted = false;
     };
-  }, [budget, category, distance, isOptionsLoading]);
+  }, [budget, category, distance, isOptionsLoading, userLocation]);
 
   const categoryLabel = useMemo(
     () => categoryOptions.find((option) => option.id === category)?.label || category,
@@ -161,6 +188,35 @@ export default function Homepage() {
               and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
             </h1>
 
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
+              <span className="rounded-full border border-orange-100 bg-white/80 px-3 py-1 shadow-sm">
+                {locationStatus === 'ready'
+                  ? '📍 Using your location for distance'
+                  : locationStatus === 'loading'
+                    ? '📍 Checking your location...'
+                    : '📍 Distance falls back to campus'}
+              </span>
+              {locationStatus !== 'ready' ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setLocationStatus('loading');
+                    const result = await getBrowserLocation();
+                    if (isValidLocation(result.location)) {
+                      setUserLocation(result.location);
+                      setLocationStatus('ready');
+                    } else {
+                      setUserLocation(null);
+                      setLocationStatus('unavailable');
+                    }
+                  }}
+                  className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                >
+                  Use my location
+                </button>
+              ) : null}
+            </div>
+
             {error ? (
               <div className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
                 {error}
@@ -184,7 +240,13 @@ export default function Homepage() {
                     heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
                     heroImageKey={offer.imageGroupKey || offer.image_group_key}
                     body={offer.suggestion}
-                    restaurants={buildRestaurants(offer)}
+                    distanceLabel={offer.distanceLabel || offer.distance}
+                    distanceMinutes={offer.distanceMinutes}
+                    restaurants={buildRestaurants(offer).map((restaurant) => ({
+                      ...restaurant,
+                      distanceLabel: offer.distanceLabel || offer.distance,
+                      distanceMinutes: offer.distanceMinutes,
+                    }))}
                   />
                 ))
               ) : (

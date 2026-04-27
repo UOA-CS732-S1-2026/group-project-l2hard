@@ -9,6 +9,7 @@ import {
   generateConversationTitle,
   getStructuredChatReply,
 } from '../services/forkcast-ai.service.js';
+import { parseUserLocationFromRequest } from '../services/location.service.js';
 
 const router = express.Router();
 
@@ -16,6 +17,7 @@ router.post('/chat', async (req, res) => {
   try {
     const safeMessages = Array.isArray(req.body?.messages) ? req.body.messages : [];
     const debug = req.query.debug === 'true';
+    const userLocation = parseUserLocationFromRequest(req);
 
     if (safeMessages.length === 0) {
       return res.status(400).json({ error: 'No chat messages were provided.' });
@@ -37,6 +39,7 @@ router.post('/chat', async (req, res) => {
       messages: safeMessages,
       dataset,
       debug,
+      userLocation,
     });
 
     return res.json(response);

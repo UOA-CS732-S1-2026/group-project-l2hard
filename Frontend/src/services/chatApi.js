@@ -24,11 +24,11 @@ const parseJsonResponse = async (response) => {
   return data;
 };
 
-export const requestChatResponse = async (messages) => {
+export const requestChatResponse = async (messages, { userLocation = null } = {}) => {
   const response = await fetch('/api/ai/chat', {
     method: 'POST',
     headers: buildAuthHeaders(),
-    body: JSON.stringify({ messages }),
+    body: JSON.stringify({ messages, userLocation }),
   });
 
   return parseJsonResponse(response);

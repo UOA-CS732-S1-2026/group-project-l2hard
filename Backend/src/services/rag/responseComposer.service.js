@@ -112,6 +112,10 @@ const buildSingleReason = (candidate = {}, query = {}) => {
     else parts.push(`It is close to your ${formatPrice(budget)} budget`);
   }
 
+  if (candidate.distanceLabel) {
+    parts.push(candidate.distanceLabel);
+  }
+
   if (query.preferenceProfile?.primaryNeed !== 'cheap_drink') {
     if (Number(candidate.rating) >= 4.3) parts.push(`${candidate.restaurantName || 'The restaurant'} also has a strong rating`);
     else if (candidate.restaurantName) parts.push(`You can get it from ${candidate.restaurantName}`);
@@ -213,7 +217,16 @@ const buildSingleRecommendation = (candidate, query, llmReasonByMenuId) => {
     imageUrl: candidate.imageUrl || null,
     map_url: candidate.mapUrl || candidate.googleMapsUrl || null,
     mapUrl: candidate.mapUrl || candidate.googleMapsUrl || null,
-    restaurants: buildRestaurantList([candidate]),
+    distanceMinutes: candidate.distanceMinutes ?? null,
+    distanceMeters: candidate.distanceMeters ?? null,
+    distanceKm: candidate.distanceKm ?? null,
+    distanceLabel: candidate.distanceLabel || null,
+    distanceSource: candidate.distanceSource || null,
+    restaurants: buildRestaurantList([candidate]).map((restaurant) => ({
+      ...restaurant,
+      distanceLabel: candidate.distanceLabel || null,
+      distanceMinutes: candidate.distanceMinutes ?? null,
+    })),
     score: candidate.score,
     reasonCoverage: coverage,
   };
@@ -249,7 +262,16 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
     imageUrl: food?.imageUrl || drink?.imageUrl || null,
     map_url: food?.mapUrl || food?.googleMapsUrl || drink?.mapUrl || drink?.googleMapsUrl || null,
     mapUrl: food?.mapUrl || food?.googleMapsUrl || drink?.mapUrl || drink?.googleMapsUrl || null,
-    restaurants: buildRestaurantList([food, drink]),
+    restaurants: buildRestaurantList([food, drink]).map((restaurant) => {
+      const source = [food, drink].find((item) => item?.restaurantName === restaurant.name) || {};
+      return {
+        ...restaurant,
+        distanceLabel: source.distanceLabel || null,
+        distanceMinutes: source.distanceMinutes ?? null,
+      };
+    }),
+    distanceLabel: food?.distanceLabel || drink?.distanceLabel || null,
+    distanceMinutes: food?.distanceMinutes ?? drink?.distanceMinutes ?? null,
     items: [food, drink].filter(Boolean),
     matchMeta: comboCandidate.matchMeta || null,
   };

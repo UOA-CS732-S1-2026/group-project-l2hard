@@ -31,6 +31,8 @@ export const loadDataset = async () => {
       googleMapsUrl: restaurant?.location?.googleMapsUrl ?? null,
       mapUrl: restaurant?.location?.googleMapsUrl ?? null,
       address: restaurant?.location?.address ?? null,
+      restaurantGeo: restaurant?.location?.geo ?? null,
+      distanceFromCampus: restaurant?.location?.distanceFromCampus ?? null,
       ...normalized,
     };
   });

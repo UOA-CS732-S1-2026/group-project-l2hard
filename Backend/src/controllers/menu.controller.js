@@ -3,6 +3,7 @@ import Menu from '../models/Menu.model.js';
 import Restaurant from '../models/Restaurant.model.js';
 import { attachMenuImage } from '../services/menuImage.service.js';
 import { MAJOR_CATEGORY_DEFINITIONS, attachMajorCategory, getMajorCategoryDefinition } from '../services/menuCategory.service.js';
+import { attachDistanceInfo, parseUserLocationFromRequest } from '../services/location.service.js';
 
 
 const toPlainMenu = (menu) => {
@@ -20,14 +21,6 @@ const buildRestaurantMap = async () => {
     return new Map(restaurants.map((restaurant) => [String(restaurant._id), restaurant]));
 };
 
-const getDistanceMinutes = (restaurant) => {
-    const distance = Number(restaurant?.location?.distanceFromCampus);
-
-    if (!Number.isFinite(distance)) return null;
-
-    return Math.max(1, Math.round(distance));
-};
-
 const buildMenuSuggestion = (offer) => {
     if (Number.isFinite(offer.price) && offer.price <= 12) {
         return `Budget-friendly option from ${offer.restaurantName}.`;
@@ -40,9 +33,9 @@ const buildMenuSuggestion = (offer) => {
     return `Available from ${offer.restaurantName} based on your filters.`;
 };
 
-const formatHomepageOffer = (menu, restaurant = null) => {
+const formatHomepageOffer = (menu, restaurant = null, userLocation = null) => {
     const plainMenu = toPlainMenu(menu);
-    const distanceMinutes = getDistanceMinutes(restaurant);
+    const distanceInfo = attachDistanceInfo({}, { userLocation, restaurant });
     const offer = {
         id: String(plainMenu._id || plainMenu.id),
         menuId: String(plainMenu._id || plainMenu.id),
@@ -54,7 +47,11 @@ const formatHomepageOffer = (menu, restaurant = null) => {
         type: plainMenu.majorCategoryLabel || plainMenu.primaryDishType || plainMenu.category || 'Menu Item',
         price: Number(plainMenu.price),
         rating: plainMenu.rating,
-        distanceMinutes,
+        distanceMinutes: distanceInfo.distanceMinutes,
+        distanceMeters: distanceInfo.distanceMeters,
+        distanceKm: distanceInfo.distanceKm,
+        distanceSource: distanceInfo.source,
+        distanceLabel: distanceInfo.distanceLabel,
         restaurantName: restaurant?.name || plainMenu.restaurantName || 'Unknown Restaurant',
         googleMapsUrl: restaurant?.location?.googleMapsUrl || null,
         imageGroupKey: plainMenu.imageGroupKey,
@@ -67,7 +64,7 @@ const formatHomepageOffer = (menu, restaurant = null) => {
 
     return {
         ...offer,
-        distance: offer.distanceMinutes ? `${offer.distanceMinutes} min walk` : 'Distance unknown',
+        distance: offer.distanceLabel || (offer.distanceMinutes ? String(offer.distanceMinutes) + ' min walk' : 'Distance unknown'),
         suggestion: buildMenuSuggestion(offer),
     };
 };
@@ -276,6 +273,7 @@ export const getHomepageOffers = async (req, res) => {
         const { budget = 15, distance = 30 } = req.query;
         const maxPrice = Number(budget);
         const maxDistance = Number(distance);
+        const userLocation = parseUserLocationFromRequest(req);
 
         if (selectedCategory && !getMajorCategoryDefinition(selectedCategory)) {
             return res.status(400).json({
@@ -299,7 +297,7 @@ export const getHomepageOffers = async (req, res) => {
             .map((menu) => {
                 const categorizedMenu = toPlainMenu(menu);
                 const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
-                return formatHomepageOffer(categorizedMenu, restaurant);
+                return formatHomepageOffer(categorizedMenu, restaurant, userLocation);
             })
             .filter((offer) => !selectedCategory || offer.category === selectedCategory)
             .filter((offer) => !Number.isFinite(maxDistance) || offer.distanceMinutes === null || offer.distanceMinutes <= maxDistance)

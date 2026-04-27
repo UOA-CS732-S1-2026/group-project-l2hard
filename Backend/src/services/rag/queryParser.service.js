@@ -90,6 +90,22 @@ const includesPhrase = (text = '', phrase = '') => {
   return normalizedText.includes(normalizedPhrase);
 };
 
+const extractWalkingTimeDetails = (text = '') => {
+  const patterns = [
+    /\b(?:within|under|less than|up to|in)\s*(\d{1,2})\s*(?:min|mins|minute|minutes)\s*(?:walk|walking)?\b/i,
+    /\b(\d{1,2})\s*(?:min|mins|minute|minutes)\s*(?:walk|walking|away)\b/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = text.match(pattern);
+    if (match) return { amount: Number(match[1]), raw: match[0] };
+  }
+
+  return null;
+};
+
+const hasNearbyLanguage = (text = '') => /\b(near me|nearby|close by|close to me|closest|nearest|around me)\b/i.test(String(text || ''));
+
 const extractBudgetDetails = (text = '') => {
   const patterns = [
     { regex: /\b(?:under|below|less than|within)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'under' },
@@ -312,6 +328,9 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   }
 
   const budgetDetails = baseQuery.budgetMentioned ? baseQuery.budgetDetails : contextQuery.budgetDetails;
+  const walkingTimeDetails = baseQuery.walkingTimeDetails || contextQuery.walkingTimeDetails || null;
+  const maxWalkingMinutes = walkingTimeDetails?.amount ?? null;
+  const wantsNearby = Boolean(baseQuery.wantsNearby || contextQuery.wantsNearby || maxWalkingMinutes !== null);
   const budgetMentioned = Boolean(budgetDetails?.amount || budgetDetails?.amount === 0);
   const budget = budgetMentioned ? Number(budgetDetails.amount) : null;
   const combinedRaw = [contextQuery.raw, latestMessage].filter(Boolean).join(' ');
@@ -348,6 +367,9 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     budget,
     budgetDetails,
     budgetMentioned,
+    walkingTimeDetails,
+    maxWalkingMinutes,
+    wantsNearby,
     budgetScope,
     explicitTotalBudget,
     intent,
@@ -416,6 +438,9 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   const tokens = tokenize(raw);
   const keywords = tokens.filter((token) => !STOP_WORDS.has(token));
   const budgetDetails = extractBudgetDetails(raw);
+  const walkingTimeDetails = extractWalkingTimeDetails(raw);
+  const maxWalkingMinutes = walkingTimeDetails?.amount ?? null;
+  const wantsNearby = hasNearbyLanguage(raw) || maxWalkingMinutes !== null;
   const budget = budgetDetails?.amount ?? null;
   const budgetMentioned = Boolean(budgetDetails && Number.isFinite(Number(budgetDetails.amount)));
   const slots = parseSlots(raw, dataset);
@@ -463,6 +488,9 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     budget,
     budgetDetails,
     budgetMentioned,
+    walkingTimeDetails,
+    maxWalkingMinutes,
+    wantsNearby,
     budgetScope,
     explicitTotalBudget,
     intent,

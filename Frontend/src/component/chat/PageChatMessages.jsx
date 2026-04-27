@@ -402,6 +402,8 @@ const buildStructuredCards = (structuredContent) =>
               name: recommendation.restaurant_name || recommendation.restaurantName || 'Restaurant',
               mapUrl: recommendation.map_url,
               type: 'restaurant',
+              distanceLabel: recommendation.distanceLabel || null,
+              distanceMinutes: recommendation.distanceMinutes ?? null,
             },
           ]
         : [];
@@ -433,7 +435,13 @@ const buildStructuredCards = (structuredContent) =>
               : 'Price unavailable',
           },
       body: recommendation.reason || '',
-      restaurants,
+      distanceLabel: recommendation.distanceLabel || null,
+      distanceMinutes: recommendation.distanceMinutes ?? null,
+      restaurants: restaurants.map((restaurant) => ({
+        ...restaurant,
+        distanceLabel: restaurant.distanceLabel || recommendation.distanceLabel || null,
+        distanceMinutes: restaurant.distanceMinutes ?? recommendation.distanceMinutes ?? null,
+      })),
       heroImage: recommendation.imageUrl || FOOD_CARD_BACKGROUND_SRC,
     };
   });
@@ -597,6 +605,7 @@ export default function PageChatMessages({
                               priceInfo={card.priceInfo}
                               heroImage={card.heroImage}
                               body={card.body}
+                              distanceLabel={card.distanceLabel}
                               restaurants={card.restaurants}
                               title={card.title}
                             />

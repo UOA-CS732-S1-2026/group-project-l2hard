@@ -12,7 +12,8 @@
     "eval:ai:save": "node eval/runners/runAiEval.js --save",
     "eval:ai:compare": "node eval/helpers/evalComparison.js",
     "test:ai:real": "vitest run --config vitest.integration.config.js",
-    "test:ai:real:watch": "vitest --config vitest.integration.config.js"
+    "test:ai:real:watch": "vitest --config vitest.integration.config.js",
+    "restaurants:geo": "node src/scripts/updateRestaurantGeo.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
