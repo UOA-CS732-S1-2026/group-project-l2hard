@@ -5,13 +5,7 @@ import Restaurant from "../models/Restaurant.model.js";
 import { RESTAURANT_GEO_UPDATES } from "../data/restaurantGeoUpdates.js";
 
 /**
- * Updates existing Restaurant documents with geolocation data.
- *
- * Why this script exists:
- * - The current restaurant.json has Google Maps URLs but no usable geo coordinates.
- * - The Restaurant model already expects MongoDB GeoJSON:
- *   location.geo = { type: "Point", coordinates: [lng, lat] }
- * - Homepage and Chat can use this data later to calculate distance from the user's GPS location.
+ * Backfills Restaurant documents with geo fields used by Homepage and Chat distance logic.
  *
  * Run:
  *   cd Backend
@@ -20,85 +14,124 @@ import { RESTAURANT_GEO_UPDATES } from "../data/restaurantGeoUpdates.js";
  * Dry run:
  *   cd Backend
  *   npm run restaurants:geo -- --dry-run
+ *
+ * Why this script is defensive:
+ * - Some imports may keep the original JSON _id.
+ * - Some imports may generate new MongoDB _id values.
+ * - Therefore we match by original _id first, then fall back to exact restaurant name.
  */
 
 const args = new Set(process.argv.slice(2));
 const isDryRun = args.has("--dry-run");
 
 function validateCoordinate(value, label, restaurantName) {
-    if (typeof value !== "number" || Number.isNaN(value)) {
-        throw new Error(`${restaurantName}: ${label} must be a valid number.`);
-    }
+  if (typeof value !== "number" || Number.isNaN(value)) {
+    throw new Error(`${restaurantName}: ${label} must be a valid number.`);
+  }
+}
+
+function buildRestaurantFilter(restaurant) {
+  const filters = [];
+
+  if (restaurant.id && mongoose.Types.ObjectId.isValid(restaurant.id)) {
+    filters.push({ _id: restaurant.id });
+  }
+
+  if (restaurant.name) {
+    filters.push({ name: restaurant.name });
+  }
+
+  if (restaurant.googleMapsUrl) {
+    filters.push({ "location.googleMapsUrl": restaurant.googleMapsUrl });
+  }
+
+  if (!filters.length) {
+    throw new Error(`${restaurant.name || restaurant.id}: cannot build update filter.`);
+  }
+
+  return filters.length === 1 ? filters[0] : { $or: filters };
 }
 
 function buildGeoUpdate(restaurant) {
-    validateCoordinate(restaurant.lat, "lat", restaurant.name);
-    validateCoordinate(restaurant.lng, "lng", restaurant.name);
+  validateCoordinate(restaurant.lat, "lat", restaurant.name);
+  validateCoordinate(restaurant.lng, "lng", restaurant.name);
 
-    return {
-        "location.geo": {
-            type: "Point",
-            coordinates: [restaurant.lng, restaurant.lat]
-        },
-        "location.distanceFromCampus": restaurant.distanceFromCampus
-    };
+  return {
+    "location.geo": {
+      type: "Point",
+      coordinates: [restaurant.lng, restaurant.lat],
+    },
+    "location.distanceFromCampus": restaurant.distanceFromCampus,
+    "location.googleMapsUrl": restaurant.googleMapsUrl,
+  };
 }
 
 async function updateRestaurantGeo() {
-    const connected = await connectDB();
+  const connected = await connectDB();
 
-    if (!connected) {
-        throw new Error("MongoDB connection failed.");
+  if (!connected) {
+    throw new Error("MongoDB connection failed. Check MONGODB_URI in Backend/.env.");
+  }
+
+  let matched = 0;
+  let modified = 0;
+  const missing = [];
+
+  for (const restaurant of RESTAURANT_GEO_UPDATES) {
+    const filter = buildRestaurantFilter(restaurant);
+    const updatePayload = buildGeoUpdate(restaurant);
+
+    if (isDryRun) {
+      const existing = await Restaurant.findOne(filter).select("name location.geo location.distanceFromCampus location.googleMapsUrl").lean();
+      console.log(`[dry-run] ${restaurant.name}`, {
+        filter,
+        found: Boolean(existing),
+        current: existing,
+        updatePayload,
+      });
+      continue;
     }
 
-    let matched = 0;
-    let modified = 0;
-    const missing = [];
+    const result = await Restaurant.updateOne(
+      filter,
+      { $set: updatePayload },
+      { runValidators: true }
+    );
 
-    for (const restaurant of RESTAURANT_GEO_UPDATES) {
-        const updatePayload = buildGeoUpdate(restaurant);
+    matched += result.matchedCount;
+    modified += result.modifiedCount;
 
-        if (isDryRun) {
-            console.log(`[dry-run] ${restaurant.name}`, updatePayload);
-            continue;
-        }
-
-        const result = await Restaurant.updateOne(
-            { _id: restaurant.id },
-            { $set: updatePayload },
-            { runValidators: true }
-        );
-
-        matched += result.matchedCount;
-        modified += result.modifiedCount;
-
-        if (result.matchedCount === 0) {
-            missing.push({
-                id: restaurant.id,
-                name: restaurant.name
-            });
-        }
-
-        console.log(
-            `${restaurant.name}: matched=${result.matchedCount}, modified=${result.modifiedCount}`
-        );
+    if (result.matchedCount === 0) {
+      missing.push({
+        id: restaurant.id,
+        name: restaurant.name,
+      });
     }
 
-    console.log("\nRestaurant geo update finished.");
-    console.log({
-        totalInput: RESTAURANT_GEO_UPDATES.length,
-        matched,
-        modified,
-        missingCount: missing.length,
-        missing
-    });
+    console.log(
+      `${restaurant.name}: matched=${result.matchedCount}, modified=${result.modifiedCount}`
+    );
+  }
+
+  console.log("\nRestaurant geo update finished.");
+  console.log({
+    totalInput: RESTAURANT_GEO_UPDATES.length,
+    matched,
+    modified,
+    missingCount: missing.length,
+    missing,
+  });
+
+  if (missing.length) {
+    console.warn("\nSome restaurants were not matched. Check if their names changed in MongoDB.");
+  }
 }
 
 updateRestaurantGeo()
-    .catch((error) => {
-        console.error("Failed to update restaurant geo:", error);
-        process.exitCode = 1;
-    })
-    .finally(async () => {
-        await mongoose.disconnect();
-    });
+  .catch((error) => {
+    console.error("Failed to update restaurant geo:", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await mongoose.disconnect();
+  });

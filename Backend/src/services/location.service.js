@@ -93,15 +93,19 @@ export const buildDistanceInfo = ({ userLocation, restaurant, fallbackCampusDist
   }
 
   if (fallbackCampusDistance) {
-    const campusDistance = toNumber(restaurant?.location?.distanceFromCampus ?? restaurant?.distanceFromCampus);
-    if (campusDistance !== null) {
-      const walkingMinutes = Math.max(1, Math.round(campusDistance));
+    // distanceFromCampus is stored in kilometres in restaurantGeoUpdates.js and restaurant.json.
+    const campusDistanceKm = toNumber(restaurant?.location?.distanceFromCampus ?? restaurant?.distanceFromCampus);
+    if (campusDistanceKm !== null) {
+      const campusDistanceMeters = campusDistanceKm * 1000;
+      const walkingMinutes = estimateWalkingMinutes(campusDistanceMeters);
+      const roundedKm = Number(campusDistanceKm.toFixed(2));
+
       return {
         source: 'campus_fallback',
-        distanceMeters: null,
-        distanceKm: null,
+        distanceMeters: Math.round(campusDistanceMeters),
+        distanceKm: roundedKm,
         distanceMinutes: walkingMinutes,
-        distanceLabel: `${walkingMinutes} min walk from campus`,
+        distanceLabel: `${walkingMinutes} min walk · ${roundedKm} km from campus`,
       };
     }
   }

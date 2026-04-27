@@ -300,7 +300,10 @@ export const getHomepageOffers = async (req, res) => {
                 return formatHomepageOffer(categorizedMenu, restaurant, userLocation);
             })
             .filter((offer) => !selectedCategory || offer.category === selectedCategory)
-            .filter((offer) => !Number.isFinite(maxDistance) || offer.distanceMinutes === null || offer.distanceMinutes <= maxDistance)
+            .filter((offer) => {
+                if (!Number.isFinite(maxDistance)) return true;
+                return offer.distanceMinutes !== null && offer.distanceMinutes <= maxDistance;
+            })
             .sort((a, b) => {
                 const imageDiff = Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
                 if (imageDiff !== 0) return imageDiff;
