@@ -7,7 +7,13 @@
     "start": "node src/app.js",
     "dev": "node src/app.js",
     "seed": "node src/seed.js",
-    "reindex:embeddings": "node src/scripts/reindexEmbeddings.js"
+    "reindex:embeddings": "node src/scripts/reindexEmbeddings.js",
+    "eval:ai": "node eval/runners/runAiEval.js",
+    "eval:ai:save": "node eval/runners/runAiEval.js --save",
+    "eval:ai:compare": "node eval/helpers/evalComparison.js",
+    "test:ai:real": "vitest run --config vitest.integration.config.js",
+    "test:ai:real:watch": "vitest --config vitest.integration.config.js",
+    "restaurants:geo": "node src/scripts/updateRestaurantGeo.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -19,5 +25,9 @@
     "mongodb": "^7.1.1",
     "mongoose": "^9.4.1",
     "resend": "^6.9.4"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.4",
+    "vitest": "^4.1.4"
   }
 }

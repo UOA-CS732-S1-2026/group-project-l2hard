@@ -31,6 +31,7 @@ const buildSystemPrompt = ({ retrievalResult }) => {
         `cuisines: ${(item.cuisineTags || []).join(', ') || 'none'}`,
         `rating: ${item.rating ?? 'unknown'}`,
         `address: ${item.address || 'unknown'}`,
+        `distance: ${item.distanceLabel || 'unknown'}`,
       ].join('\n')
     )
     .join('\n\n');
@@ -181,6 +182,10 @@ const buildFallbackReason = (item, query) => {
     );
   }
 
+  if (item.distanceLabel) {
+    parts.push(`it is ${item.distanceLabel}`);
+  }
+
   if (!parts.length) {
     parts.push('it is one of the closest matches from the menu data');
   }
@@ -236,6 +241,9 @@ export const getStructuredChatReply = async ({
   messages = [],
   dataset,
   debug = false,
+  returnEvalArtifacts = false,
+  providerOverride = null,
+  userLocation = null,
 } = {}) => {
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
@@ -245,13 +253,20 @@ export const getStructuredChatReply = async ({
     latestUserMessage,
     messages,
     debug,
+    userLocation,
   });
 
   let llmOutput = null;
+  const activeProvider = providerOverride || provider;
+  const activeProviderHasCredentials = () => {
+    if (!activeProvider || typeof activeProvider.hasCredentials !== 'function') return false;
+    return activeProvider.hasCredentials();
+  };
+  let providerUsed = false;
 
-  if (providerHasCredentials() && !retrievalResult.query.shouldClarify) {
+  if (activeProviderHasCredentials() && !retrievalResult.query.shouldClarify) {
     try {
-      const result = await provider.chatCompletion({
+      const result = await activeProvider.chatCompletion({
         systemPrompt: buildSystemPrompt({ retrievalResult }),
         messages: buildModelMessages(messages, retrievalResult),
         jsonSchemaDescription: recommendationJsonSchemaDescription,
@@ -259,6 +274,7 @@ export const getStructuredChatReply = async ({
       });
 
       llmOutput = result?.json || null;
+      providerUsed = true;
     } catch (error) {
       console.error('DeepSeek recommendation generation failed, using fallback:', error);
     }
@@ -273,6 +289,22 @@ export const getStructuredChatReply = async ({
 
   if (debug) {
     response.debug = retrievalResult.debug;
+  }
+
+  if (returnEvalArtifacts) {
+    response.eval = {
+      query: retrievalResult.query,
+      topMenuCandidates: retrievalResult.topMenuCandidates || [],
+      comboCandidate: retrievalResult.comboCandidate || null,
+      supportingChunks: retrievalResult.supportingChunks || [],
+      candidateScores: retrievalResult.candidateScores || [],
+      activeConstraintMode: retrievalResult.activeConstraintMode || null,
+      retrievalNotes: retrievalResult.retrievalNotes || [],
+      providerUsed,
+      rawLlmOutput: llmOutput,
+      debug: retrievalResult.debug || null,
+      fallbackMeta: retrievalResult.comboCandidate?.matchMeta || null,
+    };
   }
 
   return response;
