@@ -1,306 +1,135 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Navbar from '../component/Navbar';
 import Search from '../component/Search';
-import FoodCard from '../component/FoodCard';
+import RecommendationCard from '../component/RecommendationCard';
+import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
+import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
 
-const FOOD_ITEMS = [
-  // Pizza
-  {
-    id: 'pizza-main-1',
-    cuisine: 'pizza',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Margherita Pizza',
-    price: 18,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1513104890138-7c749659a591?w=1200',
-    suggestion: 'Classic, cheesy, and perfect for a quick campus meal.',
-  },
-  {
-    id: 'pizza-main-2',
-    cuisine: 'pizza',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Pepperoni Pizza',
-    price: 22,
-    distanceMinutes: 10,
-    imageUrl: 'https://images.unsplash.com/photo-1548365328-9f547fb0953b?w=1200',
-    suggestion: 'A richer, more filling pizza option with great student appeal.',
-  },
-  {
-    id: 'pizza-main-3',
-    cuisine: 'pizza',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Mushroom Truffle Pizza',
-    price: 27,
-    distanceMinutes: 15,
-    imageUrl: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=1200',
-    suggestion: 'A slightly more premium pizza when your budget allows.',
-  },
-
-  // Salad
-  {
-    id: 'salad-main-1',
-    cuisine: 'salad',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Chicken Caesar Salad',
-    price: 16,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1546793665-c74683f339c1?w=1200',
-    suggestion: 'Fresh, filling, and lighter than a heavy lunch.',
-  },
-  {
-    id: 'salad-main-2',
-    cuisine: 'salad',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Avocado Garden Salad',
-    price: 13,
-    distanceMinutes: 10,
-    imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?w=1200',
-    suggestion: 'A healthy and balanced option that still feels satisfying.',
-  },
-
-  // Burger
-  {
-    id: 'burger-main-1',
-    cuisine: 'burger',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Classic Cheeseburger',
-    price: 12,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=1200',
-    suggestion: 'Fast, affordable, and always a safe choice.',
-  },
-  {
-    id: 'burger-main-2',
-    cuisine: 'burger',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Double Beef Burger',
-    price: 19,
-    distanceMinutes: 15,
-    imageUrl: 'https://images.unsplash.com/photo-1550547660-d9450f859349?w=1200',
-    suggestion: 'Heavier, richer, and great when you need a filling meal.',
-  },
-
-  // Sandwich
-  {
-    id: 'sandwich-main-1',
-    cuisine: 'sandwich',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Chicken Club Sandwich',
-    price: 11,
-    distanceMinutes: 10,
-    imageUrl: 'https://images.unsplash.com/photo-1528735602780-2552fd46c7af?w=1200',
-    suggestion: 'Quick to grab and easy to eat between classes.',
-  },
-  {
-    id: 'sandwich-main-2',
-    cuisine: 'sandwich',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Ham & Cheese Panini',
-    price: 10,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1539252554453-80ab65ce3586?w=1200',
-    suggestion: 'Warm, simple, and budget-friendly.',
-  },
-
-  // Sushi
-  {
-    id: 'sushi-main-1',
-    cuisine: 'sushi',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Salmon Sushi Set',
-    price: 21,
-    distanceMinutes: 10,
-    imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=1200',
-    suggestion: 'A neat, balanced choice with a fresher taste profile.',
-  },
-  {
-    id: 'sushi-main-2',
-    cuisine: 'sushi',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Tuna Roll Box',
-    price: 17,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1553621042-f6e147245754?w=1200',
-    suggestion: 'Simple, clean, and easy on the budget.',
-  },
-
-  // Pasta
-  {
-    id: 'pasta-main-1',
-    cuisine: 'pasta',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Creamy Mushroom Pasta',
-    price: 17,
-    distanceMinutes: 10,
-    imageUrl: 'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?w=1200',
-    suggestion: 'Comforting and rich, ideal for a longer lunch break.',
-  },
-  {
-    id: 'pasta-main-2',
-    cuisine: 'pasta',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Tomato Basil Pasta',
-    price: 14,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?w=1200',
-    suggestion: 'A lighter pasta option with classic flavor.',
-  },
-
-  // Dessert
-  {
-    id: 'dessert-main-1',
-    cuisine: 'dessert',
-    category: 'main',
-    type: 'Dessert',
-    name: 'Classic Tiramisu',
-    price: 8,
-    distanceMinutes: 10,
-    imageUrl: 'https://images.unsplash.com/photo-1571115177098-24c42de1bd0f?w=1200',
-    suggestion: 'A sweet finish when you want a treat instead of a full meal.',
-  },
-  {
-    id: 'dessert-main-2',
-    cuisine: 'dessert',
-    category: 'main',
-    type: 'Dessert',
-    name: 'Vanilla Ice Cream Cup',
-    price: 5,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?w=1200',
-    suggestion: 'Cool, simple, and easy on the budget.',
-  },
-
-  // Drinks
-  {
-    id: 'drinks-main-1',
-    cuisine: 'drinks',
-    category: 'main',
-    type: 'Drinks',
-    name: 'Iced Matcha Latte',
-    price: 7,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1515823662972-da6a2e4d3002?w=1200',
-    suggestion: 'A smooth and energizing drink for mid-day focus.',
-  },
-  {
-    id: 'drinks-main-2',
-    cuisine: 'drinks',
-    category: 'main',
-    type: 'Drinks',
-    name: 'Berry Smoothie',
-    price: 9,
-    distanceMinutes: 10,
-    imageUrl: 'https://images.unsplash.com/photo-1502741338009-cac2772e18bc?w=1200',
-    suggestion: 'Fruit-forward and refreshing when you want something lighter.',
-  },
-
-  // Noodles
-  {
-    id: 'noodles-main-1',
-    cuisine: 'noodles',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Soy Sauce Noodles',
-    price: 13,
-    distanceMinutes: 5,
-    imageUrl: 'https://images.unsplash.com/photo-1617093727343-374698b1b08d?w=1200',
-    suggestion: 'Quick, warm, and easy for a weekday lunch.',
-  },
-  {
-    id: 'noodles-main-2',
-    cuisine: 'noodles',
-    category: 'main',
-    type: 'Main Dish',
-    name: 'Spicy Beef Ramen',
-    price: 18,
-    distanceMinutes: 15,
-    imageUrl: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=1200',
-    suggestion: 'A more filling noodle choice with stronger flavor.',
-  },
+const DEFAULT_CATEGORY_OPTIONS = [
+  { id: 'noodles', icon: '🍜', label: 'Noodles', count: 0 },
+  { id: 'rice', icon: '🍚', label: 'Rice', count: 0 },
+  { id: 'drinks', icon: '🧋', label: 'Drinks', count: 0 },
 ];
 
-const CUISINE_LABELS = {
-  salad: 'Salad',
-  burger: 'Burger',
-  sandwich: 'Sandwich',
-  pizza: 'Pizza',
-  sushi: 'Sushi',
-  pasta: 'Pasta',
-  dessert: 'Dessert',
-  drinks: 'Drinks',
-  noodles: 'Noodles',
-};
+const DEFAULT_DISTANCE_OPTIONS = [
+  { value: '5', label: 'Within 5 min' },
+  { value: '10', label: 'Within 10 min' },
+  { value: '15', label: 'Within 15 min' },
+  { value: '20', label: 'Within 20 min' },
+  { value: '25', label: 'Within 25 min' },
+  { value: '30', label: 'Within 30 min' },
+];
 
-const buildOffers = ({ budget, cuisine, distance }) => {
-  const numericBudget = Number(budget);
-  const numericDistance = Number(distance);
+const buildPriceInfo = (offer) => ({
+  isCombo: false,
+  item1Price: null,
+  item2Price: null,
+  totalPrice: Number(offer.price),
+  displayText: Number.isFinite(Number(offer.price)) ? `$${Number(offer.price).toFixed(2)}` : 'Price unavailable',
+});
 
-  const filteredByCuisine = FOOD_ITEMS.filter(
-    (item) =>
-      item.cuisine === cuisine &&
-      item.price <= numericBudget &&
-      item.distanceMinutes <= numericDistance
-  );
-
-  if (filteredByCuisine.length > 0) {
-    return filteredByCuisine
-      .sort((a, b) => {
-        if (a.category !== b.category) {
-          return a.category === 'main' ? -1 : 1;
-        }
-        if (a.distanceMinutes !== b.distanceMinutes) {
-          return a.distanceMinutes - b.distanceMinutes;
-        }
-        return a.price - b.price;
-      })
-      .map((item) => ({
-        ...item,
-        distance: `${item.distanceMinutes} min walk`,
-      }));
+const buildRestaurants = (offer) => {
+  if (!offer.restaurantName || offer.restaurantName === 'Unknown Restaurant') {
+    return [];
   }
 
-  return FOOD_ITEMS.filter(
-    (item) =>
-      item.price <= numericBudget &&
-      item.distanceMinutes <= numericDistance
-  )
-    .sort((a, b) => {
-      if (a.distanceMinutes !== b.distanceMinutes) {
-        return a.distanceMinutes - b.distanceMinutes;
-      }
-      return a.price - b.price;
-    })
-    .slice(0, 4)
-    .map((item) => ({
-      ...item,
-      distance: `${item.distanceMinutes} min walk`,
-    }));
+  return [
+    {
+      name: offer.restaurantName,
+      mapUrl: offer.googleMapsUrl || '#',
+      type: 'restaurant',
+    },
+  ];
 };
 
 export default function Homepage() {
   const [budget, setBudget] = useState(15);
-  const [cuisine, setCuisine] = useState('salad');
+  const [category, setCategory] = useState('noodles');
   const [distance, setDistance] = useState('10');
+  const [categoryOptions, setCategoryOptions] = useState(DEFAULT_CATEGORY_OPTIONS);
+  const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
+  const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
+  const [currentOffers, setCurrentOffers] = useState([]);
+  const [isOptionsLoading, setIsOptionsLoading] = useState(true);
+  const [isOffersLoading, setIsOffersLoading] = useState(false);
+  const [error, setError] = useState('');
 
-  const currentOffers = useMemo(
-    () => buildOffers({ budget, cuisine, distance }),
-    [budget, cuisine, distance]
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHomepageOptions = async () => {
+      try {
+        setIsOptionsLoading(true);
+        const data = await getHomepageOptions();
+
+        if (!isMounted) return;
+
+        const nextCategoryOptions = data?.categoryOptions?.length
+          ? data.categoryOptions
+          : data?.cuisineOptions?.length
+            ? data.cuisineOptions
+            : DEFAULT_CATEGORY_OPTIONS;
+
+        setCategoryOptions(nextCategoryOptions);
+        setDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS);
+        setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
+
+        if (!nextCategoryOptions.some((option) => option.id === category)) {
+          setCategory(nextCategoryOptions[0]?.id || 'noodles');
+        }
+
+        if (data?.budget?.default) {
+          setBudget(data.budget.default);
+        }
+      } catch (loadError) {
+        if (!isMounted) return;
+        setError(loadError.message || 'Failed to load homepage options.');
+      } finally {
+        if (isMounted) setIsOptionsLoading(false);
+      }
+    };
+
+    loadHomepageOptions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHomepageOffers = async () => {
+      try {
+        setIsOffersLoading(true);
+        const data = await getHomepageOffers({ category, budget, distance });
+
+        if (!isMounted) return;
+
+        setCurrentOffers(data?.offers || []);
+        setError('');
+      } catch (loadError) {
+        if (!isMounted) return;
+        setCurrentOffers([]);
+        setError(loadError.message || 'Failed to load food options.');
+      } finally {
+        if (isMounted) setIsOffersLoading(false);
+      }
+    };
+
+    if (!isOptionsLoading && category) {
+      loadHomepageOffers();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [budget, category, distance, isOptionsLoading]);
+
+  const categoryLabel = useMemo(
+    () => categoryOptions.find((option) => option.id === category)?.label || category,
+    [categoryOptions, category]
   );
-
-  const cuisineLabel = CUISINE_LABELS[cuisine] || cuisine;
 
   return (
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
@@ -329,26 +158,38 @@ export default function Homepage() {
             <h1 className="text-3xl md:text-5xl font-serif text-stone-800 italic leading-tight mb-8 md:mb-12">
               "I have <span className="text-orange-600 font-bold">${budget}</span>
               <br className="hidden sm:block" />
-              and want a <span className="text-orange-600 font-bold">{cuisineLabel}</span>."
+              and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
             </h1>
 
+            {error ? (
+              <div className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
+                {error}
+              </div>
+            ) : null}
+
             <div className="flex flex-col gap-6 md:gap-8 relative z-10">
-              {currentOffers.length > 0 ? (
+              {isOffersLoading ? (
+                Array.from({ length: 3 }).map((_, index) => (
+                  <div key={index} className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm" />
+                ))
+              ) : currentOffers.length > 0 ? (
                 currentOffers.map((offer) => (
-                  <FoodCard
+                  <RecommendationCard
                     key={offer.id}
-                    name={offer.name}
-                    distance={offer.distance}
-                    price={offer.price}
-                    suggestion={offer.suggestion}
-                    image={offer.imageUrl}
-                    mealType={offer.type}
+                    dish={offer.name}
+                    title={offer.name}
+                    reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
+                    fullReason={offer.suggestion}
+                    priceInfo={buildPriceInfo(offer)}
+                    heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
+                    body={offer.suggestion}
+                    restaurants={buildRestaurants(offer)}
                   />
                 ))
               ) : (
                 <div className="text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
                   <span className="text-2xl md:text-3xl block mb-2 md:mb-3">🥺</span>
-                  Budget might be too low. Try increasing it!
+                  No matching menu items found. Try increasing your budget or walking time.
                 </div>
               )}
             </div>
@@ -359,10 +200,14 @@ export default function Homepage() {
           <Search
             budget={budget}
             setBudget={setBudget}
-            cuisine={cuisine}
-            setCuisine={setCuisine}
+            category={category}
+            setCategory={setCategory}
             distance={distance}
             setDistance={setDistance}
+            categoryOptions={categoryOptions}
+            distanceOptions={distanceOptions}
+            budgetMin={budgetRange.min}
+            budgetMax={budgetRange.max}
           />
         </div>
       </main>

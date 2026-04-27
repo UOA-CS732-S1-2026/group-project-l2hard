@@ -1,6 +1,8 @@
 import Restaurant from '../models/Restaurant.model.js';
 import Menu from '../models/Menu.model.js';
 import { deriveRestaurantMetadata, normalizeMenuMetadata } from './normalization.service.js';
+import { attachMenuImage } from './menuImage.service.js';
+import { attachMajorCategory } from './menuCategory.service.js';
 
 export const loadDataset = async () => {
   const [restaurantData, menuData] = await Promise.all([

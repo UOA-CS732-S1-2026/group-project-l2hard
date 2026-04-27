@@ -2,6 +2,8 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { deriveRestaurantMetadata, normalizeMenuMetadata } from './normalization.service.js';
+import { attachMenuImage } from './menuImage.service.js';
+import { attachMajorCategory } from './menuCategory.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -29,7 +31,7 @@ export const loadFileDataset = async ({
       const restaurant = restaurantByIdRaw.get(String(item.restaurantId)) || {};
       const normalized = normalizeMenuMetadata(item, restaurant);
 
-      return {
+      return attachMajorCategory(attachMenuImage({
         id: String(item._id),
         _id: String(item._id),
         name: item.name,
@@ -46,7 +48,7 @@ export const loadFileDataset = async ({
         address: restaurant?.location?.address ?? null,
         distance: item.distance ?? null,
         ...normalized,
-      };
+      }));
     });
 
   const normalizedMenuByRestaurantId = new Map();

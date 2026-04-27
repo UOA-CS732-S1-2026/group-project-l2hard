@@ -1,4 +1,5 @@
 import React from 'react';
+import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard.js';
 
 /**
  * RecommendationCard - A polished, food-focused recommendation card
@@ -112,8 +113,11 @@ export default function RecommendationCard({
       <div className="relative h-56 overflow-hidden bg-linear-to-br from-orange-50 to-amber-50">
         {/* Background image with subtle overlay */}
         <img
-          src={heroImage}
+          src={heroImage || FOOD_CARD_BACKGROUND_SRC}
           alt={displayDish}
+          onError={(event) => {
+            event.currentTarget.src = FOOD_CARD_BACKGROUND_SRC;
+          }}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 

@@ -1,6 +1,77 @@
 import mongoose from 'mongoose';
 import Menu from '../models/Menu.model.js';
 import Restaurant from '../models/Restaurant.model.js';
+import { attachMenuImage } from '../services/menuImage.service.js';
+import { MAJOR_CATEGORY_DEFINITIONS, attachMajorCategory, getMajorCategoryDefinition } from '../services/menuCategory.service.js';
+
+
+const toPlainMenu = (menu) => {
+    const plainMenu = typeof menu?.toObject === 'function' ? menu.toObject() : menu;
+    return attachMajorCategory(attachMenuImage(plainMenu));
+};
+
+const getRestaurantIdValue = (menu = {}) => {
+    const value = menu.restaurantId?._id || menu.restaurantId;
+    return value ? String(value) : null;
+};
+
+const buildRestaurantMap = async () => {
+    const restaurants = await Restaurant.find({ isAvailable: true }).lean();
+    return new Map(restaurants.map((restaurant) => [String(restaurant._id), restaurant]));
+};
+
+const getDistanceMinutes = (restaurant) => {
+    const distance = Number(restaurant?.location?.distanceFromCampus);
+
+    if (!Number.isFinite(distance)) return null;
+
+    return Math.max(1, Math.round(distance));
+};
+
+const buildMenuSuggestion = (offer) => {
+    if (Number.isFinite(offer.price) && offer.price <= 12) {
+        return `Budget-friendly option from ${offer.restaurantName}.`;
+    }
+
+    if (offer.imageUrl) {
+        return `A visual match from ${offer.restaurantName}, based on the current menu data.`;
+    }
+
+    return `Available from ${offer.restaurantName} based on your filters.`;
+};
+
+const formatHomepageOffer = (menu, restaurant = null) => {
+    const plainMenu = toPlainMenu(menu);
+    const distanceMinutes = getDistanceMinutes(restaurant);
+    const offer = {
+        id: String(plainMenu._id || plainMenu.id),
+        menuId: String(plainMenu._id || plainMenu.id),
+        name: plainMenu.name,
+        rawCategory: plainMenu.category,
+        category: plainMenu.majorCategory,
+        categoryLabel: plainMenu.majorCategoryLabel,
+        categoryIcon: plainMenu.majorCategoryIcon,
+        type: plainMenu.majorCategoryLabel || plainMenu.primaryDishType || plainMenu.category || 'Menu Item',
+        price: Number(plainMenu.price),
+        rating: plainMenu.rating,
+        distanceMinutes,
+        restaurantName: restaurant?.name || plainMenu.restaurantName || 'Unknown Restaurant',
+        googleMapsUrl: restaurant?.location?.googleMapsUrl || null,
+        imageGroupKey: plainMenu.imageGroupKey,
+        imageUrl: plainMenu.imageUrl,
+        reasonTags: [
+            plainMenu.majorCategoryLabel || 'Menu Item',
+            Number(plainMenu.price) <= 12 ? 'Budget-friendly' : null,
+        ].filter(Boolean),
+    };
+
+    return {
+        ...offer,
+        distance: offer.distanceMinutes ? `${offer.distanceMinutes} min walk` : 'Distance unknown',
+        suggestion: buildMenuSuggestion(offer),
+    };
+};
+
 
 /**
  * 获取所有菜单项
@@ -41,10 +112,12 @@ export const getAllMenus = async (req, res) => {
             .populate('restaurantId', 'name cuisineTypes rating') // 只获取餐厅的部分字段
             .sort({ rating: -1, price: 1 });
 
+        const menusWithImages = menus.map(toPlainMenu);
+
         res.status(200).json({
             message: 'Menus fetched successfully',
-            count: menus.length,
-            menus
+            count: menusWithImages.length,
+            menus: menusWithImages
         });
     } catch (error) {
         res.status(500).json({
@@ -80,7 +153,7 @@ export const getMenuById = async (req, res) => {
 
         res.status(200).json({
             message: 'Menu fetched successfully',
-            menu
+            menu: toPlainMenu(menu)
         });
     } catch (error) {
         res.status(500).json({
@@ -117,10 +190,12 @@ export const searchMenus = async (req, res) => {
             .populate('restaurantId', 'name rating')
             .sort({ rating: -1 });
 
+        const menusWithImages = menus.map(toPlainMenu);
+
         res.status(200).json({
             message: 'Search completed successfully',
-            count: menus.length,
-            menus
+            count: menusWithImages.length,
+            menus: menusWithImages
         });
     } catch (error) {
         res.status(500).json({
@@ -129,6 +204,132 @@ export const searchMenus = async (req, res) => {
         });
     }
 };
+
+
+/**
+ * 获取首页大项分类选项
+ * GET /api/menus/homepage/options
+ */
+export const getHomepageOptions = async (req, res) => {
+    try {
+        const menus = await Menu.find({ isAvailable: true })
+            .select('name category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price')
+            .lean();
+
+        const countByCategory = new Map();
+
+        menus.forEach((menu) => {
+            const withCategory = attachMajorCategory(menu);
+            countByCategory.set(
+                withCategory.majorCategory,
+                (countByCategory.get(withCategory.majorCategory) || 0) + 1
+            );
+        });
+
+        const categoryOptions = MAJOR_CATEGORY_DEFINITIONS
+            .map((definition) => ({
+                id: definition.id,
+                label: definition.label,
+                icon: definition.icon,
+                count: countByCategory.get(definition.id) || 0,
+            }))
+            .filter((option) => option.count > 0)
+            .sort((a, b) => b.count - a.count);
+
+        const prices = menus
+            .map((menu) => Number(menu.price))
+            .filter((price) => Number.isFinite(price));
+
+        res.status(200).json({
+            message: 'Homepage options fetched successfully',
+            categoryOptions,
+            cuisineOptions: categoryOptions,
+            budget: {
+                min: Math.max(1, Math.floor(Math.min(...prices, 5))),
+                max: Math.max(30, Math.ceil(Math.max(...prices, 100))),
+                default: 15,
+            },
+            distanceOptions: [
+                { value: '5', label: 'Within 5 min' },
+                { value: '10', label: 'Within 10 min' },
+                { value: '15', label: 'Within 15 min' },
+                { value: '20', label: 'Within 20 min' },
+                { value: '25', label: 'Within 25 min' },
+                { value: '30', label: 'Within 30 min' },
+            ],
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to fetch homepage options',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * 获取首页推荐卡片
+ * GET /api/menus/homepage/offers?category=noodles&budget=15&distance=10
+ */
+export const getHomepageOffers = async (req, res) => {
+    try {
+        const selectedCategory = req.query.category || req.query.cuisine;
+        const { budget = 15, distance = 30 } = req.query;
+        const maxPrice = Number(budget);
+        const maxDistance = Number(distance);
+
+        if (selectedCategory && !getMajorCategoryDefinition(selectedCategory)) {
+            return res.status(400).json({
+                message: 'Invalid category',
+                validCategories: MAJOR_CATEGORY_DEFINITIONS.map((definition) => definition.id),
+            });
+        }
+
+        const [menus, restaurantById] = await Promise.all([
+            Menu.find({
+                isAvailable: true,
+                price: { $lte: Number.isFinite(maxPrice) ? maxPrice : 15 },
+            })
+                .sort({ rating: -1, price: 1 })
+                .limit(700)
+                .lean(),
+            buildRestaurantMap(),
+        ]);
+
+        const offers = menus
+            .map((menu) => {
+                const categorizedMenu = toPlainMenu(menu);
+                const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
+                return formatHomepageOffer(categorizedMenu, restaurant);
+            })
+            .filter((offer) => !selectedCategory || offer.category === selectedCategory)
+            .filter((offer) => !Number.isFinite(maxDistance) || offer.distanceMinutes === null || offer.distanceMinutes <= maxDistance)
+            .sort((a, b) => {
+                const imageDiff = Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
+                if (imageDiff !== 0) return imageDiff;
+
+                const distanceDiff = (a.distanceMinutes ?? 999) - (b.distanceMinutes ?? 999);
+                if (distanceDiff !== 0) return distanceDiff;
+
+                const ratingDiff = (b.rating || 0) - (a.rating || 0);
+                if (ratingDiff !== 0) return ratingDiff;
+
+                return a.price - b.price;
+            })
+            .slice(0, 6);
+
+        res.status(200).json({
+            message: 'Homepage offers fetched successfully',
+            count: offers.length,
+            offers,
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to fetch homepage offers',
+            error: error.message
+        });
+    }
+};
+
 
 /**
  * 创建新菜单项
