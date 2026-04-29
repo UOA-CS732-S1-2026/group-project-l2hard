@@ -32,6 +32,22 @@ const userProfileSchema = new Schema(
                 trim: true
             }
         ],
+        dislikedItems: [
+            {
+                type: String,
+                trim: true
+            }
+        ],
+        preferredDrinks: [
+            {
+                type: String,
+                trim: true
+            }
+        ],
+        agentMemory: {
+            type: Schema.Types.Mixed,
+            default: {}
+        },
         resetToDefault: {
             type: Boolean,
             default: false
