@@ -13,6 +13,16 @@ const conversationSchema = new Schema(
             type: String,
             trim: true,
             default: ""
+        },
+        sessionKey: {
+            type: String,
+            trim: true,
+            default: ""
+        },
+        summary: {
+            type: String,
+            trim: true,
+            default: ""
         }
     },
     {
@@ -22,6 +32,7 @@ const conversationSchema = new Schema(
 );
 
 conversationSchema.index({ userId: 1, createdAt: -1 });
+conversationSchema.index({ userId: 1, sessionKey: 1 });
 
 const Conversation = model("Conversation", conversationSchema);
 
