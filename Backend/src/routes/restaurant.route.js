@@ -1,4 +1,5 @@
 import express from 'express';
+import protect from '../middleware/auth.middleware.js'; // 引入身份验证中间件
 import {
     getAllRestaurants,
     getRestaurantById,
@@ -16,56 +17,35 @@ const router = express.Router();
 // =====================================================
 
 /**
- * GET /api/restaurants
- * 获取所有餐厅，支持筛选
- * 查询参数示例: ?priceRange=low&isCampusVendor=true
+ * 公开路由 (无需登录即可访问)
  */
+
+// GET /api/restaurants - 获取所有餐厅，支持筛选
 router.get('/', getAllRestaurants);
 
-/**
- * GET /api/restaurants/search/query?q=pizza
- * 搜索餐厅（按名称或菜系）
- * 注意：必须在ID路由之前定义，否则search会被当作ID处理
- */
-router.get('/search/query', searchRestaurants);
+// GET /api/restaurants/search?q=pizza - 搜索餐厅
+// 注意：必须在 /:id 路由之前定义
+router.get('/search', searchRestaurants);
 
-/**
- * GET /api/restaurants/:id
- * 获取单个餐厅的详细信息
- */
+// GET /api/restaurants/:id - 获取单个餐厅详情
 router.get('/:id', getRestaurantById);
 
-/**
- * GET /api/restaurants/:id/menus
- * 获取某个餐厅的所有菜单项
- * 这是一个关键接口，用于展示餐厅的所有菜品
- */
+// GET /api/restaurants/:id/menus - 获取餐厅的所有菜品
 router.get('/:id/menus', getRestaurantMenus);
 
-/**
- * POST /api/restaurants
- * 创建新餐厅（管理员功能）
- * 请求体示例:
- * {
- *   "name": "Italian Restaurant",
- *   "location": { "address": "123 Main St", "geo": { "type": "Point", "coordinates": [174.77, -41.29] } },
- *   "cuisineTypes": ["italian", "pasta"],
- *   "priceRange": "medium",
- *   "isCampusVendor": false
- * }
- */
-router.post('/', createRestaurant);
 
 /**
- * PUT /api/restaurants/:id
- * 更新餐厅信息
+ * 受保护路由 (需要 JWT Token 才能操作)
+ * 管理员功能：创建、更新、删除餐厅
  */
-router.put('/:id', updateRestaurant);
 
-/**
- * DELETE /api/restaurants/:id
- * 删除餐厅及其所有菜单项
- */
-router.delete('/:id', deleteRestaurant);
+// POST /api/restaurants
+router.post('/', protect, createRestaurant);
+
+// PUT /api/restaurants/:id
+router.put('/:id', protect, updateRestaurant);
+
+// DELETE /api/restaurants/:id
+router.delete('/:id', protect, deleteRestaurant);
 
 export default router;
