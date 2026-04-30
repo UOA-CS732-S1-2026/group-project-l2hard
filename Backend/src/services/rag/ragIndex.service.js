@@ -209,6 +209,22 @@ export const getRagIndexState = () => ({
 
 export const getRagIndexSnapshot = () => state;
 
+export const resetRagIndexForTesting = () => {
+  state.ready = false;
+  state.loading = false;
+  state.loadedAt = null;
+  state.lastIndexedAt = null;
+  state.datasetSignature = null;
+  state.documentCount = 0;
+  state.chunkCount = 0;
+  state.vectorEntryCount = 0;
+  state.chunkVectorEntryCount = 0;
+  state.docs = [];
+  state.chunks = [];
+  state.documentStore = new InMemoryVectorStore([]);
+  state.chunkStore = new InMemoryVectorStore([]);
+};
+
 export const readPersistedRagStatus = async () => {
   try {
     const content = await fs.readFile(STATUS_PATH, 'utf8');

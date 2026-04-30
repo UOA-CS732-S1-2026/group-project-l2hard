@@ -4,8 +4,15 @@
     "name": "NEEDO University of Auckland I PASTA & PIZZA",
     "location": {
       "address": "University of Auckland Campus",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/fL21VZKjzjtzB9qa8"
+      "distanceFromCampus": 0.034,
+      "googleMapsUrl": "https://maps.app.goo.gl/fL21VZKjzjtzB9qa8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7698088,
+          -36.8521461
+        ]
+      }
     },
     "cuisineTypes": [
       "pizza",
@@ -13,7 +20,7 @@
       "italian"
     ],
     "priceRange": "low",
-    "rating": 4.0,
+    "rating": 4,
     "openingHours": [],
     "isCampusVendor": true,
     "isAvailable": true
@@ -23,8 +30,15 @@
     "name": "Gong cha (UOA)",
     "location": {
       "address": "University of Auckland Campus",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/y8mfUYZLBxHvMtzy8"
+      "distanceFromCampus": 0.017,
+      "googleMapsUrl": "https://maps.app.goo.gl/y8mfUYZLBxHvMtzy8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7693531,
+          -36.8521518
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -41,8 +55,15 @@
     "name": "TANK Auckland university",
     "location": {
       "address": "University of Auckland Campus",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/jC7qcxHUXrKnadnF8"
+      "distanceFromCampus": 0.03,
+      "googleMapsUrl": "https://maps.app.goo.gl/jC7qcxHUXrKnadnF8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7691864,
+          -36.8521762
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -50,7 +71,7 @@
       "healthy"
     ],
     "priceRange": "medium",
-    "rating": 4.0,
+    "rating": 4,
     "openingHours": [],
     "isCampusVendor": true,
     "isAvailable": true
@@ -60,8 +81,15 @@
     "name": "Hello Food Limited",
     "location": {
       "address": "University of Auckland Campus",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA"
+      "distanceFromCampus": 0.041,
+      "googleMapsUrl": "https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7689949,
+          -36.8520593
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese",
@@ -78,8 +106,15 @@
     "name": "ChiChop",
     "location": {
       "address": "University of Auckland Campus",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9"
+      "distanceFromCampus": 0.039,
+      "googleMapsUrl": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7691516,
+          -36.85177
+        ]
+      }
     },
     "cuisineTypes": [
       "drink"
@@ -95,8 +130,15 @@
     "name": "CONSCIOUS EAT",
     "location": {
       "address": "University of Auckland Campus",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6"
+      "distanceFromCampus": 0.058,
+      "googleMapsUrl": "https://maps.app.goo.gl/tutzwKjjF1T2zatx6",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7688827,
+          -36.8522668
+        ]
+      }
     },
     "cuisineTypes": [
       "drink"
@@ -112,8 +154,15 @@
     "name": "Standing Room Espresso Symonds Street",
     "location": {
       "address": "Symond Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/CY6t6brawpEsVZeM8"
+      "distanceFromCampus": 0.29,
+      "googleMapsUrl": "https://maps.app.goo.gl/CY6t6brawpEsVZeM8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.767781,
+          -36.8542548
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -131,8 +180,15 @@
     "name": "Starbucks Symonds Street",
     "location": {
       "address": "Symond Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/27VroSCvSQ7n4sWu9"
+      "distanceFromCampus": 0.333,
+      "googleMapsUrl": "https://maps.app.goo.gl/27VroSCvSQ7n4sWu9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7674497,
+          -36.8545517
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -149,8 +205,15 @@
     "name": "Pita Pit Symonds Street",
     "location": {
       "address": "Symond Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/F9cR2hbKU8XCjXye7"
+      "distanceFromCampus": 0.391,
+      "googleMapsUrl": "https://maps.app.goo.gl/F9cR2hbKU8XCjXye7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7670188,
+          -36.8549456
+        ]
+      }
     },
     "cuisineTypes": [
       "drink"
@@ -166,8 +229,15 @@
     "name": "Subway",
     "location": {
       "address": "Paul Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/P49ytmvbHbEE4e1eA"
+      "distanceFromCampus": 0.278,
+      "googleMapsUrl": "https://maps.app.goo.gl/P49ytmvbHbEE4e1eA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7677412,
+          -36.8541133
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"
@@ -183,8 +253,15 @@
     "name": "The Daily Meetery",
     "location": {
       "address": "Paul Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/cxXCgT6F4XLdh3ak7"
+      "distanceFromCampus": 0.289,
+      "googleMapsUrl": "https://maps.app.goo.gl/cxXCgT6F4XLdh3ak7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7675773,
+          -36.854143
+        ]
+      }
     },
     "cuisineTypes": [
       "japanese",
@@ -201,8 +278,15 @@
     "name": "Sensational Chicken Mount St",
     "location": {
       "address": "Mount Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/keKh8WTUSGLXviub9"
+      "distanceFromCampus": 0.369,
+      "googleMapsUrl": "https://maps.app.goo.gl/keKh8WTUSGLXviub9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7666869,
+          -36.854492
+        ]
+      }
     },
     "cuisineTypes": [
       "drink"
@@ -218,8 +302,15 @@
     "name": "Ikkyu Japanese Restaurant",
     "location": {
       "address": "Mount Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/bE3VEGt2RZXrevANA"
+      "distanceFromCampus": 0.384,
+      "googleMapsUrl": "https://maps.app.goo.gl/bE3VEGt2RZXrevANA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7665521,
+          -36.8545798
+        ]
+      }
     },
     "cuisineTypes": [
       "japanese"
@@ -235,8 +326,15 @@
     "name": "Gallery Café",
     "location": {
       "address": "Kitchener Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/Jiziq5E3RLjXVE2M9"
+      "distanceFromCampus": 0.307,
+      "googleMapsUrl": "https://maps.app.goo.gl/Jiziq5E3RLjXVE2M9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7662233,
+          -36.8510582
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese",
@@ -253,8 +351,15 @@
     "name": "PotXpress Hotpot Buffet 小锅快线 – CBD",
     "location": {
       "address": "Kitchener Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/fxLufchtsGQrudky9"
+      "distanceFromCampus": 0.343,
+      "googleMapsUrl": "https://maps.app.goo.gl/fxLufchtsGQrudky9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7662334,
+          -36.8503323
+        ]
+      }
     },
     "cuisineTypes": [
       "buffet"
@@ -270,8 +375,15 @@
     "name": "Changan Burger",
     "location": {
       "address": "Kitchener Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6"
+      "distanceFromCampus": 0.354,
+      "googleMapsUrl": "https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7664203,
+          -36.8499616
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese",
@@ -288,8 +400,15 @@
     "name": "Meeso Coffee",
     "location": {
       "address": "Kitchener Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/owWkXtC56htmx6JX7"
+      "distanceFromCampus": 0.369,
+      "googleMapsUrl": "https://maps.app.goo.gl/owWkXtC56htmx6JX7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7664184,
+          -36.849763
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -307,8 +426,15 @@
     "name": "Oodles 老白家兰州牛肉面(CBD)",
     "location": {
       "address": "Kitchener Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8"
+      "distanceFromCampus": 0.37,
+      "googleMapsUrl": "https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7664106,
+          -36.849761
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese"
@@ -324,8 +450,15 @@
     "name": "Scarecrow Mediterranean Cafe",
     "location": {
       "address": "Kitchener Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/zYR23JEM5wQfaasP8"
+      "distanceFromCampus": 0.374,
+      "googleMapsUrl": "https://maps.app.goo.gl/zYR23JEM5wQfaasP8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7665544,
+          -36.8495906
+        ]
+      }
     },
     "cuisineTypes": [
       "cafe"
@@ -341,8 +474,15 @@
     "name": "Pocha CBD",
     "location": {
       "address": "Kitchener Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/1S6xGi1S6YUPmspW8"
+      "distanceFromCampus": 0.438,
+      "googleMapsUrl": "https://maps.app.goo.gl/1S6xGi1S6YUPmspW8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7676845,
+          -36.8483459
+        ]
+      }
     },
     "cuisineTypes": [
       "korean"
@@ -358,8 +498,15 @@
     "name": "Eden Noodles",
     "location": {
       "address": "Wellesy Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/Bztaw4fuVeHivD9RA"
+      "distanceFromCampus": 0.362,
+      "googleMapsUrl": "https://maps.app.goo.gl/Bztaw4fuVeHivD9RA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7655698,
+          -36.8510645
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese"
@@ -375,8 +522,15 @@
     "name": "Chom Na Thai Food",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/dTG89s7KCkTApzfZ7"
+      "distanceFromCampus": 0.375,
+      "googleMapsUrl": "https://maps.app.goo.gl/dTG89s7KCkTApzfZ7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7654341,
+          -36.8510045
+        ]
+      }
     },
     "cuisineTypes": [
       "thai"
@@ -392,8 +546,15 @@
     "name": "Patch Cafe - Lorne St",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/ghZgsSqqTdtXJSSE9"
+      "distanceFromCampus": 0.375,
+      "googleMapsUrl": "https://maps.app.goo.gl/ghZgsSqqTdtXJSSE9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7655605,
+          -36.8507499
+        ]
+      }
     },
     "cuisineTypes": [
       "cafe"
@@ -409,8 +570,15 @@
     "name": "Little Panda Takeaway",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/9T1VmSEztUNhTGY39"
+      "distanceFromCampus": 0.396,
+      "googleMapsUrl": "https://maps.app.goo.gl/9T1VmSEztUNhTGY39",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7652457,
+          -36.8508827
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese"
@@ -426,8 +594,15 @@
     "name": "来来凉皮Lailai Liang Pi",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA"
+      "distanceFromCampus": 0.403,
+      "googleMapsUrl": "https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7651551,
+          -36.850889
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese"
@@ -443,8 +618,15 @@
     "name": "Saigon Chill",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/vH2Bkug76MybsBzf6"
+      "distanceFromCampus": 0.379,
+      "googleMapsUrl": "https://maps.app.goo.gl/vH2Bkug76MybsBzf6",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7656155,
+          -36.8505584
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese"
@@ -460,8 +642,15 @@
     "name": "ssam jang",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/XTG1iybfMFoWfCGNA"
+      "distanceFromCampus": 0.378,
+      "googleMapsUrl": "https://maps.app.goo.gl/XTG1iybfMFoWfCGNA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7657216,
+          -36.8503976
+        ]
+      }
     },
     "cuisineTypes": [
       "korean"
@@ -477,8 +666,15 @@
     "name": "WUCHA LORNE STREET 悟茶",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/7fN87cvrkswtTGqM6"
+      "distanceFromCampus": 0.383,
+      "googleMapsUrl": "https://maps.app.goo.gl/7fN87cvrkswtTGqM6",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7656916,
+          -36.8503486
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -495,8 +691,15 @@
     "name": "Paskatsu",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/fXZgyX8jFbmiVy228"
+      "distanceFromCampus": 0.384,
+      "googleMapsUrl": "https://maps.app.goo.gl/fXZgyX8jFbmiVy228",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7657912,
+          -36.8502037
+        ]
+      }
     },
     "cuisineTypes": [
       "japanese"
@@ -512,8 +715,15 @@
     "name": "Biang Biang City",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8"
+      "distanceFromCampus": 0.412,
+      "googleMapsUrl": "https://maps.app.goo.gl/oVu8FhECQJCXngXc8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7655682,
+          -36.8500185
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese"
@@ -529,8 +739,15 @@
     "name": "Wheatz Bakery",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/y9co8djx2pRRrkv26"
+      "distanceFromCampus": 0.409,
+      "googleMapsUrl": "https://maps.app.goo.gl/y9co8djx2pRRrkv26",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7656681,
+          -36.8499427
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"
@@ -546,8 +763,15 @@
     "name": "Plus chicken",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/LjV8eLU1cz7GCGHW9"
+      "distanceFromCampus": 0.409,
+      "googleMapsUrl": "https://maps.app.goo.gl/LjV8eLU1cz7GCGHW9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.765706,
+          -36.8498971
+        ]
+      }
     },
     "cuisineTypes": [
       "korean"
@@ -563,8 +787,15 @@
     "name": "TSUJIRI Lorne Street",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/DBQbSG3MQ66WW3mZA"
+      "distanceFromCampus": 0.384,
+      "googleMapsUrl": "https://maps.app.goo.gl/DBQbSG3MQ66WW3mZA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7659519,
+          -36.8500125
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"
@@ -580,8 +811,15 @@
     "name": "Meet Fresh",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/rZ4AJiB39hBJwNDh7"
+      "distanceFromCampus": 0.396,
+      "googleMapsUrl": "https://maps.app.goo.gl/rZ4AJiB39hBJwNDh7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7660067,
+          -36.8497672
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"
@@ -597,8 +835,15 @@
     "name": "苏小雨 Sue's Dim Sum",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/AzB9g8TFi7Ty1uzVA"
+      "distanceFromCampus": 0.4,
+      "googleMapsUrl": "https://maps.app.goo.gl/AzB9g8TFi7Ty1uzVA",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7660932,
+          -36.8496305
+        ]
+      }
     },
     "cuisineTypes": [
       "chinese"
@@ -614,8 +859,15 @@
     "name": "Yoshizawa Japanese Restaurant",
     "location": {
       "address": "Lorne Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/ydcBrRSKebND9ey7A"
+      "distanceFromCampus": 0.433,
+      "googleMapsUrl": "https://maps.app.goo.gl/ydcBrRSKebND9ey7A",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7658897,
+          -36.8493784
+        ]
+      }
     },
     "cuisineTypes": [
       "japanese"
@@ -631,8 +883,15 @@
     "name": "椰椰制造厂COCONUT FACTORY CBD",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/toffKYvoHA9ikE5W7"
+      "distanceFromCampus": 0.469,
+      "googleMapsUrl": "https://maps.app.goo.gl/toffKYvoHA9ikE5W7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.766134,
+          -36.8487518
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"
@@ -648,8 +907,15 @@
     "name": "Chahalo 茶话弄",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/NBugaGeZL1uGFPAS7"
+      "distanceFromCampus": 0.48,
+      "googleMapsUrl": "https://maps.app.goo.gl/NBugaGeZL1uGFPAS7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7662462,
+          -36.8485537
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -666,8 +932,15 @@
     "name": "Koiya Japanese Restaurant",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/8bcusFZC1XcUhtSX7"
+      "distanceFromCampus": 0.465,
+      "googleMapsUrl": "https://maps.app.goo.gl/8bcusFZC1XcUhtSX7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7665315,
+          -36.8485568
+        ]
+      }
     },
     "cuisineTypes": [
       "japanese"
@@ -683,8 +956,15 @@
     "name": "Sunflower Thai Vegan Restaurant",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/7hWDdh6UheSoqbbo6"
+      "distanceFromCampus": 0.468,
+      "googleMapsUrl": "https://maps.app.goo.gl/7hWDdh6UheSoqbbo6",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.766512,
+          -36.848535
+        ]
+      }
     },
     "cuisineTypes": [
       "thai",
@@ -701,8 +981,15 @@
     "name": "The Shelf",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/Y8aR88gFdAWLD3aj6"
+      "distanceFromCampus": 0.477,
+      "googleMapsUrl": "https://maps.app.goo.gl/Y8aR88gFdAWLD3aj6",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7664402,
+          -36.848478
+        ]
+      }
     },
     "cuisineTypes": [
       "cafe"
@@ -718,8 +1005,15 @@
     "name": "Dong De Moon",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/v5rssnftQgspSk5a7"
+      "distanceFromCampus": 0.5,
+      "googleMapsUrl": "https://maps.app.goo.gl/v5rssnftQgspSk5a7",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7665505,
+          -36.8481722
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"
@@ -735,8 +1029,15 @@
     "name": "The Coffee Club High Street",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/41q9jMYmesLoyzhX8"
+      "distanceFromCampus": 0.502,
+      "googleMapsUrl": "https://maps.app.goo.gl/41q9jMYmesLoyzhX8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.766559,
+          -36.848145
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -754,8 +1055,15 @@
     "name": "BannSang Korean Restaurant",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/rK1Pr68CeEEyKJu9A"
+      "distanceFromCampus": 0.511,
+      "googleMapsUrl": "https://maps.app.goo.gl/rK1Pr68CeEEyKJu9A",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7663531,
+          -36.8481597
+        ]
+      }
     },
     "cuisineTypes": [
       "korean"
@@ -771,8 +1079,15 @@
     "name": "The Don",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/K3c6A9nb2ZfLuKkN9"
+      "distanceFromCampus": 0.518,
+      "googleMapsUrl": "https://maps.app.goo.gl/K3c6A9nb2ZfLuKkN9",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7662765,
+          -36.8481246
+        ]
+      }
     },
     "cuisineTypes": [
       "japanese"
@@ -788,8 +1103,15 @@
     "name": "麥吉 Machi Machi CBD",
     "location": {
       "address": "High Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8"
+      "distanceFromCampus": 0.507,
+      "googleMapsUrl": "https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7665692,
+          -36.8480919
+        ]
+      }
     },
     "cuisineTypes": [
       "drink",
@@ -806,8 +1128,15 @@
     "name": "Onslow",
     "location": {
       "address": "Princess Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/h5adAzXQh2xq5jj46"
+      "distanceFromCampus": 0.484,
+      "googleMapsUrl": "https://maps.app.goo.gl/h5adAzXQh2xq5jj46",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7699566,
+          -36.8476853
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"
@@ -823,8 +1152,15 @@
     "name": "Go Ramen",
     "location": {
       "address": "Durham Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77"
+      "distanceFromCampus": 0.503,
+      "googleMapsUrl": "https://maps.app.goo.gl/7fxfoQBpuDvRFNN77",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.766089,
+          -36.8483859
+        ]
+      }
     },
     "cuisineTypes": [
       "japanese"
@@ -840,8 +1176,15 @@
     "name": "Gilt Brasserie",
     "location": {
       "address": "Chancery Street",
-      "distanceFromCampus": null,
-      "googleMapsUrl": "https://maps.app.goo.gl/xBeNWibtytsFdoR36"
+      "distanceFromCampus": 0.526,
+      "googleMapsUrl": "https://maps.app.goo.gl/xBeNWibtytsFdoR36",
+      "geo": {
+        "type": "Point",
+        "coordinates": [
+          174.7671961,
+          -36.8476549
+        ]
+      }
     },
     "cuisineTypes": [
       "restaurant"

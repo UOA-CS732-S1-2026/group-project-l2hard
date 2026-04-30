@@ -1,0 +1,33 @@
+import { describe, expect, it } from 'vitest';
+import { createPlan } from '../../../src/services/agent/planning/planner.service.js';
+import { ACTION_TYPES } from '../../../src/services/agent/actions/actionTypes.js';
+
+describe('Forkcast agent planner', () => {
+  it('selects combo action for food and drink budget requests', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'Can I get salad and lemon tea under $20?' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.RECOMMEND_COMBO);
+    expect(plan.toolsRequired).toContain('COMBO_BUILDER');
+  });
+
+  it('selects dataset count action for count questions', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'How many restaurants do you have?' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.ANSWER_DATASET_COUNT);
+  });
+
+  it('keeps correction as an explicit action', () => {
+    const plan = createPlan({
+      messages: [
+        { role: 'user', content: 'I want a drink under $8' },
+        { role: 'user', content: 'not bubble tea' },
+      ],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.HANDLE_CORRECTION);
+  });
+});
