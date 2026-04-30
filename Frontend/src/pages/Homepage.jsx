@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { LayoutDashboard, Lightbulb } from 'lucide-react';
 import Navbar from '../component/Navbar';
 import Search from '../component/Search';
 import FoodCard from '../component/FoodCard';
@@ -291,9 +293,12 @@ const buildOffers = ({ budget, cuisine, distance }) => {
 };
 
 export default function Homepage() {
-  const [budget, setBudget] = useState(15);
-  const [cuisine, setCuisine] = useState('salad');
-  const [distance, setDistance] = useState('10');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const initialContext = location.state || {};
+  const [budget, setBudget] = useState(initialContext.budget || 15);
+  const [cuisine, setCuisine] = useState(initialContext.cuisine || 'salad');
+  const [distance, setDistance] = useState(initialContext.distance || '10');
 
   const currentOffers = useMemo(
     () => buildOffers({ budget, cuisine, distance }),
@@ -301,6 +306,7 @@ export default function Homepage() {
   );
 
   const cuisineLabel = CUISINE_LABELS[cuisine] || cuisine;
+  const searchContext = { budget, cuisine, distance };
 
   return (
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
@@ -324,6 +330,24 @@ export default function Homepage() {
               <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
                 Let&apos;s find your perfect meal around UoA.
               </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/dashboard', { state: searchContext })}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-white/75 px-4 py-2.5 text-sm font-black text-orange-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-50 active:scale-95"
+                >
+                  <LayoutDashboard size={17} />
+                  Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/feedback')}
+                  className="inline-flex items-center gap-2 rounded-2xl border border-lime-200 bg-white/75 px-4 py-2.5 text-sm font-black text-lime-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-lime-50 active:scale-95"
+                >
+                  <Lightbulb size={17} />
+                  Feedback
+                </button>
+              </div>
             </div>
 
             <h1 className="text-3xl md:text-5xl font-serif text-stone-800 italic leading-tight mb-8 md:mb-12">

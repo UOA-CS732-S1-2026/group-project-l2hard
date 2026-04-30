@@ -49,7 +49,11 @@ export default function Navbar() {
 
   const isHome = location.pathname === '/';
   const isChat = location.pathname === '/chat';
+  const isDashboard = location.pathname === '/dashboard';
+  const isFeedback = location.pathname === '/feedback';
   const isPreferences = location.pathname === '/preferences';
+  const isFavorites = location.pathname === '/favorites';
+  const isHistory = location.pathname === '/history';
   const isOurStory = location.pathname === '/our-story';
 
   return (
@@ -98,9 +102,9 @@ export default function Navbar() {
         <nav className="flex flex-col gap-1.5 mb-8">
           <NavItem icon="🏠" label="Home" onClick={() => goTo('/')} active={isHome} />
           <NavItem icon="💬" label="Chat" onClick={() => goTo('/chat')} active={isChat} />
-          <NavItem icon="📊" label="Dashboard" onClick={() => setIsMobileMenuOpen(false)} />
+          <NavItem icon="📊" label="Dashboard" onClick={() => goTo('/dashboard')} active={isDashboard} />
           <NavItem icon="📖" label="Our Story" onClick={() => goTo('/our-story')} active={isOurStory} />
-          <NavItem icon="💡" label="Feedback" onClick={() => setIsMobileMenuOpen(false)} />
+          <NavItem icon="💡" label="Feedback" onClick={() => goTo('/feedback')} active={isFeedback} />
         </nav>
 
         <div className="flex items-center gap-3 mb-6 px-3">
@@ -113,8 +117,8 @@ export default function Navbar() {
 
         <nav className="flex flex-col gap-1.5 mb-8 md:mb-0">
           <NavItem icon="⚙️" label="Preferences" onClick={() => goTo('/preferences')} active={isPreferences} />
-          <NavItem icon="❤️" label="Favorites" onClick={() => setIsMobileMenuOpen(false)} />
-          <NavItem icon="🕒" label="History" onClick={() => setIsMobileMenuOpen(false)} />
+          <NavItem icon="❤️" label="Favorites" onClick={() => goTo('/favorites')} active={isFavorites} />
+          <NavItem icon="🕒" label="History" onClick={() => goTo('/history')} active={isHistory} />
         </nav>
 
         <div className="mt-auto md:pt-6 border-t border-stone-100/80">
