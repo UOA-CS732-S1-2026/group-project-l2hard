@@ -4,13 +4,15 @@
   "main": "src/app.js",
   "type": "module",
   "scripts": {
-    "start": "node src/app.js",
-    "dev": "node src/app.js",
+    "start": "node src/server.js",
+    "dev": "node src/server.js",
     "seed": "node src/seed.js",
     "reindex:embeddings": "node src/scripts/reindexEmbeddings.js",
     "eval:ai": "node eval/runners/runAiEval.js",
     "eval:ai:save": "node eval/runners/runAiEval.js --save",
     "eval:ai:compare": "node eval/helpers/evalComparison.js",
+    "test:api": "vitest run --config vitest.api.config.js",
+    "test:api:watch": "vitest --config vitest.api.config.js",
     "test:ai:real": "vitest run --config vitest.integration.config.js",
     "test:ai:real:watch": "vitest --config vitest.integration.config.js",
     "restaurants:geo": "node src/scripts/updateRestaurantGeo.js"
@@ -28,6 +30,8 @@
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^4.1.4",
+    "mongodb-memory-server": "^11.1.0",
+    "supertest": "^7.2.2",
     "vitest": "^4.1.4"
   }
 }
