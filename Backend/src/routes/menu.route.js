@@ -21,8 +21,6 @@ router.get('/', getAllMenus);
 router.get('/search', searchMenus); 
 
 router.get('/stats/categories', getCategoryStats);
-<<<<<<< HEAD
-=======
 
 /**
  * GET /api/menus/homepage/options
@@ -40,7 +38,6 @@ router.get('/homepage/offers', getHomepageOffers);
  * GET /api/menus/:id
  * 获取单个菜单项的详细信息
  */
->>>>>>> main
 router.get('/:id', getMenuById);
 
 // 受保护路由：增加 protect 中间件
