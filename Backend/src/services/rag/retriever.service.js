@@ -93,6 +93,24 @@ const isComboMealCandidate = (candidate = {}) => {
   return /(combo|meal deal|set meal)/.test(text) || candidate.primaryDishType === 'combo';
 };
 
+const hasValidCandidatePrice = (candidate = {}) => {
+  if (candidate.price === null || candidate.price === undefined || candidate.price === '') return true;
+  const price = Number(candidate.price);
+  return Number.isFinite(price) && price >= 0;
+};
+
+const dedupeCandidates = (candidates = []) => {
+  const seen = new Set();
+  return candidates.filter((candidate) => {
+    const key = [candidate.name, candidate.restaurantName, candidate.price]
+      .map((value) => String(value ?? '').toLowerCase().trim())
+      .join('|');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 const toCandidateFromDocument = (document = {}, score = 0) => {
   const source = document?.source;
   const metadata = document?.metadata || {};
@@ -281,8 +299,14 @@ const scoreDrinkCandidate = (candidate = {}, query = {}) => {
 
 const buildComboCandidate = (foodCandidates = [], drinkCandidates = [], query = {}) => {
   if (!(query.isComboRequest || query.intent === 'combo')) return null;
-  const sortedFoods = [...foodCandidates].filter((item) => !item.isAddon && !item.isDrink).sort((a, b) => scoreFoodCandidate(b, query) - scoreFoodCandidate(a, query)).slice(0, 6);
-  const sortedDrinks = [...drinkCandidates].filter((item) => isPureDrinkCandidate(item) && item.isDrink).sort((a, b) => scoreDrinkCandidate(b, query) - scoreDrinkCandidate(a, query)).slice(0, 6);
+  const sortedFoods = dedupeCandidates([...foodCandidates])
+    .filter((item) => !item.isAddon && !item.isDrink && hasValidCandidatePrice(item))
+    .sort((a, b) => scoreFoodCandidate(b, query) - scoreFoodCandidate(a, query))
+    .slice(0, 6);
+  const sortedDrinks = dedupeCandidates([...drinkCandidates])
+    .filter((item) => isPureDrinkCandidate(item) && item.isDrink && hasValidCandidatePrice(item))
+    .sort((a, b) => scoreDrinkCandidate(b, query) - scoreDrinkCandidate(a, query))
+    .slice(0, 6);
 
   let best = null;
   for (const food of sortedFoods) {
@@ -315,12 +339,12 @@ const buildComboCandidate = (foodCandidates = [], drinkCandidates = [], query = 
 const buildFallbackComboCandidate = (foodCandidates = [], drinkCandidates = [], query = {}) => {
   if (!(query.isComboRequest || query.intent === 'combo')) return null;
 
-  const sortedFoods = [...foodCandidates]
-    .filter((item) => !item.isAddon && !item.isDrink)
+  const sortedFoods = dedupeCandidates([...foodCandidates])
+    .filter((item) => !item.isAddon && !item.isDrink && hasValidCandidatePrice(item))
     .sort((a, b) => scoreFoodCandidate(b, query) - scoreFoodCandidate(a, query))
     .slice(0, 8);
-  const sortedDrinks = [...drinkCandidates]
-    .filter((item) => isPureDrinkCandidate(item) && item.isDrink && !isComboMealCandidate(item))
+  const sortedDrinks = dedupeCandidates([...drinkCandidates])
+    .filter((item) => isPureDrinkCandidate(item) && item.isDrink && !isComboMealCandidate(item) && hasValidCandidatePrice(item))
     .sort((a, b) => scoreDrinkCandidate(b, query) - scoreDrinkCandidate(a, query))
     .slice(0, 8);
 
@@ -619,10 +643,14 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
     || buildFallbackComboCandidate(rerankedFoodCandidates, rerankedDrinkCandidates, query);
 
   let topMenuCandidates = [];
-  if (query.intent === 'drink') topMenuCandidates = rerankedDrinkCandidates.filter((item) => item.isDrink && isPureDrinkCandidate(item) && !isComboMealCandidate(item)).slice(0, 5);
-  else if (query.intent === 'food') topMenuCandidates = rerankedFoodCandidates.filter((item) => !item.isDrink).slice(0, 5);
-  else if (query.intent === 'combo') topMenuCandidates = rerankedFoodCandidates.filter((item) => !item.isDrink).slice(0, 5);
-  else topMenuCandidates = rerankedFoodCandidates.slice(0, 5);
+  if (query.intent === 'drink') topMenuCandidates = rerankedDrinkCandidates.filter((item) => item.isDrink && isPureDrinkCandidate(item) && !isComboMealCandidate(item));
+  else if (query.intent === 'food') topMenuCandidates = rerankedFoodCandidates.filter((item) => !item.isDrink);
+  else if (query.intent === 'combo') topMenuCandidates = rerankedFoodCandidates.filter((item) => !item.isDrink);
+  else topMenuCandidates = rerankedFoodCandidates;
+
+  topMenuCandidates = dedupeCandidates(topMenuCandidates)
+    .filter(hasValidCandidatePrice)
+    .slice(0, 5);
 
   const topRestaurantCandidates = restaurantDocuments
     .map((document) => ({
