@@ -402,6 +402,8 @@ const buildStructuredCards = (structuredContent) =>
               name: recommendation.restaurant_name || recommendation.restaurantName || 'Restaurant',
               mapUrl: recommendation.map_url,
               type: 'restaurant',
+              distanceLabel: recommendation.distanceLabel || null,
+              distanceMinutes: recommendation.distanceMinutes ?? null,
             },
           ]
         : [];
@@ -433,7 +435,13 @@ const buildStructuredCards = (structuredContent) =>
               : 'Price unavailable',
           },
       body: recommendation.reason || '',
-      restaurants,
+      distanceLabel: recommendation.distanceLabel || null,
+      distanceMinutes: recommendation.distanceMinutes ?? null,
+      restaurants: restaurants.map((restaurant) => ({
+        ...restaurant,
+        distanceLabel: restaurant.distanceLabel || recommendation.distanceLabel || null,
+        distanceMinutes: restaurant.distanceMinutes ?? recommendation.distanceMinutes ?? null,
+      })),
       heroImage: recommendation.imageUrl || FOOD_CARD_BACKGROUND_SRC,
     };
   });
@@ -531,6 +539,9 @@ export default function PageChatMessages({
         {messages.map((message) => {
           const isUser = message.role === 'user';
           const structuredContent = !isUser ? message.structuredContent : null;
+          const imageAttachments = Array.isArray(message.attachments)
+            ? message.attachments.filter((attachment) => attachment?.type === 'image' && attachment?.dataUrl)
+            : [];
           const { intro, cards } = !isUser && structuredContent
             ? {
                 intro: buildStructuredIntro(structuredContent),
@@ -573,13 +584,13 @@ export default function PageChatMessages({
                   // 🟢 修改：稍微减小移动端的内边距 (p-3)
                   className={`rounded-2xl p-3 md:p-4 text-sm leading-relaxed shadow-sm ${
                     isUser
-                      ? 'rounded-tr-none bg-[#ffccbc] text-[#4e342e]'
+                      ? 'rounded-tr-none bg-[#ffd670] text-[#4e342e]'
                       : cards.length > 0
-                        ? 'w-full rounded-tl-none border border-white/60 bg-white/85 text-gray-700 backdrop-blur-sm'
-                        : 'rounded-tl-none border border-white/60 bg-white/80 text-gray-700 backdrop-blur-sm'
+                        ? 'w-full rounded-tl-none border border-white/60 bg-[#ff9770]/85 text-gray-700 backdrop-blur-sm'
+                        : 'rounded-tl-none border border-white/60 bg-[#ff9770]/80 text-gray-700 backdrop-blur-sm'
                   }`}
                 >
-                  {message.content || cards.length > 0 ? (
+                  {message.content || cards.length > 0 || imageAttachments.length > 0 ? (
                     cards.length > 0 ? (
                       <div className="space-y-4">
                         {intro ? <MarkdownContent content={intro} /> : null}
@@ -594,19 +605,37 @@ export default function PageChatMessages({
                               priceInfo={card.priceInfo}
                               heroImage={card.heroImage}
                               body={card.body}
+                              distanceLabel={card.distanceLabel}
                               restaurants={card.restaurants}
                               title={card.title}
                             />
                           ))}
                         </div>
                       </div>
-                    ) : (
+                    ) : message.content ? (
                       <MarkdownContent content={message.content} />
-                    )
+                    ) : null
                   ) : (
                     <div className="flex items-center gap-2 text-gray-400">
                       <Loader2 size={16} className="animate-spin" />
                       <span>Thinking...</span>
+                    </div>
+                  )}
+
+                  {imageAttachments.length > 0 && (
+                    <div className={`mt-4 grid gap-2 ${imageAttachments.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      {imageAttachments.map((attachment) => (
+                        <div
+                          key={attachment.id || attachment.name || attachment.dataUrl}
+                          className="overflow-hidden rounded-xl border border-white/60 bg-white shadow-md"
+                        >
+                          <img
+                            src={attachment.dataUrl}
+                            alt={attachment.name || 'Uploaded image'}
+                            className="max-h-56 w-full object-cover"
+                          />
+                        </div>
+                      ))}
                     </div>
                   )}
 

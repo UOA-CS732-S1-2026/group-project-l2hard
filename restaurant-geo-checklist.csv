@@ -1,0 +1,50 @@
+_id,name,address,lat,lng,distanceFromCampusKm,googleMapsUrl
+c6d9df3ab57b129cfbd7f281,NEEDO University of Auckland I PASTA & PIZZA,University of Auckland Campus,-36.8521461,174.7698088,0.034,https://maps.app.goo.gl/fL21VZKjzjtzB9qa8
+88b3b7c8b51e75273ded610b,Gong cha (UOA),University of Auckland Campus,-36.8521518,174.7693531,0.017,https://maps.app.goo.gl/y8mfUYZLBxHvMtzy8
+f15fcb5166e22550ea3b8a08,TANK Auckland university,University of Auckland Campus,-36.8521762,174.7691864,0.03,https://maps.app.goo.gl/jC7qcxHUXrKnadnF8
+b3f51fc4de4dc4346c3b6ce0,Hello Food Limited,University of Auckland Campus,-36.8520593,174.7689949,0.041,https://maps.app.goo.gl/ZT7dWnDbtccuNhXRA
+4dd10f6a16c9d17cc2352df8,ChiChop,University of Auckland Campus,-36.85177,174.7691516,0.039,https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9
+978ed9038efa862727ad2981,CONSCIOUS EAT,University of Auckland Campus,-36.8522668,174.7688827,0.058,https://maps.app.goo.gl/tutzwKjjF1T2zatx6
+b165fde465740074290689c5,Standing Room Espresso Symonds Street,Symond Street,-36.8542548,174.767781,0.29,https://maps.app.goo.gl/CY6t6brawpEsVZeM8
+58e30f83928bd2fb2a1ffcae,Starbucks Symonds Street,Symond Street,-36.8545517,174.7674497,0.333,https://maps.app.goo.gl/27VroSCvSQ7n4sWu9
+0ac22dfc2effa4bb54d6e4a5,Pita Pit Symonds Street,Symond Street,-36.8549456,174.7670188,0.391,https://maps.app.goo.gl/F9cR2hbKU8XCjXye7
+55922fd7a458a2a9c0ec9624,Subway,Paul Street,-36.8541133,174.7677412,0.278,https://maps.app.goo.gl/P49ytmvbHbEE4e1eA
+cdfcc9447b1bc061442a612b,The Daily Meetery,Paul Street,-36.854143,174.7675773,0.289,https://maps.app.goo.gl/cxXCgT6F4XLdh3ak7
+66188ea27c12484de71d4e32,Sensational Chicken Mount St,Mount Street,-36.854492,174.7666869,0.369,https://maps.app.goo.gl/keKh8WTUSGLXviub9
+5afa553e4c989b264b122c5b,Ikkyu Japanese Restaurant,Mount Street,-36.8545798,174.7665521,0.384,https://maps.app.goo.gl/bE3VEGt2RZXrevANA
+829767e919547354a2990124,Gallery Café,Kitchener Street,-36.8510582,174.7662233,0.307,https://maps.app.goo.gl/Jiziq5E3RLjXVE2M9
+8821c2092fcab5831caaac03,PotXpress Hotpot Buffet 小锅快线 – CBD,Kitchener Street,-36.8503323,174.7662334,0.343,https://maps.app.goo.gl/fxLufchtsGQrudky9
+b3e9079b0232751380b7836c,Changan Burger,Kitchener Street,-36.8499616,174.7664203,0.354,https://maps.app.goo.gl/6jq4vqQTFwMTVcGC6
+ffe1763db6f0b8fa518f66c5,Meeso Coffee,Kitchener Street,-36.849763,174.7664184,0.369,https://maps.app.goo.gl/owWkXtC56htmx6JX7
+29a97e3dc99a1c99a56ee12b,Oodles 老白家兰州牛肉面(CBD),Kitchener Street,-36.849761,174.7664106,0.37,https://maps.app.goo.gl/LVRMJUj1GnJo4qeC8
+ddfade458b8861a1836c0a23,Scarecrow Mediterranean Cafe,Kitchener Street,-36.8495906,174.7665544,0.374,https://maps.app.goo.gl/zYR23JEM5wQfaasP8
+efcb846f8d9d1c429eed9034,Pocha CBD,Kitchener Street,-36.8483459,174.7676845,0.438,https://maps.app.goo.gl/1S6xGi1S6YUPmspW8
+27d11f618b407b483b5e0aef,Eden Noodles,Wellesy Street,-36.8510645,174.7655698,0.362,https://maps.app.goo.gl/Bztaw4fuVeHivD9RA
+d5dcc06db07a0a7215f0af82,Chom Na Thai Food,Lorne Street,-36.8510045,174.7654341,0.375,https://maps.app.goo.gl/dTG89s7KCkTApzfZ7
+960695f4e845421ec3a0c474,Patch Cafe - Lorne St,Lorne Street,-36.8507499,174.7655605,0.375,https://maps.app.goo.gl/ghZgsSqqTdtXJSSE9
+b4075b1b027329588846cc29,Little Panda Takeaway,Lorne Street,-36.8508827,174.7652457,0.396,https://maps.app.goo.gl/9T1VmSEztUNhTGY39
+f8e9b3dedd2392348b249c36,来来凉皮Lailai Liang Pi,Lorne Street,-36.850889,174.7651551,0.403,https://maps.app.goo.gl/uW2hc2QyNFzWNSVHA
+aa5ab3c0b3ab091fab4bb2da,Saigon Chill,Lorne Street,-36.8505584,174.7656155,0.379,https://maps.app.goo.gl/vH2Bkug76MybsBzf6
+6b5a6eeb35e18f95ff994df4,ssam jang,Lorne Street,-36.8503976,174.7657216,0.378,https://maps.app.goo.gl/XTG1iybfMFoWfCGNA
+1cdcc38631aea4c2b5aa0ff9,WUCHA LORNE STREET 悟茶,Lorne Street,-36.8503486,174.7656916,0.383,https://maps.app.goo.gl/7fN87cvrkswtTGqM6
+bad3871e73a2048847f5c9c5,Paskatsu,Lorne Street,-36.8502037,174.7657912,0.384,https://maps.app.goo.gl/fXZgyX8jFbmiVy228
+d1ebc4e59589337a190599b4,Biang Biang City,Lorne Street,-36.8500185,174.7655682,0.412,https://maps.app.goo.gl/oVu8FhECQJCXngXc8
+b675df6910342e247e434ddb,Wheatz Bakery,Lorne Street,-36.8499427,174.7656681,0.409,https://maps.app.goo.gl/y9co8djx2pRRrkv26
+9bdd061e697195c641f2c204,Plus chicken,Lorne Street,-36.8498971,174.765706,0.409,https://maps.app.goo.gl/LjV8eLU1cz7GCGHW9
+4032e71553f0f8db0ba3f973,TSUJIRI Lorne Street,Lorne Street,-36.8500125,174.7659519,0.384,https://maps.app.goo.gl/DBQbSG3MQ66WW3mZA
+eaa830d3e8fd2ce67ca41f3e,Meet Fresh,Lorne Street,-36.8497672,174.7660067,0.396,https://maps.app.goo.gl/rZ4AJiB39hBJwNDh7
+cb78a2507cf5ba9130d17caf,苏小雨 Sue's Dim Sum,Lorne Street,-36.8496305,174.7660932,0.4,https://maps.app.goo.gl/AzB9g8TFi7Ty1uzVA
+4fabd22f5ec72fd18967f3fb,Yoshizawa Japanese Restaurant,Lorne Street,-36.8493784,174.7658897,0.433,https://maps.app.goo.gl/ydcBrRSKebND9ey7A
+5859f20f930b3da2e7e736a7,椰椰制造厂COCONUT FACTORY CBD,High Street,-36.8487518,174.766134,0.469,https://maps.app.goo.gl/toffKYvoHA9ikE5W7
+537feebb87ac56ac40bf52a1,Chahalo 茶话弄,High Street,-36.8485537,174.7662462,0.48,https://maps.app.goo.gl/NBugaGeZL1uGFPAS7
+da86e1ab35a850dd935a8426,Koiya Japanese Restaurant,High Street,-36.8485568,174.7665315,0.465,https://maps.app.goo.gl/8bcusFZC1XcUhtSX7
+0b9b67a3bb0d96a0e2a82427,Sunflower Thai Vegan Restaurant,High Street,-36.848535,174.766512,0.468,https://maps.app.goo.gl/7hWDdh6UheSoqbbo6
+817d79131cddbd728ab973fd,The Shelf,High Street,-36.848478,174.7664402,0.477,https://maps.app.goo.gl/Y8aR88gFdAWLD3aj6
+e34e154cfe2eff25100219c9,Dong De Moon,High Street,-36.8481722,174.7665505,0.5,https://maps.app.goo.gl/v5rssnftQgspSk5a7
+22d4298b1143896cf96f4ee0,The Coffee Club High Street,High Street,-36.848145,174.766559,0.502,https://maps.app.goo.gl/41q9jMYmesLoyzhX8
+b948ca425c67ec77342b0dde,BannSang Korean Restaurant,High Street,-36.8481597,174.7663531,0.511,https://maps.app.goo.gl/rK1Pr68CeEEyKJu9A
+af278c38bccafd02cff484be,The Don,High Street,-36.8481246,174.7662765,0.518,https://maps.app.goo.gl/K3c6A9nb2ZfLuKkN9
+63e0281b18a3ca7dab02d992,麥吉 Machi Machi CBD,High Street,-36.8480919,174.7665692,0.507,https://maps.app.goo.gl/Bqi8DUtNDKrwTQGs8
+c246182b4a49c05748df56b4,Onslow,Princess Street,-36.8476853,174.7699566,0.484,https://maps.app.goo.gl/h5adAzXQh2xq5jj46
+dbf112bd8498753f0c3484e1,Go Ramen,Durham Street,-36.8483859,174.766089,0.503,https://maps.app.goo.gl/7fxfoQBpuDvRFNN77
+7c64e08484cdef19bb73cd06,Gilt Brasserie,Chancery Street,-36.8476549,174.7671961,0.526,https://maps.app.goo.gl/xBeNWibtytsFdoR36

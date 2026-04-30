@@ -18,6 +18,24 @@ const messageSchema = new Schema(
             type: String,
             required: true,
             trim: true
+        },
+        role: {
+            type: String,
+            enum: ["user", "assistant", "system"],
+            default: undefined
+        },
+        content: {
+            type: String,
+            trim: true,
+            default: ""
+        },
+        structuredContent: {
+            type: Schema.Types.Mixed,
+            default: null
+        },
+        agentMeta: {
+            type: Schema.Types.Mixed,
+            default: null
         }
     },
     {
@@ -28,6 +46,7 @@ const messageSchema = new Schema(
 
 messageSchema.index({ conversationId: 1, createdAt: 1 });
 messageSchema.index({ text: "text" });
+messageSchema.index({ "agentMeta.actionType": 1 });
 
 const Message = model("Message", messageSchema);
 

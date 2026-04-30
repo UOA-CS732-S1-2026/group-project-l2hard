@@ -1,4 +1,6 @@
 import React from 'react';
+import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard.js';
+import MenuImage from './common/MenuImage.jsx';
 
 /**
  * RecommendationCard - A polished, food-focused recommendation card
@@ -99,9 +101,11 @@ export default function RecommendationCard({
   fullReason,
   priceInfo,
   heroImage,
+  heroImageKey,
   body,
   restaurants,
   title,
+  distanceLabel,
 }) {
   const displayDish = dish || title;
   const cardPriceText = getCardPriceText(priceInfo);
@@ -111,8 +115,9 @@ export default function RecommendationCard({
       {/* HERO SECTION - Food-focused with image background */}
       <div className="relative h-56 overflow-hidden bg-linear-to-br from-orange-50 to-amber-50">
         {/* Background image with subtle overlay */}
-        <img
-          src={heroImage}
+        <MenuImage
+          src={heroImage || FOOD_CARD_BACKGROUND_SRC}
+          imageGroupKey={heroImageKey}
           alt={displayDish}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
@@ -142,6 +147,12 @@ export default function RecommendationCard({
             <p className="max-w-2xl text-sm font-medium leading-6 text-white/95 drop-shadow">
               {fullReason}
             </p>
+          ) : null}
+
+          {distanceLabel ? (
+            <div className="inline-flex w-fit items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 text-xs font-bold text-orange-700 shadow-sm backdrop-blur-sm">
+              📍 {distanceLabel}
+            </div>
           ) : null}
 
           {/* Price badge - Eye-catching but not dominant */}
@@ -185,6 +196,11 @@ export default function RecommendationCard({
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-stone-700">
                   📍 {restaurants[0].name}
+                  {restaurants[0].distanceLabel ? (
+                    <span className="ml-2 text-xs font-semibold text-orange-600">
+                      {restaurants[0].distanceLabel}
+                    </span>
+                  ) : null}
                 </span>
                 <a
                   href={restaurants[0].mapUrl}
@@ -203,6 +219,11 @@ export default function RecommendationCard({
                     <div key={index} className="flex items-center justify-between bg-stone-50/50 rounded-lg p-3 border border-stone-100/50">
                       <span className="text-sm font-medium text-stone-700">
                         📍 {restaurant.name}
+                        {restaurant.distanceLabel ? (
+                          <span className="ml-2 text-xs font-semibold text-orange-600">
+                            {restaurant.distanceLabel}
+                          </span>
+                        ) : null}
                       </span>
                       <a
                         href={restaurant.mapUrl}

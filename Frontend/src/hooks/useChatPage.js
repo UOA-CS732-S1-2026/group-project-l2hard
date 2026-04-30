@@ -12,6 +12,7 @@ import {
   requestChatResponse,
   requestConversationTitle,
 } from '../services/chatApi.js';
+import { getBrowserLocation, isValidLocation } from '../utils/location.js';
 
 // Create stable local ids for chat sessions and messages.
 // 为聊天会话和消息创建稳定的本地 id。
@@ -26,8 +27,10 @@ const normalizeMessage = (message) => ({
       : message.replyText ?? message.text ?? '',
   timestamp: message.timestamp ?? parseStoredTimestamp(message.time),
   image: message.image,
+  attachments: Array.isArray(message.attachments) ? message.attachments : [],
   recommendation: message.recommendation,
   structuredContent: message.structuredContent ?? null,
+  aiMeta: message.aiMeta ?? message.structuredContent?.aiMeta ?? null,
 });
 
 const normalizeSession = (session) => ({
@@ -116,6 +119,58 @@ const buildUpdatedSession = (session, messages, overrides = {}) => ({
   updatedAt: Date.now(),
 });
 
+const stripLocalOnlyMessageData = (messages = []) =>
+  messages.map(({
+    attachments,
+    image,
+    recommendation,
+    structuredContent,
+    aiMeta,
+    ...message
+  }) => message);
+
+const validateAssistantResponseShape = (data) => {
+  const issues = [];
+
+  if (!data || typeof data !== 'object') {
+    return ['Response is not an object'];
+  }
+
+  if (typeof data.reply_text !== 'string' && typeof data.follow_up_question !== 'string') {
+    issues.push('Missing reply_text or follow_up_question');
+  }
+
+  if (data.recommendations !== undefined && !Array.isArray(data.recommendations)) {
+    issues.push('recommendations is not an array');
+  }
+
+  if (data.aiMeta !== undefined && (data.aiMeta === null || typeof data.aiMeta !== 'object')) {
+    issues.push('aiMeta is not an object');
+  }
+
+  return issues;
+};
+
+const logUnexpectedAssistantResponse = (issues, data, sessionId) => {
+  if (issues.length === 0) return;
+
+  console.warn('[Forkcast AI] Unexpected assistant response shape', {
+    sessionId,
+    issues,
+    aiMeta: data?.aiMeta ?? null,
+    response: data,
+  });
+};
+
+const logChatFailure = (error, sessionId, messages) => {
+  console.error('[Forkcast AI] Chat flow failed', {
+    sessionId,
+    messageCount: messages.length,
+    errorMessage: error?.message || 'Unknown chat error',
+    diagnostics: error?.diagnostics ?? null,
+  });
+};
+
 export const useChatPage = (searchContext) => {
   const initialSessionsRef = useRef(null);
   const appliedSearchRef = useRef(null);
@@ -133,6 +188,7 @@ export const useChatPage = (searchContext) => {
   );
   const [isLoading, setIsLoading] = useState(false);
   const [pendingReply, setPendingReply] = useState(null);
+  const [userLocation, setUserLocation] = useState(null);
 
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) || null;
@@ -140,6 +196,22 @@ export const useChatPage = (searchContext) => {
     () => activeSession?.messages ?? emptyMessagesRef.current,
     [activeSession]
   );
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadUserLocation = async () => {
+      const result = await getBrowserLocation();
+      if (!isMounted) return;
+      if (isValidLocation(result.location)) setUserLocation(result.location);
+    };
+
+    loadUserLocation();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     const persistedSessions = sessions.filter(
@@ -209,14 +281,16 @@ export const useChatPage = (searchContext) => {
     }
   };
 
-  const handleSendMessage = async () => {
+  const handleSendMessage = async ({ attachments = [] } = {}) => {
     const trimmedInput = inputValue.trim();
-    if (!trimmedInput || isLoading) return;
+    const safeAttachments = Array.isArray(attachments) ? attachments : [];
+    if ((!trimmedInput && safeAttachments.length === 0) || isLoading) return;
 
     const userMessage = {
       id: createId(),
       role: 'user',
-      content: trimmedInput,
+      content: trimmedInput || (safeAttachments.length > 0 ? 'I uploaded an image.' : ''),
+      attachments: safeAttachments,
       timestamp: Date.now(),
     };
 
@@ -238,27 +312,16 @@ export const useChatPage = (searchContext) => {
     });
 
     try {
-      const response = await requestChatResponse(nextMessages);
-
-      if (!response.ok) {
-        let errorMessage = 'Failed to get response';
-
-        try {
-          const errorData = await response.json();
-          errorMessage = errorData.error || errorMessage;
-        } catch {
-          const message = await response.text();
-          errorMessage = message || errorMessage;
-        }
-
-        throw new Error(errorMessage);
-      }
-
-      setPendingReply((current) =>
-        current ? { ...current, stage: 'retrieval' } : null
+      const apiMessages = stripLocalOnlyMessageData(nextMessages);
+      const data = await requestChatResponse(apiMessages, {
+        userLocation,
+        sessionId: targetSessionId,
+      });
+      logUnexpectedAssistantResponse(
+        validateAssistantResponseShape(data),
+        data,
+        targetSessionId
       );
-
-      const data = await response.json();
 
       setPendingReply((current) =>
         current ? { ...current, stage: 'generation' } : null
@@ -275,6 +338,7 @@ export const useChatPage = (searchContext) => {
           role: 'model',
           content: modelContent,
           structuredContent: data,
+          aiMeta: data?.aiMeta ?? null,
           timestamp: Date.now(),
         },
       ]);
@@ -284,7 +348,7 @@ export const useChatPage = (searchContext) => {
         nextMessages.length === 1;
 
       if (sessionNeedsGeneratedTitle && modelContent.trim()) {
-        const newTitle = await generateTitle(nextMessages, DEFAULT_CHAT_TITLE);
+        const newTitle = await generateTitle(stripLocalOnlyMessageData(nextMessages), DEFAULT_CHAT_TITLE);
         updateSessionMessages(
           targetSessionId,
           [
@@ -294,6 +358,7 @@ export const useChatPage = (searchContext) => {
               role: 'model',
               content: modelContent,
               structuredContent: data,
+              aiMeta: data?.aiMeta ?? null,
               timestamp: Date.now(),
             },
           ],
@@ -301,7 +366,7 @@ export const useChatPage = (searchContext) => {
         );
       }
     } catch (error) {
-      console.error('Chat error:', error);
+      logChatFailure(error, targetSessionId, nextMessages);
       setPendingReply(null);
 
       updateSessionMessages(targetSessionId, [

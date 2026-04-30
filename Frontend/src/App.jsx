@@ -3,6 +3,8 @@ import Homepage from './pages/Homepage';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Chat from './pages/Chat'; // ✅ 新增这一行
+import Preferences from './pages/Preferences';
+import OurStory from './pages/OurStory';
 import './index.css';
 
 function App() {
@@ -20,6 +22,10 @@ function App() {
 
         {/* ✅ 新增 Chat 页面 */}
         <Route path="/chat" element={<Chat />} />
+
+        <Route path="/preferences" element={<Preferences />} />
+
+        <Route path="/our-story" element={<OurStory />} />
       </Routes>
     </Router>
   );

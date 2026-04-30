@@ -1,73 +1,165 @@
-import { useMemo, useState } from 'react'; 
-import Navbar from '../component/Navbar'; 
+import { useEffect, useMemo, useState } from 'react';
+import Navbar from '../component/Navbar';
 import Search from '../component/Search';
-import FoodCard from '../component/FoodCard';
+import RecommendationCard from '../component/RecommendationCard';
+import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
+import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
+import { getBrowserLocation, isValidLocation } from '../utils/location';
 
-const mains = [
-  { id: 'm1', type: 'Main Dish', name: 'Premium Wagyu Steak', price: 25, cuisineEmoji: '🥩', imageUrl: 'https://images.unsplash.com/photo-1600891964092-4316c288032e?w=800', suggestion: 'Indulge in a premium choice, perfectly aged.' },
-  { id: 'm2', type: 'Main Dish', name: "Sector's Finest Ramen", price: 15, cuisineEmoji: '🍜', imageUrl: 'https://images.unsplash.com/photo-1591814468924-caf88d1232e1?w=800', suggestion: 'Hearty and perfectly within the UoA Sector vibes.' },
-  { id: 'm3', type: 'Main Dish', name: 'Classic Cheeseburger', price: 10, cuisineEmoji: '🍔', imageUrl: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=800', suggestion: 'A quick and delicious bite on a budget.' },
+const DEFAULT_CATEGORY_OPTIONS = [
+  { id: 'noodles', icon: '🍜', label: 'Noodles', count: 0 },
+  { id: 'rice', icon: '🍚', label: 'Rice', count: 0 },
+  { id: 'drinks', icon: '🧋', label: 'Drinks', count: 0 },
 ];
 
-const drinks = [
-  { id: 'd1', type: 'Drinks', name: 'Vintage Wine Glass', price: 10, cuisineEmoji: '🍷', imageUrl: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800', suggestion: 'Elegant pairing for a nice meal.' },
-  { id: 'd2', type: 'Drinks', name: 'The Keg: Craft Lager', price: 5, cuisineEmoji: '🍺', imageUrl: 'https://images.unsplash.com/photo-1608270586620-248524c67de9?w=800', suggestion: 'Refreshing draft lager. Perfect companion.' },
+const DEFAULT_DISTANCE_OPTIONS = [
+  { value: '5', label: 'Within 5 min' },
+  { value: '10', label: 'Within 10 min' },
+  { value: '15', label: 'Within 15 min' },
+  { value: '20', label: 'Within 20 min' },
+  { value: '25', label: 'Within 25 min' },
+  { value: '30', label: 'Within 30 min' },
 ];
 
-const desserts = [
-  { id: 'ds1', type: 'Dessert', name: 'Classic Tiramisu', price: 8, cuisineEmoji: '🍰', imageUrl: 'https://images.unsplash.com/photo-1571115177098-24c42de1bd0f?w=800', suggestion: 'A rich Italian finish to your meal.' },
-  { id: 'ds2', type: 'Dessert', name: 'Vanilla Ice Cream', price: 4, cuisineEmoji: '🍦', imageUrl: 'https://images.unsplash.com/photo-1563805042-7684c8a9e9cb?w=800', suggestion: 'Simple, cooling, and sweet.' },
-];
+const buildPriceInfo = (offer) => ({
+  isCombo: false,
+  item1Price: null,
+  item2Price: null,
+  totalPrice: Number(offer.price),
+  displayText: Number.isFinite(Number(offer.price)) ? `$${Number(offer.price).toFixed(2)}` : 'Price unavailable',
+});
 
-const buildOffersForBudget = (budget) => {
-  const targetBudget = Number(budget);
-  let bestCombo = [];
-  let minDiff = Infinity;
-  const optionalDrinks = [...drinks, { price: 0, isNone: true }];
-  const optionalDesserts = [...desserts, { price: 0, isNone: true }];
-
-  mains.forEach((main) => {
-    optionalDrinks.forEach((drink) => {
-      optionalDesserts.forEach((dessert) => {
-        const total = main.price + drink.price + dessert.price;
-
-        if (total > targetBudget) {
-          return;
-        }
-
-        const diff = targetBudget - total;
-        if (diff < minDiff) {
-          minDiff = diff;
-          const combo = [{ ...main, distance: '300m' }];
-
-          if (!drink.isNone) combo.push({ ...drink, distance: '450m' });
-          if (!dessert.isNone) combo.push({ ...dessert, distance: '200m' });
-
-          bestCombo = combo;
-        }
-      });
-    });
-  });
-
-  if (bestCombo.length > 0) {
-    return bestCombo;
+const buildRestaurants = (offer) => {
+  if (!offer.restaurantName || offer.restaurantName === 'Unknown Restaurant') {
+    return [];
   }
 
-  return [...mains, ...drinks, ...desserts]
-    .filter((item) => item.price <= targetBudget)
-    .map((item, index) => ({ ...item, distance: '100m', id: `single-${index}` }));
+  return [
+    {
+      name: offer.restaurantName,
+      mapUrl: offer.googleMapsUrl || '#',
+      type: 'restaurant',
+    },
+  ];
 };
 
 export default function Homepage() {
   const [budget, setBudget] = useState(15);
-  const [cuisine, setCuisine] = useState('Salad'); 
-  const [distance, setDistance] = useState('1');
-  const currentOffers = useMemo(() => buildOffersForBudget(budget), [budget]);
+  const [category, setCategory] = useState('noodles');
+  const [distance, setDistance] = useState('10');
+  const [categoryOptions, setCategoryOptions] = useState(DEFAULT_CATEGORY_OPTIONS);
+  const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
+  const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
+  const [currentOffers, setCurrentOffers] = useState([]);
+  const [userLocation, setUserLocation] = useState(null);
+  const [locationStatus, setLocationStatus] = useState('idle');
+  const [isOptionsLoading, setIsOptionsLoading] = useState(true);
+  const [isOffersLoading, setIsOffersLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadUserLocation = async () => {
+      setLocationStatus('loading');
+      const result = await getBrowserLocation();
+      if (!isMounted) return;
+
+      if (isValidLocation(result.location)) {
+        setUserLocation(result.location);
+        setLocationStatus('ready');
+      } else {
+        setUserLocation(null);
+        setLocationStatus('unavailable');
+      }
+    };
+
+    loadUserLocation();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHomepageOptions = async () => {
+      try {
+        setIsOptionsLoading(true);
+        const data = await getHomepageOptions();
+
+        if (!isMounted) return;
+
+        const nextCategoryOptions = data?.categoryOptions?.length
+          ? data.categoryOptions
+          : data?.cuisineOptions?.length
+            ? data.cuisineOptions
+            : DEFAULT_CATEGORY_OPTIONS;
+
+        setCategoryOptions(nextCategoryOptions);
+        setDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS);
+        setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
+
+        if (!nextCategoryOptions.some((option) => option.id === category)) {
+          setCategory(nextCategoryOptions[0]?.id || 'noodles');
+        }
+
+        if (data?.budget?.default) {
+          setBudget(data.budget.default);
+        }
+      } catch (loadError) {
+        if (!isMounted) return;
+        setError(loadError.message || 'Failed to load homepage options.');
+      } finally {
+        if (isMounted) setIsOptionsLoading(false);
+      }
+    };
+
+    loadHomepageOptions();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadHomepageOffers = async () => {
+      try {
+        setIsOffersLoading(true);
+        const data = await getHomepageOffers({ category, budget, distance, userLocation });
+
+        if (!isMounted) return;
+
+        setCurrentOffers(data?.offers || []);
+        setError('');
+      } catch (loadError) {
+        if (!isMounted) return;
+        setCurrentOffers([]);
+        setError(loadError.message || 'Failed to load food options.');
+      } finally {
+        if (isMounted) setIsOffersLoading(false);
+      }
+    };
+
+    if (!isOptionsLoading && category) {
+      loadHomepageOffers();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [budget, category, distance, isOptionsLoading, userLocation]);
+
+  const categoryLabel = useMemo(
+    () => categoryOptions.find((option) => option.id === category)?.label || category,
+    [categoryOptions, category]
+  );
 
   return (
-    // 1. 锁死全屏外框，绝对不允许任何溢出发生
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
-
       <div className="absolute inset-0 z-0 pointer-events-none">
         <img
           src="/menu-bg.png"
@@ -78,58 +170,109 @@ export default function Homepage() {
 
       <Navbar />
 
-      {/* 2. 🔴 修复 Bug 的核心位置 🔴：
-          加上 min-h-0 和 overflow-hidden。这告诉浏览器：“即使里面的卡片有 1 万张，你这个 main 容器的高度也不能超过屏幕高度！” */}
       <main className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 overflow-hidden z-10">
-
-        {/* 3. 滚动区域：flex-1 (占据除搜索框外所有剩余空间) + overflow-y-auto (负责内部滚动) */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
           <div className="max-w-4xl mx-auto pb-4">
-
             <div className="mb-6 md:mb-10">
-              <h2 className="text-xl md:text-2xl font-bold text-stone-800">Hi there! 👋</h2>
-              <p className="text-sm md:text-base text-stone-500 font-medium mt-1">Let's find your perfect meal around UoA.</p>
+              <h2 className="text-xl md:text-2xl font-bold text-stone-800">
+                Hi there! 👋
+              </h2>
+              <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
+                Let&apos;s find your perfect meal around UoA.
+              </p>
             </div>
 
             <h1 className="text-3xl md:text-5xl font-serif text-stone-800 italic leading-tight mb-8 md:mb-12">
-              "I have <span className="text-orange-600 font-bold">${budget}</span> <br className="hidden sm:block" /> 
-              and want a <span className="text-orange-600 font-bold">{cuisine}</span>."
+              "I have <span className="text-orange-600 font-bold">${budget}</span>
+              <br className="hidden sm:block" />
+              and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
             </h1>
 
+            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
+              <span className="rounded-full border border-orange-100 bg-white/80 px-3 py-1 shadow-sm">
+                {locationStatus === 'ready'
+                  ? '📍 Using your location for distance'
+                  : locationStatus === 'loading'
+                    ? '📍 Checking your location...'
+                    : '📍 Distance falls back to campus'}
+              </span>
+              {locationStatus !== 'ready' ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setLocationStatus('loading');
+                    const result = await getBrowserLocation();
+                    if (isValidLocation(result.location)) {
+                      setUserLocation(result.location);
+                      setLocationStatus('ready');
+                    } else {
+                      setUserLocation(null);
+                      setLocationStatus('unavailable');
+                    }
+                  }}
+                  className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                >
+                  Use my location
+                </button>
+              ) : null}
+            </div>
+
+            {error ? (
+              <div className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
+                {error}
+              </div>
+            ) : null}
+
             <div className="flex flex-col gap-6 md:gap-8 relative z-10">
-              {currentOffers.length > 0 ? (
+              {isOffersLoading ? (
+                Array.from({ length: 3 }).map((_, index) => (
+                  <div key={index} className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm" />
+                ))
+              ) : currentOffers.length > 0 ? (
                 currentOffers.map((offer) => (
-                  <FoodCard 
-                    key={offer.id} 
-                    name={offer.name} 
-                    distance={offer.distance} 
-                    price={offer.price}
-                    suggestion={offer.suggestion}
-                    image={offer.imageUrl} 
-                    mealType={offer.type}  
+                  <RecommendationCard
+                    key={offer.id}
+                    dish={offer.name}
+                    title={offer.name}
+                    reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
+                    fullReason={offer.suggestion}
+                    priceInfo={buildPriceInfo(offer)}
+                    heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
+                    heroImageKey={offer.imageGroupKey || offer.image_group_key}
+                    body={offer.suggestion}
+                    distanceLabel={offer.distanceLabel || offer.distance}
+                    distanceMinutes={offer.distanceMinutes}
+                    restaurants={buildRestaurants(offer).map((restaurant) => ({
+                      ...restaurant,
+                      distanceLabel: offer.distanceLabel || offer.distance,
+                      distanceMinutes: offer.distanceMinutes,
+                    }))}
                   />
                 ))
               ) : (
                 <div className="text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
                   <span className="text-2xl md:text-3xl block mb-2 md:mb-3">🥺</span>
-                  Budget might be too low. Try increasing it!
+                  No matching menu items found. Try increasing your budget or walking time.
                 </div>
               )}
             </div>
-
           </div>
         </div>
 
-        {/* 4. 底部搜索框：shrink-0 (绝对不允许被压缩)手机。
-            它作为正常的流式元素跟在滚动区域下面，从此告别 absolute 绝对定位带来的高度计算混乱！*/}
         <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-white/85 backdrop-blur-2xl border-t border-orange-100/80 shadow-[0_-20px_50px_rgba(249,115,22,0.1)] z-50">
-          <Search 
-            budget={budget} setBudget={setBudget}
-            cuisine={cuisine} setCuisine={setCuisine}
-            distance={distance} setDistance={setDistance}
+          <Search
+            budget={budget}
+            setBudget={setBudget}
+            category={category}
+            setCategory={setCategory}
+            distance={distance}
+            setDistance={setDistance}
+            categoryOptions={categoryOptions}
+            distanceOptions={distanceOptions}
+            budgetMin={budgetRange.min}
+            budgetMax={budgetRange.max}
           />
         </div>
-
       </main>
     </div>
   );

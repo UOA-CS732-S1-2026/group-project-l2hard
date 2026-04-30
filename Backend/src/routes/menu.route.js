@@ -6,7 +6,9 @@ import {
     createMenu,
     updateMenu,
     deleteMenu,
-    getCategoryStats
+    getCategoryStats,
+    getHomepageOptions,
+    getHomepageOffers
 } from '../controllers/menu.controller.js';
 
 const router = express.Router();
@@ -36,6 +38,18 @@ router.get('/search/query', searchMenus);
  * 注意：必须在ID路由之前定义
  */
 router.get('/stats/categories', getCategoryStats);
+
+/**
+ * GET /api/menus/homepage/options
+ * 获取首页大项分类选项
+ */
+router.get('/homepage/options', getHomepageOptions);
+
+/**
+ * GET /api/menus/homepage/offers
+ * 获取首页真实菜单推荐卡片
+ */
+router.get('/homepage/offers', getHomepageOffers);
 
 /**
  * GET /api/menus/:id
