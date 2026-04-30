@@ -83,14 +83,14 @@ export default function PageChatSidebar({
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8d6e63] text-xl text-white shadow-md">
             🍜
           </div>
-          <span className="text-2xl font-bold tracking-tight text-[#4e342e]">
+          <span className="font-serif text-3xl font-black tracking-tight text-[#4e342e] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)] [text-shadow:0_2px_0_rgba(255,255,255,0.55),0_5px_10px_rgba(78,52,46,0.28)]">
             LOG
           </span>
         </div>
 
         <button
           onClick={() => { onNewChat(); setIsOpen(false); }}
-          className="mb-6 flex shrink-0 items-center gap-3 rounded-2xl bg-[#e64a19] px-4 py-3 font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#d84315] hover:shadow-lg"
+          className="mb-6 flex shrink-0 items-center gap-3 rounded-2xl bg-[#ffb703] px-4 py-3 font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#ff9f1c] hover:shadow-lg"
         >
           <MessageSquare size={18} />
           <span>New Chat</span>

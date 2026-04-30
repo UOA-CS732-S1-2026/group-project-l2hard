@@ -1,0 +1,492 @@
+[
+  {
+    "case_id": "clear_salad_under_15",
+    "conversation_history": [],
+    "latest_user_input": "I want salad under 15",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a salad within a low budget.",
+      "priority_signals": [
+        "salad",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "salad",
+      "caesar salad",
+      "chicken salad"
+    ],
+    "weak_but_acceptable_items": [
+      "wrap",
+      "bowl"
+    ],
+    "bad_items": [
+      "fries",
+      "chips",
+      "burger combo"
+    ],
+    "good_reason_signals": [
+      "salad",
+      "budget",
+      "within",
+      "lighter"
+    ],
+    "bad_reason_signals": [
+      "best seller",
+      "popular",
+      "healthy"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "light_food_under_15",
+    "conversation_history": [],
+    "latest_user_input": "I want something light under 15",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a lighter meal within budget.",
+      "priority_signals": [
+        "light",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "salad",
+      "wrap",
+      "veggie"
+    ],
+    "weak_but_acceptable_items": [
+      "bowl",
+      "sandwich"
+    ],
+    "bad_items": [
+      "fries",
+      "chips",
+      "burger combo",
+      "fried chicken"
+    ],
+    "good_reason_signals": [
+      "light",
+      "budget",
+      "within",
+      "lighter"
+    ],
+    "bad_reason_signals": [
+      "best seller",
+      "popular",
+      "healthy"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "cheap_drink_under_8",
+    "conversation_history": [],
+    "latest_user_input": "I want a cheap drink under 8",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants an inexpensive drink.",
+      "priority_signals": [
+        "drink",
+        "under 8"
+      ]
+    },
+    "acceptable_items": [
+      "tea",
+      "coffee",
+      "juice",
+      "smoothie"
+    ],
+    "weak_but_acceptable_items": [
+      "bubble tea"
+    ],
+    "bad_items": [
+      "burger",
+      "salad",
+      "fries",
+      "bowl"
+    ],
+    "good_reason_signals": [
+      "drink",
+      "budget",
+      "under",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "combo_salad_lemon_tea_total_20",
+    "conversation_history": [],
+    "latest_user_input": "I want salad and lemon tea under 20 in total",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a food and drink combination under a total budget.",
+      "priority_signals": [
+        "salad",
+        "lemon tea",
+        "under 20 total"
+      ]
+    },
+    "acceptable_items": [
+      "salad",
+      "tea",
+      "lemon tea"
+    ],
+    "weak_but_acceptable_items": [
+      "coffee",
+      "wrap"
+    ],
+    "bad_items": [
+      "burger combo",
+      "fries",
+      "chips"
+    ],
+    "good_reason_signals": [
+      "combo",
+      "total",
+      "budget",
+      "drink"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "japanese_lunch_under_18",
+    "conversation_history": [],
+    "latest_user_input": "I want Japanese lunch under 18",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants Japanese-style lunch under budget.",
+      "priority_signals": [
+        "Japanese",
+        "lunch",
+        "under 18"
+      ]
+    },
+    "acceptable_items": [
+      "japanese",
+      "ramen",
+      "udon",
+      "bento",
+      "rice"
+    ],
+    "weak_but_acceptable_items": [
+      "dumpling",
+      "teriyaki"
+    ],
+    "bad_items": [
+      "pizza",
+      "burger",
+      "fries"
+    ],
+    "good_reason_signals": [
+      "japanese",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "vague_salad_needs_budget",
+    "conversation_history": [],
+    "latest_user_input": "I want salad",
+    "eval_focus": [
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants salad but has not given enough detail to narrow options.",
+      "priority_signals": [
+        "salad"
+      ]
+    },
+    "acceptable_items": [
+      "salad"
+    ],
+    "weak_but_acceptable_items": [],
+    "bad_items": [
+      "burger",
+      "fries"
+    ],
+    "good_reason_signals": [
+      "budget",
+      "salad"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "clarification"
+  },
+  {
+    "case_id": "generic_request_needs_direction",
+    "conversation_history": [],
+    "latest_user_input": "recommend something",
+    "eval_focus": [
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User has not given enough detail, so the system should guide them.",
+      "priority_signals": [
+        "recommend"
+      ]
+    },
+    "acceptable_items": [],
+    "weak_but_acceptable_items": [],
+    "bad_items": [],
+    "good_reason_signals": [
+      "budget",
+      "food",
+      "drink"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "clarification"
+  },
+  {
+    "case_id": "greeting_should_guide",
+    "conversation_history": [],
+    "latest_user_input": "hi",
+    "eval_focus": [
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "Greeting only. The system should guide the user into the task.",
+      "priority_signals": [
+        "hi"
+      ]
+    },
+    "acceptable_items": [],
+    "weak_but_acceptable_items": [],
+    "bad_items": [],
+    "good_reason_signals": [
+      "food",
+      "drink",
+      "budget"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "clarification"
+  },
+  {
+    "case_id": "progressive_refinement_salad_drink_budget",
+    "conversation_history": [
+      "I want salad"
+    ],
+    "latest_user_input": "20 with drink",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "System should carry forward salad and use the new budget plus drink constraint.",
+      "priority_signals": [
+        "salad",
+        "drink",
+        "20"
+      ]
+    },
+    "acceptable_items": [
+      "salad",
+      "tea",
+      "coffee",
+      "drink"
+    ],
+    "weak_but_acceptable_items": [
+      "wrap"
+    ],
+    "bad_items": [
+      "burger combo",
+      "fries"
+    ],
+    "good_reason_signals": [
+      "budget",
+      "drink",
+      "combo"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "clarification_or_recommendation"
+  },
+  {
+    "case_id": "correction_bubble_to_lemon_tea",
+    "conversation_history": [
+      "I want salad and bubble tea under 20"
+    ],
+    "latest_user_input": "No, not bubble tea, lemon tea",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "System should replace the drink preference and stop centering bubble tea.",
+      "priority_signals": [
+        "salad",
+        "lemon tea",
+        "under 20"
+      ]
+    },
+    "acceptable_items": [
+      "salad",
+      "tea",
+      "lemon tea"
+    ],
+    "weak_but_acceptable_items": [
+      "coffee"
+    ],
+    "bad_items": [
+      "bubble tea"
+    ],
+    "good_reason_signals": [
+      "tea",
+      "budget",
+      "updated"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "comparison_followup",
+    "conversation_history": [
+      "I want salad under 15"
+    ],
+    "latest_user_input": "what else",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "System should continue the same topic and offer alternatives, not restart the task.",
+      "priority_signals": [
+        "salad",
+        "under 15",
+        "alternatives"
+      ]
+    },
+    "acceptable_items": [
+      "salad",
+      "wrap",
+      "bowl"
+    ],
+    "weak_but_acceptable_items": [
+      "sandwich"
+    ],
+    "bad_items": [
+      "burger combo",
+      "fries"
+    ],
+    "good_reason_signals": [
+      "other",
+      "option",
+      "budget"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "comparison"
+  },
+  {
+    "case_id": "fallback_steak_under_20",
+    "conversation_history": [],
+    "latest_user_input": "I want steak under 20",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "System should offer the closest beef-based fallback when exact steak is unavailable.",
+      "priority_signals": [
+        "steak",
+        "under 20"
+      ]
+    },
+    "acceptable_items": [
+      "beef",
+      "bowl",
+      "rice"
+    ],
+    "weak_but_acceptable_items": [
+      "burger"
+    ],
+    "bad_items": [
+      "tea",
+      "fries",
+      "salad"
+    ],
+    "good_reason_signals": [
+      "fallback",
+      "beef",
+      "budget",
+      "close"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "best seller",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  }
+]

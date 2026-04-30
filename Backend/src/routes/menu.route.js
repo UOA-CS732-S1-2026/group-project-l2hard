@@ -7,7 +7,9 @@ import {
     createMenu,
     updateMenu,
     deleteMenu,
-    getCategoryStats
+    getCategoryStats,
+    getHomepageOptions,
+    getHomepageOffers
 } from '../controllers/menu.controller.js';
 
 const router = express.Router();
@@ -19,6 +21,26 @@ router.get('/', getAllMenus);
 router.get('/search', searchMenus); 
 
 router.get('/stats/categories', getCategoryStats);
+<<<<<<< HEAD
+=======
+
+/**
+ * GET /api/menus/homepage/options
+ * 获取首页大项分类选项
+ */
+router.get('/homepage/options', getHomepageOptions);
+
+/**
+ * GET /api/menus/homepage/offers
+ * 获取首页真实菜单推荐卡片
+ */
+router.get('/homepage/offers', getHomepageOffers);
+
+/**
+ * GET /api/menus/:id
+ * 获取单个菜单项的详细信息
+ */
+>>>>>>> main
 router.get('/:id', getMenuById);
 
 // 受保护路由：增加 protect 中间件

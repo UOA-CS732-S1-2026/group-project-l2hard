@@ -49,9 +49,11 @@ export default function Navbar() {
 
   const isHome = location.pathname === '/';
   const isChat = location.pathname === '/chat';
+  const isPreferences = location.pathname === '/preferences';
+  const isOurStory = location.pathname === '/our-story';
 
   return (
-    <aside className="w-full md:w-64 bg-white/95 md:bg-white/80 backdrop-blur-xl border-b md:border-b-0 md:border-r border-orange-100/50 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
+    <aside className="w-full md:w-64 bg-[#f8f3ea]/95 md:bg-[#f8f3ea]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-orange-100/50 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
       <div className="flex items-center justify-between p-4 md:p-0 md:mb-10">
         <div
           className="flex items-center gap-3 md:px-2 cursor-pointer group"
@@ -97,7 +99,7 @@ export default function Navbar() {
           <NavItem icon="🏠" label="Home" onClick={() => goTo('/')} active={isHome} />
           <NavItem icon="💬" label="Chat" onClick={() => goTo('/chat')} active={isChat} />
           <NavItem icon="📊" label="Dashboard" onClick={() => setIsMobileMenuOpen(false)} />
-          <NavItem icon="📖" label="Our Story" onClick={() => setIsMobileMenuOpen(false)} />
+          <NavItem icon="📖" label="Our Story" onClick={() => goTo('/our-story')} active={isOurStory} />
           <NavItem icon="💡" label="Feedback" onClick={() => setIsMobileMenuOpen(false)} />
         </nav>
 
@@ -110,7 +112,7 @@ export default function Navbar() {
         </div>
 
         <nav className="flex flex-col gap-1.5 mb-8 md:mb-0">
-          <NavItem icon="⚙️" label="Preferences" onClick={() => setIsMobileMenuOpen(false)} />
+          <NavItem icon="⚙️" label="Preferences" onClick={() => goTo('/preferences')} active={isPreferences} />
           <NavItem icon="❤️" label="Favorites" onClick={() => setIsMobileMenuOpen(false)} />
           <NavItem icon="🕒" label="History" onClick={() => setIsMobileMenuOpen(false)} />
         </nav>

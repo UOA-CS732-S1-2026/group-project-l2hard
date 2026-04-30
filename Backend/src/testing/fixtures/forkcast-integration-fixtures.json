@@ -1,0 +1,262 @@
+{
+  "restaurants": [
+    {
+      "_id": "4dd10f6a16c9d17cc2352df8",
+      "name": "ChiChop",
+      "location": {
+        "address": "University of Auckland Campus",
+        "distanceFromCampus": 0.15,
+        "googleMapsUrl": "https://maps.app.goo.gl/QoEXqm8kSc6Vz46R9",
+        "geo": {
+          "type": "Point",
+          "coordinates": [
+            174.7633,
+            -36.8485
+          ]
+        }
+      },
+      "cuisineTypes": [
+        "drink"
+      ],
+      "priceRange": "low",
+      "rating": 3.5,
+      "openingHours": [],
+      "isCampusVendor": true,
+      "isAvailable": true
+    },
+    {
+      "_id": "ffe1763db6f0b8fa518f66c5",
+      "name": "Meeso Coffee",
+      "location": {
+        "address": "Kitchener Street",
+        "distanceFromCampus": 0.27,
+        "googleMapsUrl": "https://maps.app.goo.gl/owWkXtC56htmx6JX7",
+        "geo": {
+          "type": "Point",
+          "coordinates": [
+            174.7643,
+            -36.8495
+          ]
+        }
+      },
+      "cuisineTypes": [
+        "drink",
+        "coffee",
+        "cafe"
+      ],
+      "priceRange": "low",
+      "rating": 4.5,
+      "openingHours": [],
+      "isCampusVendor": false,
+      "isAvailable": true
+    },
+    {
+      "_id": "1cdcc38631aea4c2b5aa0ff9",
+      "name": "WUCHA LORNE STREET 悟茶",
+      "location": {
+        "address": "Lorne Street",
+        "distanceFromCampus": 0.39,
+        "googleMapsUrl": "https://maps.app.goo.gl/7fN87cvrkswtTGqM6",
+        "geo": {
+          "type": "Point",
+          "coordinates": [
+            174.7653,
+            -36.850500000000004
+          ]
+        }
+      },
+      "cuisineTypes": [
+        "drink",
+        "bubble tea"
+      ],
+      "priceRange": "low",
+      "rating": 3.9,
+      "openingHours": [],
+      "isCampusVendor": false,
+      "isAvailable": true
+    },
+    {
+      "_id": "55922fd7a458a2a9c0ec9624",
+      "name": "Subway",
+      "location": {
+        "address": "Paul Street",
+        "distanceFromCampus": 0.51,
+        "googleMapsUrl": "https://maps.app.goo.gl/P49ytmvbHbEE4e1eA",
+        "geo": {
+          "type": "Point",
+          "coordinates": [
+            174.76629999999997,
+            -36.8515
+          ]
+        }
+      },
+      "cuisineTypes": [
+        "restaurant"
+      ],
+      "priceRange": "medium",
+      "rating": 3.4,
+      "openingHours": [],
+      "isCampusVendor": false,
+      "isAvailable": true
+    },
+    {
+      "_id": "58e30f83928bd2fb2a1ffcae",
+      "name": "Starbucks Symonds Street",
+      "location": {
+        "address": "Symond Street",
+        "distanceFromCampus": 0.63,
+        "googleMapsUrl": "https://maps.app.goo.gl/27VroSCvSQ7n4sWu9",
+        "geo": {
+          "type": "Point",
+          "coordinates": [
+            174.76729999999998,
+            -36.8525
+          ]
+        }
+      },
+      "cuisineTypes": [
+        "drink",
+        "coffee"
+      ],
+      "priceRange": "low",
+      "rating": 4.1,
+      "openingHours": [],
+      "isCampusVendor": false,
+      "isAvailable": true
+    },
+    {
+      "_id": "66188ea27c12484de71d4e32",
+      "name": "Sensational Chicken Mount St",
+      "location": {
+        "address": "Mount Street",
+        "distanceFromCampus": 0.75,
+        "googleMapsUrl": "https://maps.app.goo.gl/keKh8WTUSGLXviub9",
+        "geo": {
+          "type": "Point",
+          "coordinates": [
+            174.76829999999998,
+            -36.853500000000004
+          ]
+        }
+      },
+      "cuisineTypes": [
+        "drink"
+      ],
+      "priceRange": "low",
+      "rating": 4.3,
+      "openingHours": [],
+      "isCampusVendor": false,
+      "isAvailable": true
+    }
+  ],
+  "menus": [
+    {
+      "_id": "86b5606a54e272d6c6c41388",
+      "restaurantId": "4dd10f6a16c9d17cc2352df8",
+      "name": "Salad",
+      "category": "salad",
+      "price": 3.0,
+      "rating": 3.5,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "f27a287e4ff159353ca92e51",
+      "restaurantId": "4dd10f6a16c9d17cc2352df8",
+      "name": "Hawaiian Angus Beef Burger",
+      "category": "burger",
+      "price": 9.99,
+      "rating": 3.5,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "2647d0a0de044a6dbd0cf8ad",
+      "restaurantId": "4dd10f6a16c9d17cc2352df8",
+      "name": "French Fries",
+      "category": "drink",
+      "price": 2.0,
+      "rating": 3.5,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "dc56eb79bf738f6271c3b7cb",
+      "restaurantId": "4dd10f6a16c9d17cc2352df8",
+      "name": "Mexico Style Beef Brisket BaoGer",
+      "category": "beef",
+      "price": 8.99,
+      "rating": 3.5,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "d87f40b8d5834f18b9f87e89",
+      "restaurantId": "ffe1763db6f0b8fa518f66c5",
+      "name": "Lemon Tea",
+      "category": "tea",
+      "price": 8.0,
+      "rating": 4.5,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "09c1aae5114417134bd6ef3d",
+      "restaurantId": "1cdcc38631aea4c2b5aa0ff9",
+      "name": "Cake Topping Bubble Tea",
+      "category": "tea",
+      "price": 12.0,
+      "rating": 3.9,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "2d8c124b88ced578373ece9c",
+      "restaurantId": "55922fd7a458a2a9c0ec9624",
+      "name": "Chipotle Steak Melt",
+      "category": "tea",
+      "price": 14.6,
+      "rating": 3.4,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "c2e3ea7a5d21371835571902",
+      "restaurantId": "58e30f83928bd2fb2a1ffcae",
+      "name": "White Chocolate Mocha Coffee Frappuccino (Tall)",
+      "category": "coffee",
+      "price": 8.0,
+      "rating": 4.1,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    },
+    {
+      "_id": "3582943cb51eade010e4d7d4",
+      "restaurantId": "66188ea27c12484de71d4e32",
+      "name": "Grilled Chicken Salad",
+      "category": "salad",
+      "price": 11.9,
+      "rating": 4.3,
+      "isAvailable": true,
+      "distance": null,
+      "createdAt": "2026-03-24T02:51:11.861+00:00",
+      "updatedAt": "2026-03-24T02:51:11.861+00:00"
+    }
+  ]
+}

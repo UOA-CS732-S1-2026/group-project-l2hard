@@ -1,6 +1,8 @@
 import Restaurant from '../models/Restaurant.model.js';
 import Menu from '../models/Menu.model.js';
 import { deriveRestaurantMetadata, normalizeMenuMetadata } from './normalization.service.js';
+import { attachMenuImage } from './menuImage.service.js';
+import { attachMajorCategory } from './menuCategory.service.js';
 
 export const loadDataset = async () => {
   const [restaurantData, menuData] = await Promise.all([
@@ -29,6 +31,8 @@ export const loadDataset = async () => {
       googleMapsUrl: restaurant?.location?.googleMapsUrl ?? null,
       mapUrl: restaurant?.location?.googleMapsUrl ?? null,
       address: restaurant?.location?.address ?? null,
+      restaurantGeo: restaurant?.location?.geo ?? null,
+      distanceFromCampus: restaurant?.location?.distanceFromCampus ?? null,
       ...normalized,
     };
   });
@@ -56,11 +60,11 @@ export const loadDataset = async () => {
 
   const availableMenuItems = normalizedMenuItems.map((item) => {
     const restaurant = normalizedRestaurantById.get(String(item.restaurantId));
-    return {
+    return attachMajorCategory(attachMenuImage({
       ...item,
       restaurantCuisineTypes: restaurant?.cuisineTypes ?? item.restaurantCuisineTypes,
       restaurantDerivedCuisineTypes: restaurant?.derivedCuisineTypes ?? item.restaurantDerivedCuisineTypes,
-    };
+    }));
   });
 
   const menuItemById = new Map(availableMenuItems.map((item) => [String(item.id), item]));
