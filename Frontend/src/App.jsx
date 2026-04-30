@@ -2,7 +2,11 @@ import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Homepage from './pages/Homepage';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Chat from './pages/Chat'; // ✅ 新增这一行
+import Chat from './pages/Chat';
+import Dashboard from './pages/Dashboard';
+import Feedback from './pages/Feedback';
+import Favorites from './pages/Favorites';
+import History from './pages/History';
 import Preferences from './pages/Preferences';
 import OurStory from './pages/OurStory';
 import './index.css';
@@ -11,20 +15,15 @@ function App() {
   return (
     <Router>
       <Routes>
-        {/* 首页 */}
         <Route path="/" element={<Homepage />} />
-
-        {/* 登录页 */}
         <Route path="/login" element={<Login />} />
-
-        {/* 注册页 */}
         <Route path="/register" element={<Register />} />
-
-        {/* ✅ 新增 Chat 页面 */}
         <Route path="/chat" element={<Chat />} />
-
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/feedback" element={<Feedback />} />
+        <Route path="/favorites" element={<Favorites />} />
+        <Route path="/history" element={<History />} />
         <Route path="/preferences" element={<Preferences />} />
-
         <Route path="/our-story" element={<OurStory />} />
       </Routes>
     </Router>

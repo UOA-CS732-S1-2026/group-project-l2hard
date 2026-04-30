@@ -30,6 +30,7 @@ const normalizeMessage = (message) => ({
   attachments: Array.isArray(message.attachments) ? message.attachments : [],
   recommendation: message.recommendation,
   structuredContent: message.structuredContent ?? null,
+  aiMeta: message.aiMeta ?? message.structuredContent?.aiMeta ?? null,
 });
 
 const normalizeSession = (session) => ({
@@ -119,7 +120,56 @@ const buildUpdatedSession = (session, messages, overrides = {}) => ({
 });
 
 const stripLocalOnlyMessageData = (messages = []) =>
-  messages.map(({ attachments, image, recommendation, ...message }) => message);
+  messages.map(({
+    attachments,
+    image,
+    recommendation,
+    structuredContent,
+    aiMeta,
+    ...message
+  }) => message);
+
+const validateAssistantResponseShape = (data) => {
+  const issues = [];
+
+  if (!data || typeof data !== 'object') {
+    return ['Response is not an object'];
+  }
+
+  if (typeof data.reply_text !== 'string' && typeof data.follow_up_question !== 'string') {
+    issues.push('Missing reply_text or follow_up_question');
+  }
+
+  if (data.recommendations !== undefined && !Array.isArray(data.recommendations)) {
+    issues.push('recommendations is not an array');
+  }
+
+  if (data.aiMeta !== undefined && (data.aiMeta === null || typeof data.aiMeta !== 'object')) {
+    issues.push('aiMeta is not an object');
+  }
+
+  return issues;
+};
+
+const logUnexpectedAssistantResponse = (issues, data, sessionId) => {
+  if (issues.length === 0) return;
+
+  console.warn('[Forkcast AI] Unexpected assistant response shape', {
+    sessionId,
+    issues,
+    aiMeta: data?.aiMeta ?? null,
+    response: data,
+  });
+};
+
+const logChatFailure = (error, sessionId, messages) => {
+  console.error('[Forkcast AI] Chat flow failed', {
+    sessionId,
+    messageCount: messages.length,
+    errorMessage: error?.message || 'Unknown chat error',
+    diagnostics: error?.diagnostics ?? null,
+  });
+};
 
 export const useChatPage = (searchContext) => {
   const initialSessionsRef = useRef(null);
@@ -262,7 +312,16 @@ export const useChatPage = (searchContext) => {
     });
 
     try {
-      const data = await requestChatResponse(stripLocalOnlyMessageData(nextMessages), { userLocation });
+      const apiMessages = stripLocalOnlyMessageData(nextMessages);
+      const data = await requestChatResponse(apiMessages, {
+        userLocation,
+        sessionId: targetSessionId,
+      });
+      logUnexpectedAssistantResponse(
+        validateAssistantResponseShape(data),
+        data,
+        targetSessionId
+      );
 
       setPendingReply((current) =>
         current ? { ...current, stage: 'generation' } : null
@@ -279,6 +338,7 @@ export const useChatPage = (searchContext) => {
           role: 'model',
           content: modelContent,
           structuredContent: data,
+          aiMeta: data?.aiMeta ?? null,
           timestamp: Date.now(),
         },
       ]);
@@ -298,6 +358,7 @@ export const useChatPage = (searchContext) => {
               role: 'model',
               content: modelContent,
               structuredContent: data,
+              aiMeta: data?.aiMeta ?? null,
               timestamp: Date.now(),
             },
           ],
@@ -305,7 +366,7 @@ export const useChatPage = (searchContext) => {
         );
       }
     } catch (error) {
-      console.error('Chat error:', error);
+      logChatFailure(error, targetSessionId, nextMessages);
       setPendingReply(null);
 
       updateSessionMessages(targetSessionId, [
