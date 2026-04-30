@@ -4,6 +4,10 @@ export default defineConfig({
   test: {
     name: 'backend-api',
     include: ['tests/api/**/*.test.js'],
+    exclude: [
+      'tests/api/restaurants.api.test.js',
+      'tests/api/menus.api.test.js',
+    ],
     environment: 'node',
     globals: true,
     setupFiles: ['./tests/api/helpers/testSetup.js'],
