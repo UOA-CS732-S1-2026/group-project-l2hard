@@ -27,7 +27,6 @@ const normalizeMessage = (message) => ({
       : message.replyText ?? message.text ?? '',
   timestamp: message.timestamp ?? parseStoredTimestamp(message.time),
   image: message.image,
-  attachments: Array.isArray(message.attachments) ? message.attachments : [],
   recommendation: message.recommendation,
   structuredContent: message.structuredContent ?? null,
   aiMeta: message.aiMeta ?? message.structuredContent?.aiMeta ?? null,
@@ -121,7 +120,6 @@ const buildUpdatedSession = (session, messages, overrides = {}) => ({
 
 const stripLocalOnlyMessageData = (messages = []) =>
   messages.map(({
-    attachments,
     image,
     recommendation,
     structuredContent,
@@ -281,16 +279,14 @@ export const useChatPage = (searchContext) => {
     }
   };
 
-  const handleSendMessage = async ({ attachments = [] } = {}) => {
+  const handleSendMessage = async () => {
     const trimmedInput = inputValue.trim();
-    const safeAttachments = Array.isArray(attachments) ? attachments : [];
-    if ((!trimmedInput && safeAttachments.length === 0) || isLoading) return;
+    if (!trimmedInput || isLoading) return;
 
     const userMessage = {
       id: createId(),
       role: 'user',
-      content: trimmedInput || (safeAttachments.length > 0 ? 'I uploaded an image.' : ''),
-      attachments: safeAttachments,
+      content: trimmedInput,
       timestamp: Date.now(),
     };
 
