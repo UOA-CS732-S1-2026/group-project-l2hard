@@ -11,7 +11,7 @@ const router = express.Router();
 router.use(protect);
 
 router.post("/", addFavorite);
-router.delete("/:restaurantId", removeFavorite);
+router.delete("/:menuId", removeFavorite);
 router.get("/", getMyFavorites);
 
 export default router;
