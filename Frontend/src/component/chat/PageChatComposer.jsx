@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image as ImageIcon, Loader2, Mic, Send, Smile, X } from 'lucide-react';
+import { Loader2, Mic, Send, Smile } from 'lucide-react';
 
 const FOOD_EMOJIS = ['😋', '🤤', '🍔', '🍜', '🍚', '🍗', '🧋', '🥤', '🥗', '🔥', '✨'];
-const MAX_IMAGE_SIZE_BYTES = 3 * 1024 * 1024;
-
 const getSpeechRecognition = () => {
   if (typeof window === 'undefined') return null;
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -16,12 +14,10 @@ export default function PageChatComposer({
   onChange,
   onSubmit,
 }) {
-  const [attachments, setAttachments] = useState([]);
   const [isEmojiOpen, setIsEmojiOpen] = useState(false);
   const [isListening, setIsListening] = useState(false);
   const [composerError, setComposerError] = useState('');
   const recognitionRef = useRef(null);
-  const fileInputRef = useRef(null);
   const emojiPanelRef = useRef(null);
 
   useEffect(() => {
@@ -39,20 +35,17 @@ export default function PageChatComposer({
     recognitionRef.current?.stop?.();
   }, []);
 
-  const hasMessageContent = inputValue.trim() || attachments.length > 0;
+  const hasMessageContent = inputValue.trim();
 
   const handleSubmit = async () => {
     if (!hasMessageContent || isLoading) return;
 
-    const currentAttachments = attachments;
-    setAttachments([]);
     setIsEmojiOpen(false);
     setComposerError('');
 
     try {
-      await onSubmit({ attachments: currentAttachments });
+      await onSubmit();
     } catch (error) {
-      setAttachments(currentAttachments);
       setComposerError(error.message || 'Failed to send message.');
     }
   };
@@ -60,39 +53,6 @@ export default function PageChatComposer({
   const handleEmojiClick = (emoji) => {
     onChange(`${inputValue}${emoji}`);
     setIsEmojiOpen(false);
-  };
-
-  const handleImageChange = (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-
-    if (!file) return;
-
-    if (!file.type.startsWith('image/')) {
-      setComposerError('Please choose an image file.');
-      return;
-    }
-
-    if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      setComposerError('Image is too large. Please choose an image under 3 MB.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setAttachments([
-        {
-          id: `${Date.now()}-${file.name}`,
-          type: 'image',
-          name: file.name,
-          mimeType: file.type,
-          dataUrl: reader.result,
-        },
-      ]);
-      setComposerError('');
-    };
-    reader.onerror = () => setComposerError('Could not read this image.');
-    reader.readAsDataURL(file);
   };
 
   const toggleListening = () => {
@@ -144,31 +104,6 @@ export default function PageChatComposer({
   return (
     <div className="z-10 shrink-0 p-4 pt-2 md:p-8 md:pt-2">
       <div className="relative">
-        {attachments.length > 0 && (
-          <div className="mb-2 flex justify-start">
-            {attachments.map((attachment) => (
-              <div
-                key={attachment.id}
-                className="relative h-20 w-20 overflow-hidden rounded-2xl border border-white/70 bg-white shadow-md"
-              >
-                <img
-                  src={attachment.dataUrl}
-                  alt={attachment.name || 'Uploaded preview'}
-                  className="h-full w-full object-cover"
-                />
-                <button
-                  type="button"
-                  onClick={() => setAttachments((current) => current.filter((item) => item.id !== attachment.id))}
-                  className="absolute right-1 top-1 rounded-full bg-black/50 p-1 text-white transition hover:bg-black/70"
-                  aria-label="Remove image"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
         {isEmojiOpen && (
           <div
             ref={emojiPanelRef}
@@ -221,14 +156,6 @@ export default function PageChatComposer({
             className="flex-1 min-w-0 text-ellipsis border-none bg-transparent text-sm text-white outline-none placeholder:text-white/50 disabled:cursor-not-allowed disabled:opacity-70"
           />
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleImageChange}
-          />
-
           <div className="flex shrink-0 items-center gap-2 md:gap-4 text-white/60">
             <button
               type="button"
@@ -238,15 +165,6 @@ export default function PageChatComposer({
               aria-label="Open emoji picker"
             >
               <Smile size={20} />
-            </button>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isLoading}
-              className="hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
-              aria-label="Upload image"
-            >
-              <ImageIcon size={20} />
             </button>
             <button
               type="button"
