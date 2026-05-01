@@ -1,5 +1,6 @@
 import express from 'express';
 import protect from '../middleware/auth.middleware.js'; // 引入身份验证中间件
+import adminOnly from '../middleware/admin.middleware.js';
 import {
     getAllRestaurants,
     getRestaurantById,
@@ -17,21 +18,17 @@ const router = express.Router();
 // =====================================================
 
 /**
- * 公开路由 (无需登录即可访问)
+ * 保护路由 (管理员）
  */
 
 // GET /api/restaurants - 获取所有餐厅，支持筛选
-router.get('/', getAllRestaurants);
-
-// GET /api/restaurants/search?q=pizza - 搜索餐厅
-// 注意：必须在 /:id 路由之前定义
-router.get('/search', searchRestaurants);
+router.get('/', protect, adminOnly, getAllRestaurants);
 
 // GET /api/restaurants/:id - 获取单个餐厅详情
-router.get('/:id', getRestaurantById);
+router.get('/:id', protect, adminOnly, getRestaurantById);
 
 // GET /api/restaurants/:id/menus - 获取餐厅的所有菜品
-router.get('/:id/menus', getRestaurantMenus);
+router.get('/:id/menus', protect, adminOnly, getRestaurantMenus);
 
 
 /**
@@ -40,12 +37,14 @@ router.get('/:id/menus', getRestaurantMenus);
  */
 
 // POST /api/restaurants
-router.post('/', protect, createRestaurant);
+router.post('/', protect, adminOnly, createRestaurant);
+
 
 // PUT /api/restaurants/:id
-router.put('/:id', protect, updateRestaurant);
+router.put('/:id', protect, adminOnly, updateRestaurant);
+
 
 // DELETE /api/restaurants/:id
-router.delete('/:id', protect, deleteRestaurant);
+router.delete('/:id', protect, adminOnly, deleteRestaurant);
 
 export default router;

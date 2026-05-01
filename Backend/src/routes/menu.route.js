@@ -1,48 +1,29 @@
 import express from 'express';
-import protect from '../middleware/auth.middleware.js'; // 必须引入权限中间件
+import protect from '../middleware/auth.middleware.js';
+import adminOnly from '../middleware/admin.middleware.js';
 import {
-    getAllMenus,
     getMenuById,
-    searchMenus,
     createMenu,
     updateMenu,
-    deleteMenu,
-    getCategoryStats,
-    getHomepageOptions,
-    getHomepageOffers
+    deleteMenu
 } from '../controllers/menu.controller.js';
 
 const router = express.Router();
 
-// 公开路由
-router.get('/', getAllMenus);
+// =====================================================
+// Menu Routes
+// =====================================================
 
-// 路径对齐：由 /search/query 改为 /search
-router.get('/search', searchMenus); 
+// GET /api/menus/:id - 获取单个菜单详情(管理员)
+router.get('/:id',protect, adminOnly, getMenuById);
 
-router.get('/stats/categories', getCategoryStats);
+// POST /api/menus - 创建菜单（管理员）
+router.post('/', protect, adminOnly, createMenu);
 
-/**
- * GET /api/menus/homepage/options
- * 获取首页大项分类选项
- */
-router.get('/homepage/options', getHomepageOptions);
+// PUT /api/menus/:id - 更新菜单（管理员）
+router.put('/:id', protect, adminOnly, updateMenu);
 
-/**
- * GET /api/menus/homepage/offers
- * 获取首页真实菜单推荐卡片
- */
-router.get('/homepage/offers', getHomepageOffers);
-
-/**
- * GET /api/menus/:id
- * 获取单个菜单项的详细信息
- */
-router.get('/:id', getMenuById);
-
-// 受保护路由：增加 protect 中间件
-router.post('/', protect, createMenu);
-router.put('/:id', protect, updateMenu);
-router.delete('/:id', protect, deleteMenu);
+// DELETE /api/menus/:id - 删除菜单（管理员）
+router.delete('/:id', protect, adminOnly, deleteMenu);
 
 export default router;
