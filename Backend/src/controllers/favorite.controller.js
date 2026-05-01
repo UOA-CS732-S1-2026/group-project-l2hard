@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import Favorite from "../models/Favorite.model.js";
-import Restaurant from "../models/Restaurant.model.js";
+import Menu from "../models/Menu.model.js";
 
 const successResponse = (res, data, msg = "success", code = 200) => {
     res.status(code).json({
@@ -21,25 +21,37 @@ const errorResponse = (res, msg, code = 400) => {
 const serializeFavorite = (favorite) => ({
     _id: favorite._id,
     userId: favorite.userId,
-    restaurantId: favorite.restaurantId,
+    menuId: favorite.menuId,
     savedAt: favorite.savedAt
 });
 
 const serializeFavoriteListItem = (favorite) => {
-    const restaurant = favorite.restaurantId;
+    const menu = favorite.menuId;
+    const restaurant = menu?.restaurantId;
 
     return {
         _id: favorite._id,
         savedAt: favorite.savedAt,
-        restaurant: restaurant
+        menu: menu
             ? {
-                _id: restaurant._id,
-                name: restaurant.name,
-                rating: restaurant.rating,
-                priceRange: restaurant.priceRange,
-                location: {
-                    distanceFromCampus: restaurant.location?.distanceFromCampus ?? null
-                }
+                _id: menu._id,
+                restaurantId: restaurant?._id ?? menu.restaurantId,
+                name: menu.name,
+                category: menu.category,
+                price: menu.price,
+                rating: menu.rating,
+                isAvailable: menu.isAvailable,
+                restaurant: restaurant && restaurant.name
+                    ? {
+                        _id: restaurant._id,
+                        name: restaurant.name,
+                        priceRange: restaurant.priceRange,
+                        location: {
+                            distanceFromCampus:
+                                restaurant.location?.distanceFromCampus ?? null
+                        }
+                    }
+                    : null
             }
             : null
     };
@@ -51,32 +63,32 @@ const serializeFavoriteListItem = (favorite) => {
  */
 export const addFavorite = async (req, res) => {
     try {
-        const { restaurantId } = req.body;
+        const { menuId } = req.body;
         const userId = req.user._id;
 
-        if (!restaurantId) {
-            return errorResponse(res, "restaurantId is required");
+        if (!menuId) {
+            return errorResponse(res, "menuId is required");
         }
 
-        if (!mongoose.Types.ObjectId.isValid(restaurantId)) {
-            return errorResponse(res, "Invalid restaurantId format");
+        if (!mongoose.Types.ObjectId.isValid(menuId)) {
+            return errorResponse(res, "Invalid menuId format");
         }
 
-        const restaurant = await Restaurant.findById(restaurantId);
+        const menu = await Menu.findById(menuId);
 
-        if (!restaurant) {
-            return errorResponse(res, "Restaurant not found", 404);
+        if (!menu) {
+            return errorResponse(res, "Menu item not found", 404);
         }
 
-        const existingFavorite = await Favorite.findOne({ userId, restaurantId });
+        const existingFavorite = await Favorite.findOne({ userId, menuId });
 
         if (existingFavorite) {
-            return errorResponse(res, "Restaurant is already in favorites", 409);
+            return errorResponse(res, "Menu item is already in favorites", 409);
         }
 
         const favorite = await Favorite.create({
             userId,
-            restaurantId
+            menuId
         });
 
         return successResponse(
@@ -86,7 +98,7 @@ export const addFavorite = async (req, res) => {
         );
     } catch (error) {
         if (error.code === 11000) {
-            return errorResponse(res, "Restaurant is already in favorites", 409);
+            return errorResponse(res, "Menu item is already in favorites", 409);
         }
 
         return errorResponse(res, error.message, 500);
@@ -95,20 +107,20 @@ export const addFavorite = async (req, res) => {
 
 /**
  * 取消收藏
- * DELETE /api/favorites/:restaurantId
+ * DELETE /api/favorites/:menuId
  */
 export const removeFavorite = async (req, res) => {
     try {
-        const { restaurantId } = req.params;
+        const { menuId } = req.params;
         const userId = req.user._id;
 
-        if (!mongoose.Types.ObjectId.isValid(restaurantId)) {
-            return errorResponse(res, "Invalid restaurantId format");
+        if (!mongoose.Types.ObjectId.isValid(menuId)) {
+            return errorResponse(res, "Invalid menuId format");
         }
 
         const deletedFavorite = await Favorite.findOneAndDelete({
             userId,
-            restaurantId
+            menuId
         });
 
         if (!deletedFavorite) {
@@ -131,7 +143,14 @@ export const getMyFavorites = async (req, res) => {
 
         const favorites = await Favorite.find({ userId })
             .sort({ savedAt: -1 })
-            .populate("restaurantId", "name rating priceRange location");
+            .populate({
+                path: "menuId",
+                select: "restaurantId name category price rating isAvailable",
+                populate: {
+                    path: "restaurantId",
+                    select: "name priceRange location"
+                }
+            });
 
         return successResponse(
             res,

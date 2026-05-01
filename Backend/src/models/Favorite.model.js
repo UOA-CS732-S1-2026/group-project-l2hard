@@ -9,9 +9,9 @@ const favoriteSchema = new Schema(
             ref: "User",
             required: true
         },
-        restaurantId: {
+        menuId: {
             type: Schema.Types.ObjectId,
-            ref: "Restaurant",
+            ref: "Menu",
             required: true
         },
         savedAt: {
@@ -25,7 +25,7 @@ const favoriteSchema = new Schema(
     }
 );
 
-favoriteSchema.index({ userId: 1, restaurantId: 1 }, { unique: true });
+favoriteSchema.index({ userId: 1, menuId: 1 }, { unique: true });
 favoriteSchema.index({ userId: 1, savedAt: -1 });
 
 const Favorite = model("Favorite", favoriteSchema);
