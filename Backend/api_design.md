@@ -310,15 +310,15 @@ Authorization: Bearer <your_token>
   }
   ```
 
-## 4. 餐厅与菜单模块 (Restaurant & Menu)
+## 4. 餐厅模块 (Restaurant)
 
 > 涉及数据表：`Restaurant`, `Menu`
 
-### 4.1 获取餐厅列表 (支持搜索与过滤)
+### 4.1 获取餐厅列表
 
 - **接口路径**: `GET /restaurants`
 
-- **权限需求**: 无
+- **权限需求**: 需登录（管理员）
 
 - **查询参数 (Query)**: **均为可选参数，支持零个或多个参数组合查询（例如：`?cuisine=chinese&priceRange=low&maxDistance=1.5`）**
 
@@ -382,7 +382,7 @@ Authorization: Bearer <your_token>
 
 - **接口路径**: `GET /restaurants/:id`
 
-- **权限需求**: 无
+- **权限需求**: 需登录（管理员）
 
 - **成功响应 (200)**: 返回完整的单个 `Restaurant` 对象，包含营业时间、经纬度等详细信息。
 
@@ -416,7 +416,7 @@ Authorization: Bearer <your_token>
 
 - **接口路径**: `GET /restaurants/:id/menus`
 
-- **权限需求**: 无
+- **权限需求**: 需登录（管理员）
 
 - **查询参数 (Query)**: `category` (可选，如 `?category=spicy` 仅看特定分类)
 
@@ -446,6 +446,370 @@ Authorization: Bearer <your_token>
     ]
   }
   ```
+
+###4.4 创建餐厅
+
+- **接口路径**: `POST /restaurants`
+- **权限需求**: 需登录（管理员）
+- **请求体 (Body)**:
+
+```
+{
+  "name": "Auckland CS Cafe",
+  "location": {
+    "address": "Building 302, UoA",
+    "geo": {
+      "type": "Point",
+      "coordinates": [174.768, -36.852]
+    },
+    "distanceFromCampus": 0.3,
+    "googleMapsUrl": "https://maps.google.com/?q=174.768,-36.852"
+  },
+  "cuisineTypes": ["cafe", "western"],
+  "priceRange": "low",
+  "rating": 4.2,
+  "openingHours": [
+    { "day": "Mon", "open": "08:00", "close": "17:00" }
+  ],
+  "isCampusVendor": true,
+  "isAvailable": true
+}
+```
+
+- **Required Fields**:
+
+  - name
+
+  - location.address
+
+  - location.geo
+
+  - location.distanceFromCampus
+
+  - location.googleMapsUrl
+
+  - cuisineTypes
+
+- **Behavior**
+
+  - 餐厅名称必须唯一
+
+  - location.geo.type 必须为 "Point"
+
+  - location.geo.coordinates 必须为 [longitude, latitude]
+
+  - priceRange 仅允许 low / medium / high
+
+  - cuisineTypes 必须为非空数组
+
+- **成功响应 (201)**:
+
+```
+{
+  "code": 201,
+  "msg": "Restaurant created successfully",
+  "data": {
+    "_id": "65c999...",
+    "name": "Auckland CS Cafe",
+    "location": {
+      "address": "Building 302, UoA",
+      "geo": { "type": "Point", "coordinates": [174.768, -36.852] },
+      "distanceFromCampus": 0.3,
+      "googleMapsUrl": "https://maps.google.com/?q=174.768,-36.852"
+    },
+    "cuisineTypes": ["cafe", "western"],
+    "priceRange": "low",
+    "rating": 4.2,
+    "openingHours": [
+      { "day": "Mon", "open": "08:00", "close": "17:00" }
+    ],
+    "isCampusVendor": true,
+    "isAvailable": true
+  }
+}
+```
+
+- **Error Responses**: 
+    - 400: Missing required fields or invalid field values
+    - 401: Unauthorized
+    - 403: Forbidden: admin access required
+    - 409: Restaurant with this name already exist
+    - 500: Internal server error
+
+### 4.5 更新餐厅
+
+- **接口路径**: `PUT /restaurants/:id`
+- **权限需求**: 需登录（管理员）
+- **请求体 (Body)**: 所有字段均为可选，但如果传入则必须满足字段格式要求
+
+  ```
+  {
+  "name": "Updated Cafe Name",
+  "location": {
+    "address": "New Address",
+    "geo": {
+      "type": "Point",
+      "coordinates": [174.770, -36.850]
+    },
+    "distanceFromCampus": 0.5,
+    "googleMapsUrl": "https://maps.google.com/?q=174.770,-36.850"
+  },
+  "cuisineTypes": ["cafe", "dessert"],
+  "priceRange": "medium",
+  "rating": 4.5,
+  "openingHours": [
+    { "day": "Mon", "open": "09:00", "close": "18:00" }
+  ],
+  "isCampusVendor": false,
+  "isAvailable": true
+  }
+  ```
+
+- **Behavior**:
+  
+  - 仅更新请求体中传入的字段
+  - 如果更新 name，则名称仍必须唯一
+  - 如果更新 location.geo，则 type 必须为 "Point"，coordinates 必须为 [longitude, latitude]
+  - 如果更新 priceRange，则仅允许 low / medium / high
+  
+- **成功响应 (200)**:
+
+  ```
+  {
+  "code": 200,
+  "msg": "Restaurant information updated successfully",
+  "data": {
+    "_id": "65c111...",
+    "name": "Updated Cafe Name",
+    "location": {
+      "address": "New Address",
+      "geo": { "type": "Point", "coordinates": [174.770, -36.850] },
+      "distanceFromCampus": 0.5,
+      "googleMapsUrl": "https://maps.google.com/?q=174.770,-36.850"
+    },
+    "cuisineTypes": ["cafe", "dessert"],
+    "priceRange": "medium",
+    "rating": 4.5,
+    "openingHours": [
+      { "day": "Mon", "open": "09:00", "close": "18:00" }
+    ],
+    "isCampusVendor": false,
+    "isAvailable": true
+  }
+  }
+  ```
+
+- **Error Responses**:
+  - 400: Invalid request body or invalid field values
+  - 401: Unauthorized
+    - 403: Forbidden: admin access required
+  - 404: Restaurant not found
+  - 409: Restaurant with this name already exists
+  - 500: Internal server error
+
+### 4.6 删除餐厅
+
+- **接口路径**: DELETE /restaurants/:id
+- **权限需求**: 需登录（管理员）
+
+- **接口行为说明**:
+
+  - 删除指定餐厅
+
+  - 同时级联删除该餐厅下的所有菜单项
+
+ 
+
+- **成功响应 (200)**:
+
+```
+{
+ "code": 200,
+ "msg": "Restaurant and its menus deleted successfully",
+ "data": null
+}
+```
+
+- **Error Responses**:
+
+  - 401: Unauthorized
+
+  - 403: Forbidden: admin access required
+
+  - 404: Restaurant not found
+  - 500: Internal server error
+
+## 5 菜单模块(Menu)
+
+### 5.1 获取单个菜单
+
+- **接口路径**: `GET /menus/:id`
+
+- **权限需求**: 需登录（管理员）
+
+- **Behavior**:
+  - 根据菜单 ID 返回单个菜单对象
+
+- **成功响应 (200)**:
+
+```
+{
+ "code": 200,
+ "msg": "success",
+ "data": {
+  "_id": "65d001...",
+  "restaurantId": "65c111...",
+  "name": "Beef Burger",
+  "category": "Burger",
+  "price": 12.5,
+  "rating": 4.4,
+  "isAvailable": true
+ }
+}
+```
+
+- **Error Responses**:
+
+  - 404: Menu item not found
+
+  - 500: Internal server error
+
+### 5.2 创建菜单
+
+- **接口路径**: `POST /menus`
+
+- **权限需求**: 需登录（管理员）
+
+- **请求体 (Body)**:
+
+```
+{
+  "restaurantId": "65c111...",
+  "name": "Beef Burger",
+  "category": "Burger",
+  "price": 12.5,
+  "rating": 4.4,
+  "isAvailable": true
+}
+```
+
+- **Behavior**:
+  - 必填字段：`restaurantId`、`name`、`category`、`price`
+  - `restaurantId` 必须是有效的 MongoDB ObjectId，且必须对应已存在的餐厅
+  - `price` 必须为非负数
+- **成功响应 (201)**:
+
+```
+{
+  "code": 201,
+  "msg": "Menu created successfully",
+  "data": {
+    "_id": "65d001...",
+    "restaurantId": "65c111...",
+    "name": "Beef Burger",
+    "category": "Burger",
+    "price": 12.5,
+    "rating": 4.4,
+    "isAvailable": true
+  }
+}
+```
+
+- **Error Responses**:
+  - 400: 缺少必填字段或字段值不合法
+  - 401: Unauthorized
+  - 403: Forbidden: admin access required
+  - 404: Restaurant not found
+  - 500: Internal server error
+
+
+
+
+
+### 5.3 更新菜单
+
+- **接口路径**: `PUT /api/menus/:id`
+
+- **权限需求**: 需登录（管理员）
+
+- **请求体 (Body)**:
+
+```
+{
+  "restaurantId": "65c111...",
+  "name": "Beef Burger Deluxe",
+  "category": "Burger",
+  "price": 14,
+  "rating": 4.6,
+  "isAvailable": true
+}
+```
+
+- **Behavior**:
+
+  - 仅更新请求体中传入的字段
+
+  - 如果更新 `restaurantId`，则必须为有效 ObjectId 且对应已存在的餐厅
+
+  - 如果更新 `price`，则必须为非负数
+
+- **成功响应 (200)**:
+
+```
+{
+  "code": 200,
+  "msg": "Menu updated successfully",
+  "data": {
+    "_id": "65d001...",
+    "restaurantId": "65c111...",
+    "name": "Beef Burger Deluxe",
+    "category": "Burger",
+    "price": 14,
+    "rating": 4.6,
+    "isAvailable": true
+  }
+}
+```
+
+- **Error Responses**:
+
+  - 400: Invalid request body or invalid field values
+
+  - 401: Unauthorized
+
+  - 403: Forbidden: admin access required
+
+  - 404: Restaurant not found 或 Menu item not found
+
+  - 500: Internal server error
+
+### 5.4 删除菜单
+
+- **接口路径**: `DELETE /menus/:id`
+
+- **权限需求**: 需登录（管理员）
+
+- **成功响应 (200)**:
+
+```
+{
+  "code": 200,
+  "msg": "Menu deleted successfully",
+  "data": null
+}
+```
+
+- **Error Responses**:
+
+  - 400: Invalid menu ID format
+
+  - 401: Unauthorized
+
+  - 403: Forbidden: admin access required
+
+  - 404: Menu item not found
+
+  - 500: Internal server error
 
 ## 6. 收藏夹模块 (Favorites)
 
