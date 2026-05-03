@@ -10,6 +10,14 @@ const fallbackDistanceOptions = [
   { value: '30', label: 'Within 30 min' },
 ];
 
+const buildHomepagePrompt = ({ budget, categoryLabel, distanceLabel, distanceValue }) => {
+  const safeBudget = Number(budget) || 15;
+  const safeCategoryLabel = categoryLabel || 'food';
+  const safeDistanceLabel = distanceLabel || `Within ${distanceValue || 10} min`;
+
+  return `I have $${safeBudget} and want ${safeCategoryLabel}. Please recommend something within ${safeDistanceLabel.toLowerCase()}.`;
+};
+
 export default function Search({
   budget,
   setBudget,
@@ -50,14 +58,34 @@ export default function Search({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const currentCategory =
+    safeCategoryOptions.find((item) => item.id === selectedCategory) || safeCategoryOptions[0];
+
+  const currentDistanceOption =
+    safeDistanceOptions.find((item) => item.value === String(distance)) || null;
+
+  const currentDistanceLabel = currentDistanceOption?.label || 'Distance';
+
   const handleAskAI = () => {
+    const prompt = buildHomepagePrompt({
+      budget,
+      categoryLabel: currentCategory?.label || selectedCategory,
+      distanceLabel: currentDistanceLabel,
+      distanceValue: distance,
+    });
+
     navigate('/chat', {
-      state: { budget, category: selectedCategory, cuisine: selectedCategory, distance },
+      state: {
+        budget: Number(budget),
+        category: selectedCategory,
+        cuisine: selectedCategory,
+        cuisineLabel: currentCategory?.label || selectedCategory,
+        distance: String(distance),
+        distanceLabel: currentDistanceLabel,
+        prompt,
+      },
     });
   };
-
-  const currentCategory = safeCategoryOptions.find((item) => item.id === selectedCategory) || safeCategoryOptions[0];
-  const currentDistanceLabel = safeDistanceOptions.find((item) => item.value === String(distance))?.label || 'Distance';
 
   return (
     <div className="w-full max-w-5xl mx-auto bg-white/80 backdrop-blur-2xl border border-white/60 rounded-[1.75rem] lg:rounded-[2.5rem] p-2.5 lg:p-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] grid grid-cols-2 lg:flex lg:flex-row items-center gap-2.5 lg:gap-3 box-border">
@@ -67,10 +95,16 @@ export default function Search({
           className={`w-full h-12 lg:h-14 px-3 lg:px-6 bg-amber-50 rounded-2xl lg:rounded-full border ${isCuisineOpen ? 'border-amber-300 shadow-inner' : 'border-amber-100'} flex items-center justify-between gap-1 lg:gap-3 cursor-pointer hover:bg-white hover:border-amber-200 transition-all select-none`}
         >
           <div className="flex items-center gap-1.5 lg:gap-3 min-w-0">
-            <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm transition-transform duration-300 hover:scale-110">{currentCategory?.icon || '🍽️'}</span>
-            <span className="font-extrabold text-stone-800 capitalize text-[13px] lg:text-sm truncate">{currentCategory?.label || selectedCategory}</span>
+            <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm transition-transform duration-300 hover:scale-110">
+              {currentCategory?.icon || '🍽️'}
+            </span>
+            <span className="font-extrabold text-stone-800 capitalize text-[13px] lg:text-sm truncate">
+              {currentCategory?.label || selectedCategory}
+            </span>
           </div>
-          <span className={`text-[9px] text-amber-600 shrink-0 transition-transform duration-300 ${isCuisineOpen ? 'rotate-180' : ''}`}>▲</span>
+          <span className={`text-[9px] text-amber-600 shrink-0 transition-transform duration-300 ${isCuisineOpen ? 'rotate-180' : ''}`}>
+            ▲
+          </span>
         </div>
 
         {isCuisineOpen && (
@@ -107,11 +141,17 @@ export default function Search({
           <div className="flex items-center gap-1.5 lg:gap-3 min-w-0">
             <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm">📍</span>
             <div className="flex flex-col justify-center min-w-0">
-              <span className="text-[9px] lg:text-[10px] font-bold text-stone-400 uppercase tracking-widest leading-none mb-0.5 hidden lg:block">Distance</span>
-              <span className="font-extrabold text-stone-800 text-[13px] lg:text-xs truncate">{currentDistanceLabel}</span>
+              <span className="text-[9px] lg:text-[10px] font-bold text-stone-400 uppercase tracking-widest leading-none mb-0.5 hidden lg:block">
+                Distance
+              </span>
+              <span className="font-extrabold text-stone-800 text-[13px] lg:text-xs truncate">
+                {currentDistanceLabel}
+              </span>
             </div>
           </div>
-          <span className={`text-[9px] text-teal-600 shrink-0 transition-transform duration-300 ${isDistanceOpen ? 'rotate-180' : ''}`}>▲</span>
+          <span className={`text-[9px] text-teal-600 shrink-0 transition-transform duration-300 ${isDistanceOpen ? 'rotate-180' : ''}`}>
+            ▲
+          </span>
         </div>
 
         {isDistanceOpen && (
@@ -142,8 +182,12 @@ export default function Search({
       <div className="col-span-1 lg:flex-1 h-12 lg:h-14 px-3 lg:px-6 bg-orange-50 rounded-2xl lg:rounded-full border border-orange-100 flex items-center gap-2 lg:gap-6 hover:bg-white hover:border-orange-200 transition-colors min-w-0">
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-lg lg:text-2xl drop-shadow-sm">💰</span>
-          <span className="hidden lg:inline font-bold text-sm text-stone-500 uppercase tracking-wider">Budget</span>
-          <span className="text-orange-600 font-black text-[14px] lg:text-xl">${budget}</span>
+          <span className="hidden lg:inline font-bold text-sm text-stone-500 uppercase tracking-wider">
+            Budget
+          </span>
+          <span className="text-orange-600 font-black text-[14px] lg:text-xl">
+            ${budget}
+          </span>
         </div>
         <input
           type="range"
