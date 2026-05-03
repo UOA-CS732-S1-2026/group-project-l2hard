@@ -673,7 +673,7 @@ export default function PageChatMessages({
                         {message.recommendation ? (
                           <div className="bg-[#fcf9f2] p-4">
                             <div className="mb-1 flex items-center justify-between">
-                              <h4 className="font-serif text-base font-bold text-gray-900">
+                              <h4 className="text-base font-bold text-gray-900">
                                 {message.recommendation.name}
                               </h4>
                               <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-bold text-white">

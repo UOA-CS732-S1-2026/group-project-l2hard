@@ -10,7 +10,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import Navbar from '../component/Navbar';
+import AppShell from '../component/layout/AppShell.jsx';
+import PageHeader from '../component/layout/PageHeader.jsx';
 import { getProfile, updateProfile } from '../services/profileApi.js';
 
 const FOOD_OPTIONS = [
@@ -205,43 +206,18 @@ export default function Preferences() {
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] md:flex-row">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img
-          src="/menu-bg.png"
-          className="h-full w-full object-cover opacity-90"
-          alt="background"
-        />
-      </div>
-
-      <Navbar />
-
-      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-        <section className="mx-auto max-w-7xl">
-          <div className="mb-6">
-            <p className="mb-2 text-xs font-black uppercase tracking-[0.3em] text-orange-600/80">
-              Your Kitchen
-            </p>
-
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <h1 className="font-serif text-4xl font-black tracking-tight text-stone-950 md:text-6xl">
-                  Food Preferences
-                </h1>
-                <p className="mt-3 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-                  Set your default food interests, budget range, and search distance so Forkcast
-                  can personalize suggestions before you start chatting.
-                </p>
-              </div>
-
-              {statusMessage ? (
-                <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-white/80 px-4 py-3 text-sm font-bold text-orange-700 shadow-sm backdrop-blur-sm">
-                  <Sparkles size={16} />
-                  <span>{statusMessage}</span>
-                </div>
-              ) : null}
-            </div>
+    <AppShell width="standard">
+      <PageHeader
+        eyebrow="Your Food Hub"
+        title="Food Preferences"
+        description="Set your default food interests, budget range, and search distance so Forkcast can personalize suggestions before you start chatting."
+        action={statusMessage ? (
+          <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-white/80 px-4 py-3 text-sm font-bold text-orange-700 shadow-sm backdrop-blur-sm">
+            <Sparkles size={16} />
+            <span>{statusMessage}</span>
           </div>
+        ) : null}
+      />
 
           {isLoadingProfile ? (
             <div className="rounded-[2rem] border border-orange-100 bg-white/80 p-10 shadow-[0_20px_60px_-35px_rgba(120,80,30,0.4)]">
@@ -549,8 +525,6 @@ export default function Preferences() {
               </div>
             </>
           )}
-        </section>
-      </main>
-    </div>
+    </AppShell>
   );
 }

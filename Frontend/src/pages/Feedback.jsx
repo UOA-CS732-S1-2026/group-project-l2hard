@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, Lightbulb, MessageSquareHeart, Send, SlidersHorizontal, Sparkles, Star } from 'lucide-react';
-import Navbar from '../component/Navbar';
+import AppShell from '../component/layout/AppShell.jsx';
+import PageHeader from '../component/layout/PageHeader.jsx';
+import ActionButton from '../component/ui/ActionButton.jsx';
 import { submitFeedback } from '../services/feedbackApi.js';
 
 const feedbackTypes = [
@@ -49,22 +51,12 @@ export default function Feedback() {
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] md:flex-row">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img src="/menu-bg.png" className="h-full w-full object-cover opacity-90" alt="background" />
-      </div>
-
-      <Navbar />
-
-      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-        <section className="mx-auto max-w-5xl pb-10">
-          <div className="mb-6">
-            <p className="mb-2 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">Help Forkcast Learn</p>
-            <h1 className="font-serif text-4xl font-black tracking-tight text-stone-950 md:text-5xl">Feedback</h1>
-            <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-              Tell us whether the assistant feels useful, fast, and practical for real campus meals.
-            </p>
-          </div>
+    <AppShell width="content">
+      <PageHeader
+        eyebrow="Help Forkcast Learn"
+        title="Feedback"
+        description="Tell us whether the assistant feels useful, fast, and practical for real campus meals."
+      />
 
           <div className="grid gap-4 lg:grid-cols-[0.78fr_1.22fr]">
             <aside className="rounded-[1.5rem] border border-orange-100/80 bg-[#fff9ed]/92 p-5 shadow-md backdrop-blur-xl">
@@ -124,14 +116,12 @@ export default function Feedback() {
                   <p className={`text-sm font-semibold ${error ? 'text-red-600' : 'text-stone-500'}`}>{error || `Current focus: ${selectedLabel}`}</p>
                 )}
 
-                <button type="submit" disabled={status === 'loading'} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-orange-700 disabled:opacity-60">
+                <ActionButton type="submit" disabled={status === 'loading'}>
                   <Send size={17} /> {status === 'loading' ? 'Sending...' : 'Send Feedback'}
-                </button>
+                </ActionButton>
               </div>
             </form>
           </div>
-        </section>
-      </main>
-    </div>
+    </AppShell>
   );
 }

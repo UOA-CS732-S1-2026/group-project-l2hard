@@ -101,16 +101,16 @@ const Login = () => {
     <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
-          src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2000"
+          src="/menu-bg.png"
           alt="background"
           className="w-full h-full object-cover"
         />
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-3xl lg:rounded-[3rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex flex-col lg:flex-row z-10 border border-white">
+      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-3xl lg:rounded-[2rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex flex-col lg:flex-row z-10 border border-white">
         <div className="hidden lg:flex lg:w-1/2 relative bg-orange-950 p-12 flex-col justify-between overflow-hidden">
           <img
-            src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=1000"
+            src="/menu-bg.png"
             alt="Login Welcome"
             className="absolute inset-0 w-full h-full object-cover opacity-60"
           />
@@ -118,14 +118,14 @@ const Login = () => {
             <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white text-2xl shadow-inner">
               🍜
             </div>
-            <span className="text-3xl font-bold tracking-tight text-white">LOG</span>
+            <span className="text-3xl font-bold tracking-tight text-white">Forkcast</span>
           </div>
           <div className="relative z-10 mb-10">
             <h2 className="text-5xl font-extrabold text-white leading-tight tracking-tight mb-4">
-              Welcome <span className="text-orange-400">Back</span>, Foodie!
+              Welcome <span className="text-orange-400">Back</span>
             </h2>
             <p className="text-white/80 text-lg max-w-md">
-              Your personalized culinary recommendations are waiting.
+              Your saved preferences and food history are ready.
             </p>
           </div>
         </div>
@@ -209,7 +209,7 @@ const Login = () => {
                 disabled={isSubmitting}
                 className="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white py-3.5 lg:py-4 rounded-full font-bold text-base lg:text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 mt-6 lg:mt-8 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)] disabled:cursor-not-allowed disabled:opacity-70"
               >
-                {isSubmitting ? 'Signing In...' : 'Sign In 🚀'}
+                {isSubmitting ? 'Signing In...' : 'Sign In'}
               </button>
 
               <div className="mt-6">

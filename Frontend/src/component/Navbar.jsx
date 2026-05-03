@@ -73,7 +73,7 @@ export default function Navbar() {
               Forkcast
             </h1>
             <p className="text-[10px] font-extrabold text-stone-400 tracking-widest uppercase">
-              Food AI assistant
+              Campus food AI
             </p>
           </div>
         </div>
@@ -115,7 +115,7 @@ export default function Navbar() {
         <div className="flex items-center gap-3 mb-6 px-3">
           <div className="h-px bg-gradient-to-r from-transparent via-stone-200 to-transparent flex-1"></div>
           <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest bg-stone-50 px-2 py-0.5 rounded-full">
-            Your Kitchen
+            Your Food Hub
           </span>
           <div className="h-px bg-gradient-to-r from-stone-200 via-stone-200 to-transparent flex-1"></div>
         </div>
@@ -168,7 +168,7 @@ export default function Navbar() {
                   Sign In
                 </span>
                 <span className="text-[11px] font-semibold text-stone-400 tracking-wide group-hover:text-orange-500 transition-colors">
-                  Access your kitchen
+                  Access your saved picks
                 </span>
               </div>
 

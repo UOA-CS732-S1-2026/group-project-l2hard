@@ -213,12 +213,12 @@ export default function Homepage() {
 
       <main className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 overflow-hidden z-10">
         <div className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
-          <div className="max-w-4xl mx-auto pb-4">
+          <div className="max-w-6xl mx-auto pb-4">
             <section className="mb-8 rounded-[2rem] border border-orange-100/80 bg-white/72 p-6 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-8">
               <p className="mb-3 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
                 Forkcast around UoA
               </p>
-              <h1 className="max-w-3xl font-serif text-4xl font-black leading-tight text-stone-900 md:text-6xl">
+              <h1 className="max-w-3xl text-4xl font-black leading-tight text-stone-900 md:text-5xl">
                 Find your next meal in seconds.
               </h1>
               <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
@@ -244,7 +244,7 @@ export default function Homepage() {
                 </p>
               </div>
 
-              <h3 className="text-3xl md:text-5xl font-serif text-stone-800 italic leading-tight mb-8 md:mb-12">
+              <h3 className="text-3xl md:text-4xl text-stone-800 italic leading-tight mb-8 md:mb-10">
                 "I have <span className="text-orange-600 font-bold">${budget}</span>
                 <br className="hidden sm:block" />
                 and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."

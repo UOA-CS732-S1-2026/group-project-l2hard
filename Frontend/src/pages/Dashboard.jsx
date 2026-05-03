@@ -11,7 +11,9 @@ import {
   Utensils,
   Wallet,
 } from 'lucide-react';
-import Navbar from '../component/Navbar';
+import AppShell from '../component/layout/AppShell.jsx';
+import PageHeader from '../component/layout/PageHeader.jsx';
+import ActionButton from '../component/ui/ActionButton.jsx';
 import { getConversations } from '../services/conversationApi.js';
 import { getFavorites } from '../services/favoriteApi.js';
 import { getProfile } from '../services/profileApi.js';
@@ -168,34 +170,17 @@ export default function Dashboard() {
   const favoritePicks = favorites.slice(0, 4);
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] md:flex-row">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img src="/menu-bg.png" className="h-full w-full object-cover opacity-90" alt="background" />
-      </div>
-
-      <Navbar />
-
-      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-        <section className="mx-auto max-w-7xl pb-10">
-          <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-              <p className="mb-2 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">Personal Food Hub</p>
-              <h1 className="font-serif text-4xl font-black tracking-tight text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
-                Your Forkcast Dashboard
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-                A quick look at your food decisions, saved picks, and AI meal habits around UoA.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => navigate('/chat')}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-orange-700"
-            >
-              <Bot size={18} /> Ask Forkcast
-            </button>
-          </div>
+    <AppShell width="standard">
+      <PageHeader
+        eyebrow="Personal Food Hub"
+        title="Your Forkcast Dashboard"
+        description="A quick look at your food decisions, saved picks, and AI meal habits around UoA."
+        action={
+          <ActionButton type="button" onClick={() => navigate('/chat')}>
+            <Bot size={18} /> Ask Forkcast
+          </ActionButton>
+        }
+      />
 
           {error ? <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p> : null}
           {isLoading ? <p className="mb-4 rounded-2xl bg-white/80 p-4 text-sm font-bold text-stone-600">Loading your food dashboard...</p> : null}
@@ -309,8 +294,6 @@ export default function Dashboard() {
               )}
             </div>
           </section>
-        </section>
-      </main>
-    </div>
+    </AppShell>
   );
 }
