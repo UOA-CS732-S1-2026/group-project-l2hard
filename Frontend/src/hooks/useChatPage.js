@@ -5,17 +5,13 @@ import {
   DEFAULT_CHAT_TITLE,
   DEFAULT_WELCOME_MESSAGE,
 } from '../constants/chat.js';
-import {
-  parseStoredTimestamp,
-} from '../utils/date.js';
+import { parseStoredTimestamp } from '../utils/date.js';
 import {
   requestChatResponse,
   requestConversationTitle,
 } from '../services/chatApi.js';
 import { getBrowserLocation, isValidLocation } from '../utils/location.js';
 
-// Create stable local ids for chat sessions and messages.
-// 为聊天会话和消息创建稳定的本地 id。
 const createId = () => crypto.randomUUID();
 
 const normalizeMessage = (message) => ({
@@ -42,8 +38,6 @@ const normalizeSession = (session) => ({
     : [],
 });
 
-// Treat empty untitled chats as disposable drafts so they do not pile up in the sidebar.
-// 将没有内容且未命名的聊天视为可丢弃草稿，避免它们堆积在侧边栏。
 const isEmptyDraftSession = (session) =>
   Boolean(session) &&
   (session.title ?? DEFAULT_CHAT_TITLE) === DEFAULT_CHAT_TITLE &&
@@ -52,27 +46,55 @@ const isEmptyDraftSession = (session) =>
 
 const createDefaultSessions = () => [];
 
-const createSearchSession = (searchContext, sourceKey) =>
-  normalizeSession({
+const buildSearchPrompt = (searchContext) => {
+  if (searchContext?.prompt && String(searchContext.prompt).trim()) {
+    return String(searchContext.prompt).trim();
+  }
+
+  const budget = Number(searchContext?.budget) || 15;
+  const cuisineLabel =
+    searchContext?.cuisineLabel ||
+    searchContext?.category ||
+    searchContext?.cuisine ||
+    'food';
+  const distanceLabel =
+    searchContext?.distanceLabel ||
+    (searchContext?.distance ? `Within ${searchContext.distance} min` : 'Within 10 min');
+
+  return `I have $${budget} and want ${cuisineLabel}. Please recommend something within ${String(
+    distanceLabel
+  ).toLowerCase()}.`;
+};
+
+const buildSearchTitle = (searchContext) => {
+  const cuisineLabel =
+    searchContext?.cuisineLabel ||
+    searchContext?.category ||
+    searchContext?.cuisine ||
+    'food';
+  const budget = Number(searchContext?.budget) || 15;
+
+  return `${cuisineLabel} under $${budget}`;
+};
+
+const createSearchSession = (searchContext, sourceKey) => {
+  const prompt = buildSearchPrompt(searchContext);
+
+  return normalizeSession({
     id: createId(),
-    title: `${searchContext.cuisine} under $${searchContext.budget}`,
+    title: buildSearchTitle(searchContext),
     sourceKey,
     updatedAt: Date.now(),
     messages: [
       {
         id: createId(),
         role: 'user',
-        content: `I have $${searchContext.budget} and I'm craving some ${searchContext.cuisine} within a ${searchContext.distance} min walk. What do you recommend?`,
-        timestamp: Date.now(),
-      },
-      {
-        id: createId(),
-        role: 'model',
-        content: `Got it! Let me check the best ${searchContext.cuisine} options under $${searchContext.budget} near you...`,
+        content: prompt,
         timestamp: Date.now(),
       },
     ],
   });
+};
 
 const createDraftSession = (overrides = {}) => ({
   id: overrides.id ?? createId(),
@@ -119,13 +141,7 @@ const buildUpdatedSession = (session, messages, overrides = {}) => ({
 });
 
 const stripLocalOnlyMessageData = (messages = []) =>
-  messages.map(({
-    image,
-    recommendation,
-    structuredContent,
-    aiMeta,
-    ...message
-  }) => message);
+  messages.map(({ image, recommendation, structuredContent, aiMeta, ...message }) => message);
 
 const validateAssistantResponseShape = (data) => {
   const issues = [];
@@ -134,7 +150,10 @@ const validateAssistantResponseShape = (data) => {
     return ['Response is not an object'];
   }
 
-  if (typeof data.reply_text !== 'string' && typeof data.follow_up_question !== 'string') {
+  if (
+    typeof data.reply_text !== 'string' &&
+    typeof data.follow_up_question !== 'string'
+  ) {
     issues.push('Missing reply_text or follow_up_question');
   }
 
@@ -142,7 +161,10 @@ const validateAssistantResponseShape = (data) => {
     issues.push('recommendations is not an array');
   }
 
-  if (data.aiMeta !== undefined && (data.aiMeta === null || typeof data.aiMeta !== 'object')) {
+  if (
+    data.aiMeta !== undefined &&
+    (data.aiMeta === null || typeof data.aiMeta !== 'object')
+  ) {
     issues.push('aiMeta is not an object');
   }
 
@@ -172,6 +194,7 @@ const logChatFailure = (error, sessionId, messages) => {
 export const useChatPage = (searchContext) => {
   const initialSessionsRef = useRef(null);
   const appliedSearchRef = useRef(null);
+  const autoRequestedSessionRef = useRef(new Set());
   const scrollRef = useRef(null);
   const emptyMessagesRef = useRef([]);
 
@@ -190,6 +213,7 @@ export const useChatPage = (searchContext) => {
 
   const activeSession =
     sessions.find((session) => session.id === activeSessionId) || null;
+
   const currentMessages = useMemo(
     () => activeSession?.messages ?? emptyMessagesRef.current,
     [activeSession]
@@ -218,52 +242,18 @@ export const useChatPage = (searchContext) => {
     localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(persistedSessions));
   }, [sessions]);
 
-  useEffect(() => {
-    if (!searchContext) return;
-
-    const searchKey = JSON.stringify(searchContext);
-    if (appliedSearchRef.current === searchKey) return;
-    appliedSearchRef.current = searchKey;
-
-    setSessions((previousSessions) => {
-      const existingSession = previousSessions.find(
-        (session) => session.sourceKey === searchKey
-      );
-
-      if (existingSession) {
-        setActiveSessionId(existingSession.id);
-        return previousSessions;
-      }
-
-      const searchSession = createSearchSession(searchContext, searchKey);
-      setActiveSessionId(searchSession.id);
-
-      return [
-        searchSession,
-        ...previousSessions.filter((session) => session.id !== searchSession.id),
-      ];
-    });
-  }, [searchContext]);
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [currentMessages, pendingReply]);
-
   const updateSessionMessages = (sessionId, nextMessages, overrides = {}) => {
     setSessions((previousSessions) => {
       const session =
         previousSessions.find((item) => item.id === sessionId) ||
         createDraftSession({ id: sessionId });
+
       const nextSession = buildUpdatedSession(session, nextMessages, overrides);
 
       return [
         nextSession,
         ...previousSessions.filter(
-          (item) =>
-            item.id !== nextSession.id &&
-            !isEmptyDraftSession(item)
+          (item) => item.id !== nextSession.id && !isEmptyDraftSession(item)
         ),
       ];
     });
@@ -278,6 +268,141 @@ export const useChatPage = (searchContext) => {
       return fallbackTitle;
     }
   };
+
+  const runAssistantReply = async ({
+    sessionId,
+    baseMessages,
+    existingTitle = DEFAULT_CHAT_TITLE,
+  }) => {
+    setIsLoading(true);
+    setPendingReply({
+      startedAt: Date.now(),
+      stage: 'parsing',
+    });
+
+    try {
+      const apiMessages = stripLocalOnlyMessageData(baseMessages);
+      const data = await requestChatResponse(apiMessages, {
+        userLocation,
+        sessionId,
+      });
+
+      logUnexpectedAssistantResponse(
+        validateAssistantResponseShape(data),
+        data,
+        sessionId
+      );
+
+      setPendingReply((current) =>
+        current ? { ...current, stage: 'generation' } : null
+      );
+
+      const modelMessageId = createId();
+      const modelContent = data.reply_text || data.follow_up_question || '';
+
+      const nextMessages = [
+        ...baseMessages,
+        {
+          id: modelMessageId,
+          role: 'model',
+          content: modelContent,
+          structuredContent: data,
+          aiMeta: data?.aiMeta ?? null,
+          timestamp: Date.now(),
+        },
+      ];
+
+      setPendingReply(null);
+      updateSessionMessages(sessionId, nextMessages);
+
+      const sessionNeedsGeneratedTitle =
+        (existingTitle ?? DEFAULT_CHAT_TITLE) === DEFAULT_CHAT_TITLE &&
+        baseMessages.filter((message) => message.role === 'user').length === 1;
+
+      if (sessionNeedsGeneratedTitle && modelContent.trim()) {
+        const newTitle = await generateTitle(
+          stripLocalOnlyMessageData(baseMessages),
+          DEFAULT_CHAT_TITLE
+        );
+
+        updateSessionMessages(sessionId, nextMessages, { title: newTitle });
+      }
+    } catch (error) {
+      logChatFailure(error, sessionId, baseMessages);
+      setPendingReply(null);
+
+      updateSessionMessages(sessionId, [
+        ...baseMessages,
+        {
+          id: createId(),
+          role: 'model',
+          content: CHAT_ERROR_MESSAGE,
+          timestamp: Date.now(),
+        },
+      ]);
+    } finally {
+      setPendingReply(null);
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!searchContext) return;
+
+    const sourceKey = JSON.stringify(searchContext);
+    if (appliedSearchRef.current === sourceKey) return;
+    appliedSearchRef.current = sourceKey;
+
+    let targetSessionId = null;
+    let targetMessages = null;
+    let targetTitle = DEFAULT_CHAT_TITLE;
+
+    setSessions((previousSessions) => {
+      const existingSession = previousSessions.find(
+        (session) => session.sourceKey === sourceKey
+      );
+
+      if (existingSession) {
+        targetSessionId = existingSession.id;
+        targetMessages = existingSession.messages;
+        targetTitle = existingSession.title;
+        setActiveSessionId(existingSession.id);
+        return previousSessions;
+      }
+
+      const searchSession = createSearchSession(searchContext, sourceKey);
+      targetSessionId = searchSession.id;
+      targetMessages = searchSession.messages;
+      targetTitle = searchSession.title;
+      setActiveSessionId(searchSession.id);
+
+      return [
+        searchSession,
+        ...previousSessions.filter((session) => session.id !== searchSession.id),
+      ];
+    });
+
+    queueMicrotask(() => {
+      if (!targetSessionId || !targetMessages) return;
+      if (autoRequestedSessionRef.current.has(targetSessionId)) return;
+      autoRequestedSessionRef.current.add(targetSessionId);
+
+      const hasModelReply = targetMessages.some((message) => message.role === 'model');
+      if (hasModelReply) return;
+
+      runAssistantReply({
+        sessionId: targetSessionId,
+        baseMessages: targetMessages,
+        existingTitle: targetTitle,
+      });
+    });
+  }, [searchContext, userLocation]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [currentMessages, pendingReply]);
 
   const handleSendMessage = async () => {
     const trimmedInput = inputValue.trim();
@@ -296,93 +421,19 @@ export const useChatPage = (searchContext) => {
 
     setInputValue('');
     setActiveSessionId(targetSessionId);
+
     updateSessionMessages(targetSessionId, nextMessages, {
       title: baseSession.title ?? DEFAULT_CHAT_TITLE,
     });
 
-    setIsLoading(true);
-    setPendingReply({
-      userMessageId: userMessage.id,
-      startedAt: Date.now(),
-      stage: 'parsing',
+    await runAssistantReply({
+      sessionId: targetSessionId,
+      baseMessages: nextMessages,
+      existingTitle: baseSession.title ?? DEFAULT_CHAT_TITLE,
     });
-
-    try {
-      const apiMessages = stripLocalOnlyMessageData(nextMessages);
-      const data = await requestChatResponse(apiMessages, {
-        userLocation,
-        sessionId: targetSessionId,
-      });
-      logUnexpectedAssistantResponse(
-        validateAssistantResponseShape(data),
-        data,
-        targetSessionId
-      );
-
-      setPendingReply((current) =>
-        current ? { ...current, stage: 'generation' } : null
-      );
-      const modelMessageId = createId();
-      const modelContent = data.reply_text || data.follow_up_question || '';
-
-      setPendingReply(null);
-
-      updateSessionMessages(targetSessionId, [
-        ...nextMessages,
-        {
-          id: modelMessageId,
-          role: 'model',
-          content: modelContent,
-          structuredContent: data,
-          aiMeta: data?.aiMeta ?? null,
-          timestamp: Date.now(),
-        },
-      ]);
-
-      const sessionNeedsGeneratedTitle =
-        (baseSession.title ?? DEFAULT_CHAT_TITLE) === DEFAULT_CHAT_TITLE &&
-        nextMessages.length === 1;
-
-      if (sessionNeedsGeneratedTitle && modelContent.trim()) {
-        const newTitle = await generateTitle(stripLocalOnlyMessageData(nextMessages), DEFAULT_CHAT_TITLE);
-        updateSessionMessages(
-          targetSessionId,
-          [
-            ...nextMessages,
-            {
-              id: modelMessageId,
-              role: 'model',
-              content: modelContent,
-              structuredContent: data,
-              aiMeta: data?.aiMeta ?? null,
-              timestamp: Date.now(),
-            },
-          ],
-          { title: newTitle }
-        );
-      }
-    } catch (error) {
-      logChatFailure(error, targetSessionId, nextMessages);
-      setPendingReply(null);
-
-      updateSessionMessages(targetSessionId, [
-        ...nextMessages,
-        {
-          id: createId(),
-          role: 'model',
-          content: CHAT_ERROR_MESSAGE,
-          timestamp: Date.now(),
-        },
-      ]);
-    } finally {
-      setPendingReply(null);
-      setIsLoading(false);
-    }
   };
 
   const handleNewChat = () => {
-    // Start a fresh draft without inserting an empty chat into the sidebar.
-    // 开启新的草稿聊天时，不要先往侧边栏插入空会话。
     setSessions((previousSessions) =>
       previousSessions.filter((session) => !isEmptyDraftSession(session))
     );
@@ -418,8 +469,6 @@ export const useChatPage = (searchContext) => {
     localStorage.removeItem(CHAT_STORAGE_KEY);
   };
 
-  // Keep the pending copy simple so the UI can swap cleanly from spinner to cards.
-  // 保持等待文案简洁，这样界面可以从转圈平滑切换到卡片。
   const pendingReplyLabel = pendingReply
     ? pendingReply.stage === 'parsing'
       ? 'Getting your request ready...'
@@ -429,6 +478,7 @@ export const useChatPage = (searchContext) => {
           ? 'Putting together a friendly answer...'
           : 'Thinking...'
     : '';
+
   const pendingReplyTimestamp = pendingReply?.startedAt ?? null;
 
   const handleApplySuggestion = (suggestion) => {

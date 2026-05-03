@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import Navbar from '../component/Navbar';
 import Search from '../component/Search';
 import RecommendationCard from '../component/RecommendationCard';
@@ -26,7 +27,9 @@ const buildPriceInfo = (offer) => ({
   item1Price: null,
   item2Price: null,
   totalPrice: Number(offer.price),
-  displayText: Number.isFinite(Number(offer.price)) ? `$${Number(offer.price).toFixed(2)}` : 'Price unavailable',
+  displayText: Number.isFinite(Number(offer.price))
+    ? `$${Number(offer.price).toFixed(2)}`
+    : 'Price unavailable',
 });
 
 const buildRestaurants = (offer) => {
@@ -43,7 +46,16 @@ const buildRestaurants = (offer) => {
   ];
 };
 
+const normalizeDistanceValue = (rawDistance, fallback = '10') => {
+  const allowed = ['5', '10', '15', '20', '25', '30'];
+  const value = String(rawDistance ?? fallback);
+  return allowed.includes(value) ? value : fallback;
+};
+
 export default function Homepage() {
+  const location = useLocation();
+  const incomingContext = location.state || null;
+
   const [budget, setBudget] = useState(15);
   const [category, setCategory] = useState('noodles');
   const [distance, setDistance] = useState('10');
@@ -56,6 +68,8 @@ export default function Homepage() {
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const lastAppliedContextRef = useRef('');
 
   useEffect(() => {
     let isMounted = true;
@@ -98,7 +112,9 @@ export default function Homepage() {
             : DEFAULT_CATEGORY_OPTIONS;
 
         setCategoryOptions(nextCategoryOptions);
-        setDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS);
+        setDistanceOptions(
+          data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS
+        );
         setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
 
         if (!nextCategoryOptions.some((option) => option.id === category)) {
@@ -122,6 +138,28 @@ export default function Homepage() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (isOptionsLoading || !incomingContext) return;
+
+    const contextKey = JSON.stringify(incomingContext);
+    if (lastAppliedContextRef.current === contextKey) return;
+    lastAppliedContextRef.current = contextKey;
+
+    const nextBudget = Number(incomingContext.budget);
+    const nextDistance = normalizeDistanceValue(incomingContext.distance, distance);
+    const nextCategory = incomingContext.category || incomingContext.cuisine || category;
+
+    if (Number.isFinite(nextBudget)) {
+      setBudget(nextBudget);
+    }
+
+    setDistance(nextDistance);
+
+    if (categoryOptions.some((option) => option.id === nextCategory)) {
+      setCategory(nextCategory);
+    }
+  }, [incomingContext, isOptionsLoading, categoryOptions, category, distance]);
 
   useEffect(() => {
     let isMounted = true;
@@ -226,7 +264,10 @@ export default function Homepage() {
             <div className="flex flex-col gap-6 md:gap-8 relative z-10">
               {isOffersLoading ? (
                 Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm" />
+                  <div
+                    key={index}
+                    className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm"
+                  />
                 ))
               ) : currentOffers.length > 0 ? (
                 currentOffers.map((offer) => (

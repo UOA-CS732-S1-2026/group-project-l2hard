@@ -1,9 +1,6 @@
 import express from "express";
 import protect from "../middleware/auth.middleware.js";
-import {
-    getProfile,
-    updateProfile
-} from "../controllers/profile.controller.js";
+import { getProfile, updateProfile } from "../controllers/profile.controller.js";
 
 const router = express.Router();
 
