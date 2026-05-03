@@ -18,10 +18,12 @@ import { useAuth } from '../context/AuthContext.jsx';
 import brandIcon from '../assets/forkcast-brand-icon.png';
 
 const NavItem = ({ Icon, label, active = false, onClick }) => (
-  <div
+  <button
+    type="button"
     onClick={onClick}
+    aria-current={active ? 'page' : undefined}
     className={`
-      flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-all duration-300 group
+      flex w-full appearance-none items-center gap-3.5 border-0 bg-transparent px-4 py-3 text-left rounded-2xl cursor-pointer transition-all duration-300 group
       ${active
         ? 'bg-gradient-to-r from-orange-100 to-orange-50 text-orange-800 font-extrabold shadow-[0_4px_15px_-3px_rgba(249,115,22,0.15)] border border-orange-200/60'
         : 'text-stone-500 hover:bg-orange-50/50 hover:text-orange-700 font-semibold border border-transparent'}
@@ -37,7 +39,7 @@ const NavItem = ({ Icon, label, active = false, onClick }) => (
       <Icon size={20} strokeWidth={active ? 2.8 : 2.3} />
     </span>
     <span className="text-[15px] tracking-tight">{label}</span>
-  </div>
+  </button>
 );
 
 export default function Navbar() {
@@ -97,6 +99,8 @@ export default function Navbar() {
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className="md:hidden p-2 text-stone-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-colors"
           aria-label="Toggle navigation menu"
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="site-navigation"
         >
           {isMobileMenuOpen ? (
             <X size={24} strokeWidth={2.5} />
@@ -107,6 +111,7 @@ export default function Navbar() {
       </div>
 
       <div
+        id="site-navigation"
         className={`
           ${
             isMobileMenuOpen
@@ -147,7 +152,7 @@ export default function Navbar() {
             <div className="flex items-center gap-3 p-3 bg-gradient-to-br from-stone-50 to-white rounded-2xl border border-stone-200 transition-all duration-300 group">
               <img
                 src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User'}
-                alt="Avatar"
+                alt={user?.username ? `${user.username} avatar` : 'User avatar'}
                 className="w-11 h-11 rounded-full border-2 border-white bg-amber-100"
               />
 
@@ -171,9 +176,10 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <div
+            <button
+              type="button"
               onClick={() => goTo('/login')}
-              className="flex items-center gap-3 p-3 bg-gradient-to-br from-stone-50 to-white rounded-2xl cursor-pointer hover:shadow-lg hover:shadow-orange-500/10 border border-stone-200 hover:border-orange-300 transition-all duration-300 group"
+              className="flex w-full appearance-none items-center gap-3 border-0 bg-gradient-to-br from-stone-50 to-white p-3 text-left rounded-2xl cursor-pointer hover:shadow-lg hover:shadow-orange-500/10 border border-stone-200 hover:border-orange-300 transition-all duration-300 group"
             >
               <div className="w-11 h-11 rounded-full bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
                 <Home size={20} strokeWidth={2.5} className="text-orange-700" />
@@ -191,7 +197,7 @@ export default function Navbar() {
               <span className="ml-auto mr-1 text-stone-300 group-hover:text-orange-500 group-hover:translate-x-1 transition-all duration-300 font-bold">
                 →
               </span>
-            </div>
+            </button>
           )}
         </div>
       </div>

@@ -325,7 +325,8 @@ export default function Homepage() {
         <img
           src="/menu-bg.png"
           className="absolute inset-0 w-full h-full object-cover opacity-90"
-          alt="bg"
+          alt=""
+          aria-hidden="true"
         />
       </div>
 
@@ -441,7 +442,7 @@ export default function Homepage() {
             </div>
 
             {error ? (
-              <div className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
+              <div role="alert" className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
                 {error}
               </div>
             ) : null}
