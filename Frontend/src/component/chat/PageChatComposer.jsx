@@ -151,7 +151,7 @@ export default function PageChatComposer({
                 ? 'Listening...'
                 : activeSessionId
                   ? 'Reply with your food, drink, or total budget...'
-                  : 'Try: salad and lemon tea under $20'
+                  : 'Try: rice and lemon tea under $20'
             }
             className="flex-1 min-w-0 text-ellipsis border-none bg-transparent text-sm text-white outline-none placeholder:text-white/50 disabled:cursor-not-allowed disabled:opacity-70"
           />

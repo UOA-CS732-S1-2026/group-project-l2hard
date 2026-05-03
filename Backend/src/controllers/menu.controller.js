@@ -231,6 +231,7 @@ export const getHomepageOptions = async (req, res) => {
                 count: countByCategory.get(definition.id) || 0,
             }))
             .filter((option) => option.count > 0)
+            .filter((option) => option.id !== 'salad_healthy')
             .sort((a, b) => b.count - a.count);
 
         const prices = menus

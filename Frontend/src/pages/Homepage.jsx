@@ -105,11 +105,15 @@ export default function Homepage() {
 
         if (!isMounted) return;
 
-        const nextCategoryOptions = data?.categoryOptions?.length
+        const rawCategoryOptions = data?.categoryOptions?.length
           ? data.categoryOptions
           : data?.cuisineOptions?.length
             ? data.cuisineOptions
             : DEFAULT_CATEGORY_OPTIONS;
+
+        const nextCategoryOptions = rawCategoryOptions.filter(
+          (option) => option.id !== 'salad_healthy' && option.label !== 'Salad & Healthy'
+        );
 
         setCategoryOptions(nextCategoryOptions);
         setDistanceOptions(

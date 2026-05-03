@@ -9,6 +9,7 @@ import {
   Star,
 } from 'lucide-react';
 import Navbar from '../component/Navbar';
+import { submitFeedback } from '../services/feedbackApi.js';
 
 const feedbackTypes = [
   { id: 'recommendation', label: 'Recommendations', icon: Sparkles },
@@ -28,15 +29,37 @@ export default function Feedback() {
   const [type, setType] = useState('recommendation');
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   const selectedLabel = useMemo(
     () => feedbackTypes.find((item) => item.id === type)?.label || 'Feedback',
     [type]
   );
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
-    setSubmitted(true);
+    if (!message.trim()) {
+      setError('Please enter a feedback message.');
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      setError('');
+      await submitFeedback({
+        type,
+        rating,
+        message,
+        page: 'feedback',
+      });
+      setSubmitted(true);
+    } catch (submitError) {
+      setError(submitError.message || 'Failed to submit feedback.');
+      setSubmitted(false);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const addQuickIdea = (idea) => {
@@ -165,11 +188,17 @@ export default function Feedback() {
                 />
               </label>
 
+              {error ? (
+                <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600">
+                  {error}
+                </p>
+              ) : null}
+
               <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 {submitted ? (
                   <p className="inline-flex items-center gap-2 rounded-full border border-lime-200 bg-lime-50 px-4 py-2 text-sm font-black text-lime-700">
                     <CheckCircle2 size={17} />
-                    Feedback saved locally.
+                    Thanks, your feedback has been submitted.
                   </p>
                 ) : (
                   <p className="text-sm font-semibold text-stone-500">
@@ -179,10 +208,11 @@ export default function Feedback() {
 
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-orange-700 active:scale-95"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-orange-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Send size={17} />
-                  Send Feedback
+                  {isSubmitting ? 'Sending...' : 'Send Feedback'}
                 </button>
               </div>
             </form>

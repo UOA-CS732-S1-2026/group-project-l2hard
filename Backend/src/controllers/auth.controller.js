@@ -206,7 +206,7 @@ export const sendVerificationCode = async (req, res) => {
 export const verifyCodeAndRegister = async (req, res) => {
   try {
     const email = normalizeEmail(req.body.email);
-    const { code, username, password, avatar, role } = req.body;
+    const { code, username, password, avatar } = req.body;
 
     if (!email || !EMAIL_REGEX.test(email)) {
       return errorResponse(res, "Valid email is required");
@@ -253,7 +253,7 @@ export const verifyCodeAndRegister = async (req, res) => {
       username,
       password,
       avatar,
-      role,
+      role: "user",
     });
 
     verificationStore.delete(email);

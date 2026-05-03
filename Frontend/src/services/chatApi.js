@@ -1,3 +1,4 @@
+import { API_BASE_URL } from './apiClient.js';
 const defaultHeaders = {
   'Content-Type': 'application/json',
 };
@@ -109,7 +110,7 @@ export const requestChatResponse = async (
   });
 
   try {
-    const response = await fetch('/api/ai/chat', {
+    const response = await fetch(`${API_BASE_URL}/api/ai/chat`, {
       method: 'POST',
       headers: buildAuthHeaders(),
       body: JSON.stringify({ messages, userLocation, sessionId }),
@@ -144,7 +145,7 @@ export const requestConversationTitle = async (messages) => {
   };
 
   try {
-    const response = await fetch('/api/ai/title', {
+    const response = await fetch(`${API_BASE_URL}/api/ai/title`, {
       method: 'POST',
       headers: buildAuthHeaders(),
       body: JSON.stringify({ messages }),

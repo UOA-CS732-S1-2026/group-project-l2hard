@@ -11,6 +11,7 @@ import {
   requestConversationTitle,
 } from '../services/chatApi.js';
 import { getBrowserLocation, isValidLocation } from '../utils/location.js';
+import { getConversationMessages } from '../services/conversationApi.js';
 
 const createId = () => crypto.randomUUID();
 
@@ -32,6 +33,7 @@ const normalizeSession = (session) => ({
   id: session.id ?? createId(),
   title: session.title ?? DEFAULT_CHAT_TITLE,
   sourceKey: session.sourceKey ?? null,
+  backendConversationId: session.backendConversationId ?? session.conversationId ?? null,
   updatedAt: session.updatedAt ?? Date.now(),
   messages: Array.isArray(session.messages)
     ? session.messages.map(normalizeMessage)
@@ -236,6 +238,47 @@ export const useChatPage = (searchContext) => {
   }, []);
 
   useEffect(() => {
+    const conversationId = searchContext?.conversationId;
+    if (!conversationId) return;
+    if (appliedSearchRef.current === `conversation:${conversationId}`) return;
+    appliedSearchRef.current = `conversation:${conversationId}`;
+
+    let isMounted = true;
+
+    getConversationMessages(conversationId)
+      .then((response) => {
+        if (!isMounted) return;
+        const loadedMessages = (response.data?.messages || []).map((message) =>
+          normalizeMessage({
+            id: message._id,
+            role: message.role === 'assistant' ? 'model' : 'user',
+            content: message.content || message.text,
+            timestamp: message.createdAt ? new Date(message.createdAt).getTime() : Date.now(),
+            structuredContent: message.structuredContent,
+            aiMeta: message.agentMeta,
+          })
+        );
+        const restoredSession = normalizeSession({
+          id: conversationId,
+          backendConversationId: conversationId,
+          title: response.data?.conversation?.summary || 'Forkcast chat',
+          updatedAt: Date.now(),
+          messages: loadedMessages,
+        });
+        setSessions((previousSessions) => [
+          restoredSession,
+          ...previousSessions.filter((session) => session.id !== restoredSession.id),
+        ]);
+        setActiveSessionId(restoredSession.id);
+      })
+      .catch((error) => console.error('Failed to restore conversation', error));
+
+    return () => {
+      isMounted = false;
+    };
+  }, [searchContext?.conversationId]);
+
+  useEffect(() => {
     const persistedSessions = sessions.filter(
       (session) => !isEmptyDraftSession(session)
     );
@@ -284,7 +327,7 @@ export const useChatPage = (searchContext) => {
       const apiMessages = stripLocalOnlyMessageData(baseMessages);
       const data = await requestChatResponse(apiMessages, {
         userLocation,
-        sessionId,
+        sessionId: activeSession?.backendConversationId || sessionId,
       });
 
       logUnexpectedAssistantResponse(
@@ -313,7 +356,7 @@ export const useChatPage = (searchContext) => {
       ];
 
       setPendingReply(null);
-      updateSessionMessages(sessionId, nextMessages);
+      updateSessionMessages(sessionId, nextMessages, { backendConversationId: data?.conversationId || activeSession?.backendConversationId || null });
 
       const sessionNeedsGeneratedTitle =
         (existingTitle ?? DEFAULT_CHAT_TITLE) === DEFAULT_CHAT_TITLE &&
@@ -325,7 +368,7 @@ export const useChatPage = (searchContext) => {
           DEFAULT_CHAT_TITLE
         );
 
-        updateSessionMessages(sessionId, nextMessages, { title: newTitle });
+        updateSessionMessages(sessionId, nextMessages, { title: newTitle, backendConversationId: data?.conversationId || activeSession?.backendConversationId || null });
       }
     } catch (error) {
       logChatFailure(error, sessionId, baseMessages);
