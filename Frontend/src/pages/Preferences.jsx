@@ -280,13 +280,13 @@ export default function Preferences() {
                     </div>
                     <div>
                       <p className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">
-                        Search radius
+                        Walking range
                       </p>
                       <p className="text-2xl font-black text-stone-900">{distance}m</p>
                     </div>
                   </div>
                   <p className="text-sm font-semibold text-stone-600">
-                    Restaurants searched within your saved distance.
+                    Nearby recommendations use your saved walking range.
                   </p>
                 </div>
               </div>
@@ -404,9 +404,9 @@ export default function Preferences() {
 
                   <div className="rounded-[2rem] border border-orange-100 bg-white/82 p-6 shadow-[0_20px_60px_-35px_rgba(120,80,30,0.4)] backdrop-blur-sm">
                     <div className="mb-5">
-                      <h2 className="text-2xl font-black text-stone-900">Search Distance</h2>
+                      <h2 className="text-2xl font-black text-stone-900">Walking Range</h2>
                       <p className="mt-1 text-sm font-medium text-stone-500">
-                        Set the default distance for restaurant results.
+                        Set the default range for nearby food recommendations.
                       </p>
                     </div>
 

@@ -16,12 +16,16 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminRestaurants from './pages/admin/AdminRestaurants';
 import AdminMenus from './pages/admin/AdminMenus';
 import AdminFeedback from './pages/admin/AdminFeedback';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { ToastProvider } from './component/ui/ToastProvider.jsx';
 import './index.css';
 
 function App() {
   return (
     <Router>
-      <Routes>
+      <AuthProvider>
+        <ToastProvider>
+          <Routes>
         <Route path="/" element={<Homepage />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -38,7 +42,9 @@ function App() {
           <Route path="menus" element={<AdminMenus />} />
           <Route path="feedback" element={<AdminFeedback />} />
         </Route>
-      </Routes>
+          </Routes>
+        </ToastProvider>
+      </AuthProvider>
     </Router>
   );
 }

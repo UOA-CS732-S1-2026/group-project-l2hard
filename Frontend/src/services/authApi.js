@@ -39,3 +39,7 @@ export const verifyCodeAndRegister = ({
       adminSetupCode,
     },
   });
+
+
+export const getCurrentUser = () =>
+  apiRequest('/api/auth/me', { auth: true });

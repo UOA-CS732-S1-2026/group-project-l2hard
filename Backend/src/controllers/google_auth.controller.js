@@ -1,7 +1,7 @@
 import { OAuth2Client } from 'google-auth-library';
-import jwt from 'jsonwebtoken';
 import User from '../models/User.model.js';
 import dns from 'dns';
+import { signAuthToken } from '../services/auth/token.service.js';
 
 // Optional: keep this only if your environment needs custom DNS
 dns.setServers(['8.8.8.8', '8.8.4.4']);
@@ -25,18 +25,6 @@ const errorResponse = (res, msg, code = 400) => {
         msg,
         data: null
     });
-};
-
-const generateToken = (id) => {
-    if (!process.env.JWT_SECRET) {
-        throw new Error('JWT_SECRET is not configured');
-    }
-
-    return jwt.sign(
-        { id },
-        process.env.JWT_SECRET,
-        { expiresIn: '30d' }
-    );
 };
 
 const serializeUser = (user) => ({
@@ -179,7 +167,7 @@ export const googleLogin = async (req, res) => {
             res,
             {
                 user: serializeUser(user),
-                token: generateToken(user._id)
+                token: signAuthToken(user._id)
             },
             'Google login successful',
             200

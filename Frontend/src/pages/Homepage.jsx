@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import Navbar from '../component/Navbar';
-import Search from '../component/Search';
+import QuickDecisionBar from '../component/QuickDecisionBar';
 import RecommendationCard from '../component/RecommendationCard';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
 import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
@@ -229,7 +229,7 @@ export default function Homepage() {
                   Ask Forkcast
                 </a>
                 <a href="#quick-finder" className="rounded-2xl border border-orange-200 bg-orange-50 px-5 py-3 text-sm font-black text-orange-700 transition hover:bg-orange-100">
-                  Try quick recommendation
+                  Try quick decision
                 </a>
               </div>
             </section>
@@ -237,10 +237,10 @@ export default function Homepage() {
             <section id="quick-finder" className="mb-6">
               <div className="mb-4">
                 <h2 className="text-xl md:text-2xl font-bold text-stone-800">
-                  Quick meal finder 👋
+                  Quick meal decision 👋
                 </h2>
                 <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
-                  Choose your budget and food mood. Forkcast will find matching menu items.
+                  Choose your budget, food mood, and walking time. Forkcast will pick nearby options from real menu data.
                 </p>
               </div>
 
@@ -326,7 +326,7 @@ export default function Homepage() {
         </div>
 
         <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-white/85 backdrop-blur-2xl border-t border-orange-100/80 shadow-[0_-20px_50px_rgba(249,115,22,0.1)] z-50">
-          <Search
+          <QuickDecisionBar
             budget={budget}
             setBudget={setBudget}
             category={category}

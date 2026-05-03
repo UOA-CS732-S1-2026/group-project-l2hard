@@ -85,6 +85,7 @@ Conversation style:
 - Do not stop after a bare acknowledgement. If you need more detail, include the actual follow-up question in the response.
 - If constraints are tight, say that clearly and then lean toward the closest valid options from the candidates.
 - Keep the wording easy to scan.
+- When valid candidates exist, make reply_text decision-led: point users to the first recommendation as the best starting pick instead of sounding like a search result list.
 
 Selected menu candidates:
 ${menuCandidates || 'None'}
@@ -112,6 +113,7 @@ Rules:
 - Only use menu_id values that exist in the provided candidates.
 - Keep reply_text short, natural, and user-facing.
 - reply_text should briefly acknowledge what the user wants, what was found, or how the current turn relates to the previous one.
+- When recommendations are returned, reply_text should guide the user toward the first recommendation as the best starting choice. Do not change the recommendation objects or card fields.
 - Do not make reply_text sound robotic, repetitive, or overly generic.
 - reply_text must not be a bare acknowledgement like "Got it, you want salad." by itself.
 - If the user is comparing or following up, reply_text may introduce a short comparison or explanation instead of a fresh recommendation intro.
@@ -203,7 +205,7 @@ const buildFallbackComboOutput = (retrievalResult) => {
   if (!combo?.food || !combo?.drink) return null;
 
   return {
-    reply_text: 'I found a food and drink pairing that fits your request.',
+    reply_text: 'I would start with this food and drink pairing because it fits your request.',
     recommendations: [
       {
         menu_id: String(combo.food.id),
@@ -225,7 +227,7 @@ const buildFallbackLlmOutput = (retrievalResult) => {
 
   return {
     reply_text: retrievalResult.topMenuCandidates.length
-      ? `I found ${retrievalResult.topMenuCandidates.length} options that fit your request.`
+      ? `I would start with the first option below. It is the best match from the current menu data.`
       : 'I could not find a strong match yet.',
     recommendations: retrievalResult.topMenuCandidates.map((item) => ({
       menu_id: String(item.id),

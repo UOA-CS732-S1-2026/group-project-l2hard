@@ -1,5 +1,5 @@
-import jwt from "jsonwebtoken";
 import User from "../models/User.model.js";
+import { verifyAuthToken } from "../services/auth/token.service.js";
 
 const unauthorized = (res, msg = "Not authorized") => {
     return res.status(401).json({
@@ -23,10 +23,7 @@ export const protect = async (req, res, next) => {
             return unauthorized(res, "Missing token");
         }
 
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET || "your_jwt_secret"
-        );
+        const decoded = verifyAuthToken(token);
 
         const user = await User.findById(decoded.id).select("-password");
 
@@ -65,10 +62,7 @@ export const optionalProtect = async (req, res, next) => {
         const token = authHeader.split(" ")[1];
         if (!token) return next();
 
-        const decoded = jwt.verify(
-            token,
-            process.env.JWT_SECRET || "your_jwt_secret"
-        );
+        const decoded = verifyAuthToken(token);
 
         const user = await User.findById(decoded.id).select("-password");
         if (user) req.user = user;

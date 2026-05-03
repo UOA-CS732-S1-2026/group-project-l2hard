@@ -1,6 +1,7 @@
-import jwt from "jsonwebtoken";
 import { Resend } from "resend";
 import User from "../models/User.model.js";
+import { getAdminRegistrationCode } from "../config/auth.config.js";
+import { signAuthToken } from "../services/auth/token.service.js";
 
 // 邮箱格式校验规则
 const EMAIL_REGEX = /^\S+@\S+\.\S+$/;
@@ -29,12 +30,6 @@ const errorResponse = (res, msg, code = 400) => {
   });
 };
 
-// 生成 JWT
-const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || "your_jwt_secret", {
-    expiresIn: "30d",
-  });
-};
 
 // 统一邮箱格式
 const normalizeEmail = (email = "") => email.trim().toLowerCase();
@@ -43,7 +38,7 @@ const normalizeEmail = (email = "") => email.trim().toLowerCase();
 const resolveRegistrationRole = ({ requestedRole, adminSetupCode }) => {
   if (requestedRole !== "admin") return "user";
 
-  const expectedCode = process.env.ADMIN_REGISTRATION_CODE || "admin0502";
+  const expectedCode = getAdminRegistrationCode();
   if (String(adminSetupCode || "").trim() !== expectedCode) {
     const error = new Error("Admin setup code is invalid");
     error.statusCode = 403;
@@ -136,7 +131,7 @@ export const login = async (req, res) => {
       res,
       {
         user: serializeUser(user),
-        token: generateToken(user._id),
+        token: signAuthToken(user._id),
       },
       "Login successful"
     );
@@ -282,7 +277,7 @@ export const verifyCodeAndRegister = async (req, res) => {
       res,
       {
         user: serializeUser(user),
-        token: generateToken(user._id),
+        token: signAuthToken(user._id),
       },
       "Registration successful",
       201
