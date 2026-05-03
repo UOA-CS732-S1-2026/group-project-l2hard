@@ -27,7 +27,6 @@ const DEFAULT_DISTANCE_OPTIONS = [
 
 const BASE_SORT_OPTIONS = [
   { value: 'recommended', label: 'Recommended' },
-  { value: 'name_az', label: 'Name A-Z' },
 ];
 
 const getPriceSortLabel = (sortMode) => {
@@ -49,11 +48,6 @@ const getOfferPrice = (offer) => {
 const sortHomepageOffers = (offers, sortMode) => {
   const list = [...offers];
 
-  if (sortMode === 'name_az') {
-    return list.sort((a, b) =>
-      String(a?.name || '').localeCompare(String(b?.name || ''), undefined, { sensitivity: 'base' })
-    );
-  }
 
   if (sortMode === 'price_low_high') {
     return list.sort((a, b) => getOfferPrice(a) - getOfferPrice(b));
