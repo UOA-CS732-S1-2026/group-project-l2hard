@@ -1,202 +1,503 @@
 import mongoose from 'mongoose';
 import Menu from '../models/Menu.model.js';
 import Restaurant from '../models/Restaurant.model.js';
+import { attachMenuImage } from '../services/menuImage.service.js';
+import { MAJOR_CATEGORY_DEFINITIONS, attachMajorCategory, getMajorCategoryDefinition } from '../services/menuCategory.service.js';
+import { attachDistanceInfo, parseUserLocationFromRequest } from '../services/location.service.js';
 
-// ==========================================
-// 统一响应格式
-// ==========================================
-const successResponse = (res, data, msg = 'success', code = 200) => {
-    return res.status(code).json({
-        code,
-        msg,
-        data
-    });
+
+const toPlainMenu = (menu) => {
+    const plainMenu = typeof menu?.toObject === 'function' ? menu.toObject() : menu;
+    return attachMajorCategory(attachMenuImage(plainMenu));
 };
 
-const errorResponse = (res, msg, code = 400) => {
-    return res.status(code).json({
-        code,
-        msg,
-        data: null
-    });
+const getRestaurantIdValue = (menu = {}) => {
+    const value = menu.restaurantId?._id || menu.restaurantId;
+    return value ? String(value) : null;
 };
 
-// ==========================================
-// 序列化菜单对象（基础字段）
-// ==========================================
-const serializeMenuItem = (menu) => ({
-    _id: menu._id,
-    restaurantId: menu.restaurantId,
-    name: menu.name,
-    category: menu.category,
-    price: menu.price,
-    rating: menu.rating,
-    isAvailable: menu.isAvailable
-});
+const buildRestaurantMap = async () => {
+    const restaurants = await Restaurant.find({ isAvailable: true }).lean();
+    return new Map(restaurants.map((restaurant) => [String(restaurant._id), restaurant]));
+};
+
+const buildMenuSuggestion = (offer) => {
+    if (Number.isFinite(offer.price) && offer.price <= 12) {
+        return `Budget-friendly option from ${offer.restaurantName}.`;
+    }
+
+    if (offer.imageUrl) {
+        return `A visual match from ${offer.restaurantName}, based on the current menu data.`;
+    }
+
+    return `Available from ${offer.restaurantName} based on your filters.`;
+};
+
+const formatHomepageOffer = (menu, restaurant = null, userLocation = null) => {
+    const plainMenu = toPlainMenu(menu);
+    const distanceInfo = attachDistanceInfo({}, { userLocation, restaurant });
+    const offer = {
+        id: String(plainMenu._id || plainMenu.id),
+        menuId: String(plainMenu._id || plainMenu.id),
+        name: plainMenu.name,
+        rawCategory: plainMenu.category,
+        category: plainMenu.majorCategory,
+        categoryLabel: plainMenu.majorCategoryLabel,
+        categoryIcon: plainMenu.majorCategoryIcon,
+        type: plainMenu.majorCategoryLabel || plainMenu.primaryDishType || plainMenu.category || 'Menu Item',
+        price: Number(plainMenu.price),
+        rating: plainMenu.rating,
+        distanceMinutes: distanceInfo.distanceMinutes,
+        distanceMeters: distanceInfo.distanceMeters,
+        distanceKm: distanceInfo.distanceKm,
+        distanceSource: distanceInfo.source,
+        distanceLabel: distanceInfo.distanceLabel,
+        restaurantName: restaurant?.name || plainMenu.restaurantName || 'Unknown Restaurant',
+        googleMapsUrl: restaurant?.location?.googleMapsUrl || null,
+        imageGroupKey: plainMenu.imageGroupKey,
+        imageUrl: plainMenu.imageUrl,
+        reasonTags: [
+            plainMenu.majorCategoryLabel || 'Menu Item',
+            Number(plainMenu.price) <= 12 ? 'Budget-friendly' : null,
+        ].filter(Boolean),
+    };
+
+    return {
+        ...offer,
+        distance: offer.distanceLabel || (offer.distanceMinutes ? String(offer.distanceMinutes) + ' min walk' : 'Distance unknown'),
+        suggestion: buildMenuSuggestion(offer),
+    };
+};
+
 
 /**
- * 获取单个菜单详情
+ * 获取所有菜单项
+ * GET /api/menus
+ * 支持按餐厅、分类、价格范围筛选
+ */
+export const getAllMenus = async (req, res) => {
+    try {
+        const { restaurantId, category, minPrice, maxPrice, isAvailable } = req.query;
+
+        // 构建查询过滤器
+        const filter = {};
+
+        // 如果提供了餐厅ID筛选
+        if (restaurantId) {
+            filter.restaurantId = restaurantId;
+        }
+
+        // 按分类筛选
+        if (category) {
+            filter.category = category;
+        }
+
+        // 按价格范围筛选
+        if (minPrice || maxPrice) {
+            filter.price = {};
+            if (minPrice) filter.price.$gte = parseFloat(minPrice);
+            if (maxPrice) filter.price.$lte = parseFloat(maxPrice);
+        }
+
+        // 按可用性筛选
+        if (isAvailable !== undefined) {
+            filter.isAvailable = isAvailable === 'true';
+        }
+
+        // 从数据库查询菜单项，并关联餐厅信息
+        const menus = await Menu.find(filter)
+            .populate('restaurantId', 'name cuisineTypes rating') // 只获取餐厅的部分字段
+            .sort({ rating: -1, price: 1 });
+
+        const menusWithImages = menus.map(toPlainMenu);
+
+        res.status(200).json({
+            message: 'Menus fetched successfully',
+            count: menusWithImages.length,
+            menus: menusWithImages
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to fetch menus',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * 根据ID获取单个菜单项详情
  * GET /api/menus/:id
- * 基础功能
  */
 export const getMenuById = async (req, res) => {
     try {
         const { id } = req.params;
 
+        // 🔧 修复：验证 MongoDB ObjectId 格式
         if (!mongoose.Types.ObjectId.isValid(id)) {
-            return errorResponse(res, 'Menu item not found', 404);
+            return res.status(400).json({
+                message: 'Invalid ID format'
+            });
         }
 
-        const menu = await Menu.findById(id);
+        // 根据ID查询菜单项，并关联餐厅信息
+        const menu = await Menu.findById(id).populate('restaurantId');
 
         if (!menu) {
-            return errorResponse(res, 'Menu item not found', 404);
+            return res.status(404).json({
+                message: 'Menu item not found'
+            });
         }
 
-        return successResponse(res, serializeMenuItem(menu), 'success');
+        res.status(200).json({
+            message: 'Menu fetched successfully',
+            menu: toPlainMenu(menu)
+        });
     } catch (error) {
-        return errorResponse(res, 'Internal server error', 500);
+        res.status(500).json({
+            message: 'Failed to fetch menu',
+            error: error.message
+        });
     }
 };
 
 /**
- * 创建菜单
+ * 搜索菜单项（按菜品名称或分类）
+ * GET /api/menus/search/query
+ */
+export const searchMenus = async (req, res) => {
+    try {
+        const { q } = req.query;
+
+        if (!q) {
+            return res.status(400).json({
+                message: 'Search query is required'
+            });
+        }
+
+        // 使用正则表达式进行模糊搜索
+        const searchRegex = new RegExp(q, 'i');
+
+        const menus = await Menu.find({
+            $or: [
+                { name: searchRegex },
+                { category: searchRegex },
+                { dishTypes: searchRegex }
+            ]
+        })
+            .populate('restaurantId', 'name rating')
+            .sort({ rating: -1 });
+
+        const menusWithImages = menus.map(toPlainMenu);
+
+        res.status(200).json({
+            message: 'Search completed successfully',
+            count: menusWithImages.length,
+            menus: menusWithImages
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to search menus',
+            error: error.message
+        });
+    }
+};
+
+
+/**
+ * 获取首页大项分类选项
+ * GET /api/menus/homepage/options
+ */
+export const getHomepageOptions = async (req, res) => {
+    try {
+        const menus = await Menu.find({ isAvailable: true })
+            .select('name category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price')
+            .lean();
+
+        const countByCategory = new Map();
+
+        menus.forEach((menu) => {
+            const withCategory = attachMajorCategory(menu);
+            countByCategory.set(
+                withCategory.majorCategory,
+                (countByCategory.get(withCategory.majorCategory) || 0) + 1
+            );
+        });
+
+        const categoryOptions = MAJOR_CATEGORY_DEFINITIONS
+            .map((definition) => ({
+                id: definition.id,
+                label: definition.label,
+                icon: definition.icon,
+                count: countByCategory.get(definition.id) || 0,
+            }))
+            .filter((option) => option.count > 0)
+            .sort((a, b) => b.count - a.count);
+
+        const prices = menus
+            .map((menu) => Number(menu.price))
+            .filter((price) => Number.isFinite(price));
+
+        res.status(200).json({
+            message: 'Homepage options fetched successfully',
+            categoryOptions,
+            cuisineOptions: categoryOptions,
+            budget: {
+                min: Math.max(1, Math.floor(Math.min(...prices, 5))),
+                max: Math.max(30, Math.ceil(Math.max(...prices, 100))),
+                default: 15,
+            },
+            distanceOptions: [
+                { value: '5', label: 'Within 5 min' },
+                { value: '10', label: 'Within 10 min' },
+                { value: '15', label: 'Within 15 min' },
+                { value: '20', label: 'Within 20 min' },
+                { value: '25', label: 'Within 25 min' },
+                { value: '30', label: 'Within 30 min' },
+            ],
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to fetch homepage options',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * 获取首页推荐卡片
+ * GET /api/menus/homepage/offers?category=noodles&budget=15&distance=10
+ */
+export const getHomepageOffers = async (req, res) => {
+    try {
+        const selectedCategory = req.query.category || req.query.cuisine;
+        const { budget = 15, distance = 30 } = req.query;
+        const maxPrice = Number(budget);
+        const maxDistance = Number(distance);
+        const userLocation = parseUserLocationFromRequest(req);
+
+        if (selectedCategory && !getMajorCategoryDefinition(selectedCategory)) {
+            return res.status(400).json({
+                message: 'Invalid category',
+                validCategories: MAJOR_CATEGORY_DEFINITIONS.map((definition) => definition.id),
+            });
+        }
+
+        const [menus, restaurantById] = await Promise.all([
+            Menu.find({
+                isAvailable: true,
+                price: { $lte: Number.isFinite(maxPrice) ? maxPrice : 15 },
+            })
+                .sort({ rating: -1, price: 1 })
+                .limit(700)
+                .lean(),
+            buildRestaurantMap(),
+        ]);
+
+        const offers = menus
+            .map((menu) => {
+                const categorizedMenu = toPlainMenu(menu);
+                const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
+                return formatHomepageOffer(categorizedMenu, restaurant, userLocation);
+            })
+            .filter((offer) => !selectedCategory || offer.category === selectedCategory)
+            .filter((offer) => {
+                if (!Number.isFinite(maxDistance)) return true;
+                return offer.distanceMinutes !== null && offer.distanceMinutes <= maxDistance;
+            })
+            .sort((a, b) => {
+                const imageDiff = Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
+                if (imageDiff !== 0) return imageDiff;
+
+                const distanceDiff = (a.distanceMinutes ?? 999) - (b.distanceMinutes ?? 999);
+                if (distanceDiff !== 0) return distanceDiff;
+
+                const ratingDiff = (b.rating || 0) - (a.rating || 0);
+                if (ratingDiff !== 0) return ratingDiff;
+
+                return a.price - b.price;
+            })
+            .slice(0, 6);
+
+        res.status(200).json({
+            message: 'Homepage offers fetched successfully',
+            count: offers.length,
+            offers,
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to fetch homepage offers',
+            error: error.message
+        });
+    }
+};
+
+
+/**
+ * 创建新菜单项
  * POST /api/menus
- * 基础功能（管理员）
+ * 需要验证的必填字段：restaurantId, name, category, price
  */
 export const createMenu = async (req, res) => {
     try {
         const { restaurantId, name, category, price, rating, isAvailable } = req.body;
 
-        // 必填字段校验
+        // 验证必填字段
         if (!restaurantId || !name || !category || price === undefined) {
-            return errorResponse(
-                res,
-                'Missing required fields: restaurantId, name, category, price',
-                400
-            );
+            return res.status(400).json({
+                message: 'Missing required fields: restaurantId, name, category, price'
+            });
         }
 
-        // restaurantId 格式校验
-        if (!mongoose.Types.ObjectId.isValid(restaurantId)) {
-            return errorResponse(res, 'Invalid restaurantId format', 400);
-        }
-
-        // 检查餐厅是否存在
+        // 验证餐厅是否存在
         const restaurant = await Restaurant.findById(restaurantId);
         if (!restaurant) {
-            return errorResponse(res, 'Restaurant not found', 404);
+            return res.status(404).json({
+                message: 'Restaurant not found'
+            });
         }
 
-        // 价格校验
-        if (typeof price !== 'number' || Number.isNaN(price) || price < 0) {
-            return errorResponse(res, 'price must be a non-negative number', 400);
+        // 验证价格是否为正数
+        if (price < 0) {
+            return res.status(400).json({
+                message: 'Price must be a non-negative number'
+            });
         }
 
-        const newMenu = await Menu.create({
+        // 创建新菜单项
+        const newMenu = new Menu({
             restaurantId,
             name,
             category,
             price,
-            rating,
-            isAvailable
+            rating: rating || 3,
+            isAvailable: isAvailable !== undefined ? isAvailable : true
         });
 
-        return successResponse(
-            res,
-            serializeMenuItem(newMenu),
-            'Menu created successfully',
-            201
-        );
+        // 保存到数据库
+        const savedMenu = await newMenu.save();
+
+        res.status(201).json({
+            message: 'Menu created successfully',
+            menu: savedMenu
+        });
     } catch (error) {
-        const statusCode = error.name === 'ValidationError' ? 400 : 500;
-        return errorResponse(res, error.message, statusCode);
+        res.status(500).json({
+            message: 'Failed to create menu',
+            error: error.message
+        });
     }
 };
 
 /**
- * 更新菜单
- * PUT /api/menus/:id
- * 基础功能（管理员）
+ * 更新菜单项
+ * PUT /api
+ * /menus/:id
+ * 需要验证的字段：price必须为非负数
  */
 export const updateMenu = async (req, res) => {
     try {
         const { id } = req.params;
-
         if (!mongoose.Types.ObjectId.isValid(id)) {
-            return errorResponse(res, 'Invalid menu ID format', 400);
+            return res.status(400).json({
+                message: 'Invalid ID format'
+            });
+        }
+        const updates = req.body;
+
+        // 如果更新了价格，验证价格是否有效
+        if (updates.price !== undefined && updates.price < 0) {
+            return res.status(400).json({
+                message: 'Price must be a non-negative number'
+            });
         }
 
-        const updates = { ...req.body };
-
-        // 如果更新 restaurantId，需要校验
-        if (updates.restaurantId !== undefined) {
-            if (!mongoose.Types.ObjectId.isValid(updates.restaurantId)) {
-                return errorResponse(res, 'Invalid restaurantId format', 400);
-            }
-
-            const restaurant = await Restaurant.findById(updates.restaurantId);
-            if (!restaurant) {
-                return errorResponse(res, 'Restaurant not found', 404);
-            }
-        }
-
-        // 如果更新 price，需要校验
-        if (updates.price !== undefined) {
-            if (
-                typeof updates.price !== 'number' ||
-                Number.isNaN(updates.price) ||
-                updates.price < 0
-            ) {
-                return errorResponse(res, 'price must be a non-negative number', 400);
-            }
-        }
-
+        // 查找并更新菜单项
         const updatedMenu = await Menu.findByIdAndUpdate(
             id,
             updates,
-            {
-                new: true,
-                runValidators: true
-            }
-        );
+            { new: true, runValidators: true }
+        ).populate('restaurantId', 'name rating');
 
         if (!updatedMenu) {
-            return errorResponse(res, 'Menu item not found', 404);
+            return res.status(404).json({
+                message: 'Menu item not found'
+            });
         }
 
-        return successResponse(
-            res,
-            serializeMenuItem(updatedMenu),
-            'Menu updated successfully'
-        );
+        res.status(200).json({
+            message: 'Menu updated successfully',
+            menu: updatedMenu
+        });
     } catch (error) {
-        const statusCode = error.name === 'ValidationError' ? 400 : 500;
-        return errorResponse(res, error.message, statusCode);
+        res.status(500).json({
+            message: 'Failed to update menu',
+            error: error.message
+        });
     }
 };
 
 /**
- * 删除菜单
+ * 删除菜单项
  * DELETE /api/menus/:id
- * 基础功能（管理员）
  */
 export const deleteMenu = async (req, res) => {
     try {
         const { id } = req.params;
-
         if (!mongoose.Types.ObjectId.isValid(id)) {
-            return errorResponse(res, 'Invalid menu ID format', 400);
+            return res.status(400).json({
+                message: 'Invalid ID format'
+            });
         }
-
+        // 查找并删除菜单项
         const deletedMenu = await Menu.findByIdAndDelete(id);
 
         if (!deletedMenu) {
-            return errorResponse(res, 'Menu item not found', 404);
+            return res.status(404).json({
+                message: 'Menu item not found'
+            });
         }
 
-        return successResponse(res, null, 'Menu deleted successfully');
+        res.status(200).json({
+            message: 'Menu deleted successfully',
+            menu: deletedMenu
+        });
     } catch (error) {
-        return errorResponse(res, 'Internal server error', 500);
+        res.status(500).json({
+            message: 'Failed to delete menu',
+            error: error.message
+        });
+    }
+};
+
+/**
+ * 按分类获取菜单项统计（用于分析）
+ * GET /api/menus/stats/categories
+ */
+export const getCategoryStats = async (req, res) => {
+    try {
+        // 使用聚合管道统计各分类的菜品数量
+        const stats = await Menu.aggregate([
+            {
+                $group: {
+                    _id: '$category', // 按category分组
+                    count: { $sum: 1 }, // 计算每个分类的数量
+                    avgPrice: { $avg: '$price' }, // 计算平均价格
+                    avgRating: { $avg: '$rating' } // 计算平均评分
+                }
+            },
+            {
+                $sort: { count: -1 } // 按数量降序排列
+            }
+        ]);
+
+        res.status(200).json({
+            message: 'Category statistics fetched successfully',
+            stats
+        });
+    } catch (error) {
+        res.status(500).json({
+            message: 'Failed to fetch category statistics',
+            error: error.message
+        });
     }
 };

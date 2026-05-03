@@ -59,7 +59,7 @@ const userProfileSchema = new Schema(
     }
 );
 
-userProfileSchema.index({ userId: 1 }, { unique: true });
+
 userProfileSchema.index({ preferredCuisine: 1 });
 
 const UserProfile = model("UserProfile", userProfileSchema);
