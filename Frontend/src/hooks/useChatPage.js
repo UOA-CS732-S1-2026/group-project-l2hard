@@ -56,6 +56,11 @@ const isEmptyDraftSession = (session) =>
   !session.backendConversationId &&
   (!Array.isArray(session.messages) || session.messages.length === 0);
 
+const isUnsyncedMongoSession = (session) =>
+  Boolean(session) &&
+  session.source === 'mongo' &&
+  !session.backendConversationId;
+
 const loadLocalSessions = () => {
   const savedSessions = localStorage.getItem(CHAT_STORAGE_KEY);
   if (!savedSessions) return [];
@@ -236,11 +241,25 @@ export const useChatPage = (searchContext) => {
         const mappedSessions = conversations.map((conversation) =>
           mapConversationToSession(conversation, previousSessions)
         );
-        const stillActive = mappedSessions.some((session) => session.id === activeSessionId);
-        if (!stillActive && !activeSessionId && mappedSessions[0]) {
-          queueMicrotask(() => setActiveSessionId(mappedSessions[0].id));
+
+        const unsyncedSessions = previousSessions.filter(isUnsyncedMongoSession);
+        const nextSessions = [
+          ...unsyncedSessions,
+          ...mappedSessions.filter(
+            (session) =>
+              !unsyncedSessions.some(
+                (draft) =>
+                  draft.id === session.id ||
+                  draft.backendConversationId === session.backendConversationId
+              )
+          ),
+        ];
+
+        const stillActive = nextSessions.some((session) => session.id === activeSessionId);
+        if (!stillActive && !activeSessionId && nextSessions[0]) {
+          queueMicrotask(() => setActiveSessionId(nextSessions[0].id));
         }
-        return mappedSessions;
+        return nextSessions;
       });
     } catch (error) {
       console.error('Failed to load MongoDB conversations:', error);
@@ -517,8 +536,15 @@ export const useChatPage = (searchContext) => {
   };
 
   const handleNewChat = () => {
-    setSessions((previousSessions) => previousSessions.filter((session) => !isEmptyDraftSession(session)));
-    setActiveSessionId(null);
+    const draftSession = createDraftSession({
+      source: loggedIn ? 'mongo' : 'local',
+    });
+
+    setSessions((previousSessions) => [
+      draftSession,
+      ...previousSessions.filter((session) => !isEmptyDraftSession(session)),
+    ]);
+    setActiveSessionId(draftSession.id);
     setInputValue('');
     setPendingReply(null);
     setIsLoading(false);
