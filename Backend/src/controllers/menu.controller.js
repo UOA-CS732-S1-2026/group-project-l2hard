@@ -305,16 +305,16 @@ export const getHomepageOffers = async (req, res) => {
                 return offer.distanceMinutes !== null && offer.distanceMinutes <= maxDistance;
             })
             .sort((a, b) => {
-                const imageDiff = Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
-                if (imageDiff !== 0) return imageDiff;
-
                 const distanceDiff = (a.distanceMinutes ?? 999) - (b.distanceMinutes ?? 999);
                 if (distanceDiff !== 0) return distanceDiff;
 
                 const ratingDiff = (b.rating || 0) - (a.rating || 0);
                 if (ratingDiff !== 0) return ratingDiff;
 
-                return a.price - b.price;
+                const priceDiff = a.price - b.price;
+                if (priceDiff !== 0) return priceDiff;
+
+                return Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
             })
             .slice(0, 6);
 

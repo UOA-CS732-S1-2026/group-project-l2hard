@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../component/Navbar';
 import QuickDecisionBar from '../component/QuickDecisionBar';
 import RecommendationCard from '../component/RecommendationCard';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
 import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
+import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../services/favoriteApi.js';
+import { isLoggedIn } from '../utils/auth.js';
+import { useToast } from '../hooks/useToast.js';
 import { getBrowserLocation, isValidLocation } from '../utils/location';
 
 const DEFAULT_CATEGORY_OPTIONS = [
@@ -54,6 +57,7 @@ const normalizeDistanceValue = (rawDistance, fallback = '10') => {
 
 export default function Homepage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const incomingContext = location.state || null;
 
   const [budget, setBudget] = useState(15);
@@ -68,8 +72,83 @@ export default function Homepage() {
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
+  const [savedMenuIds, setSavedMenuIds] = useState([]);
+  const [savingFavoriteIds, setSavingFavoriteIds] = useState([]);
+  const { showToast } = useToast();
 
   const lastAppliedContextRef = useRef('');
+
+
+  const loadSavedMenuIds = async () => {
+    if (!isLoggedIn()) {
+      setSavedMenuIds([]);
+      return;
+    }
+
+    try {
+      const result = await getFavorites();
+      const menuIds = (Array.isArray(result?.data) ? result.data : [])
+        .map((item) => item?.menu?._id)
+        .filter(Boolean)
+        .map(String);
+      setSavedMenuIds([...new Set(menuIds)]);
+    } catch (favoriteError) {
+      console.error('Failed to load homepage favorites:', favoriteError);
+      setSavedMenuIds([]);
+    }
+  };
+
+  useEffect(() => {
+    loadSavedMenuIds();
+  }, []);
+
+  const handleHomepageFavoriteToggle = async (offer) => {
+    if (!isLoggedIn()) {
+      showToast('Please sign in to save favorites.', 'error');
+      navigate('/login');
+      return;
+    }
+
+    const menuId = offer?.menuId || offer?.id;
+    const menuName = offer?.name || '';
+    const restaurantName = offer?.restaurantName || '';
+
+    if (!menuId && !menuName) {
+      showToast('This recommendation does not have enough data to save.', 'error');
+      return;
+    }
+
+    const savingKey = String(menuId || menuName);
+    const alreadySaved = menuId ? savedMenuIds.includes(String(menuId)) : false;
+
+    try {
+      setSavingFavoriteIds((current) => [...current, savingKey]);
+
+      if (alreadySaved && menuId) {
+        await removeFavoriteByMenuId(menuId);
+        setSavedMenuIds((current) => current.filter((id) => id !== String(menuId)));
+        showToast('Removed from favorites.', 'success');
+        return;
+      }
+
+      await addFavoriteByMenuId({ menuId, menuName, restaurantName });
+      if (menuId) {
+        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
+      }
+      showToast('Added to favorites.', 'success');
+    } catch (favoriteError) {
+      const message = favoriteError.message || 'Failed to update favorite.';
+      if (/already/i.test(message) && menuId) {
+        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
+        showToast('Already saved in favorites.', 'success');
+      } else {
+        console.error('Failed to update homepage favorite:', favoriteError);
+        showToast(message, 'error');
+      }
+    } finally {
+      setSavingFavoriteIds((current) => current.filter((id) => id !== savingKey));
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -298,6 +377,7 @@ export default function Homepage() {
                 currentOffers.map((offer) => (
                   <RecommendationCard
                     key={offer.id}
+                    id={offer.menuId || offer.id}
                     dish={offer.name}
                     title={offer.name}
                     reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
@@ -313,6 +393,9 @@ export default function Homepage() {
                       distanceLabel: offer.distanceLabel || offer.distance,
                       distanceMinutes: offer.distanceMinutes,
                     }))}
+                    isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
+                    isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
+                    onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
                   />
                 ))
               ) : (

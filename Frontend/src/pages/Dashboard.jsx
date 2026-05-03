@@ -8,7 +8,6 @@ import {
   History,
   MessageSquareText,
   Sparkles,
-  Utensils,
   Wallet,
 } from 'lucide-react';
 import AppShell from '../component/layout/AppShell.jsx';
@@ -155,20 +154,7 @@ export default function Dashboard() {
     });
   };
 
-  const handleFavoriteAsk = (item) => {
-    navigate('/chat', {
-      state: {
-        prompt: `Recommend something similar to ${item.title}${item.restaurantName ? ` from ${item.restaurantName}` : ''}.`,
-        budget: item.price ? Math.max(Math.ceil(item.price * 2), profile.defaultBudget) : profile.defaultBudget,
-        distance: String(profile.defaultDistance),
-        cuisine: String(item.cuisine || 'food').toLowerCase(),
-      },
-    });
-  };
-
   const recentConversations = conversations.slice(0, 5);
-  const favoritePicks = favorites.slice(0, 4);
-
   return (
     <AppShell width="standard">
       <PageHeader
@@ -271,29 +257,6 @@ export default function Dashboard() {
             </aside>
           </div>
 
-          <section className="mt-5 rounded-[2rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
-            <div className="mb-4 flex items-center gap-2">
-              <Utensils size={19} className="text-orange-600" />
-              <h2 className="text-2xl font-black text-stone-950">Favorite Picks</h2>
-            </div>
-
-            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              {favoritePicks.length ? favoritePicks.map((item) => (
-                <div key={item.id} className="rounded-3xl border border-orange-100 bg-orange-50/50 p-4">
-                  <p className="line-clamp-2 text-base font-black text-stone-900">{item.title}</p>
-                  <p className="mt-1 text-sm font-semibold text-stone-500">{item.restaurantName}</p>
-                  <p className="mt-2 text-sm font-black text-orange-700">{item.price ? `$${item.price.toFixed(2)}` : 'Saved pick'}</p>
-                  <button type="button" onClick={() => handleFavoriteAsk(item)} className="mt-3 rounded-2xl bg-white px-4 py-2 text-xs font-black text-orange-700 shadow-sm transition hover:bg-orange-100">
-                    Ask similar
-                  </button>
-                </div>
-              )) : (
-                <div className="rounded-3xl border border-dashed border-orange-200 bg-white/70 p-6 text-center text-sm font-bold text-stone-500 md:col-span-2 xl:col-span-4">
-                  No favorites yet. Save recommendations from Chat and they will show up here.
-                </div>
-              )}
-            </div>
-          </section>
     </AppShell>
   );
 }
