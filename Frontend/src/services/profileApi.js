@@ -1,9 +1,10 @@
 import { apiRequest } from './apiClient.js';
 
-export const getProfile = async () => apiRequest('/api/profile');
+export const getProfile = () => apiRequest('/api/profile', { auth: true });
 
-export const updateProfile = async (payload) =>
+export const updateProfile = (payload) =>
   apiRequest('/api/profile', {
     method: 'PUT',
-    body: JSON.stringify(payload),
+    auth: true,
+    body: payload,
   });

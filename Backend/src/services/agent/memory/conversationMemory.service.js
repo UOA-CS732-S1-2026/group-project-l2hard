@@ -8,8 +8,10 @@ export const saveAgentConversationTurn = async ({ userId, sessionId, userMessage
   if (!userId || !isObjectId(userId)) return { saved: false, reason: 'missing_or_invalid_user' };
 
   try {
-    const conversation = sessionId && isObjectId(sessionId)
-      ? await Conversation.findOne({ _id: sessionId, userId })
+    const conversation = sessionId
+      ? isObjectId(sessionId)
+        ? await Conversation.findOne({ _id: sessionId, userId })
+        : await Conversation.findOne({ sessionKey: String(sessionId), userId })
       : null;
 
     const activeConversation = conversation || await Conversation.create({

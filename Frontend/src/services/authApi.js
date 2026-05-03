@@ -1,27 +1,41 @@
 import { apiRequest } from './apiClient.js';
 
-export const loginWithPassword = async ({ email, password }) =>
+export const loginWithPassword = ({ email, password }) =>
   apiRequest('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password }),
+    body: { email, password },
   });
 
-export const loginWithGoogle = async ({ idToken }) =>
+export const loginWithGoogle = ({ idToken }) =>
   apiRequest('/api/auth/google', {
     method: 'POST',
-    body: JSON.stringify({ idToken }),
+    body: { idToken },
   });
 
-export const sendRegisterCode = async ({ email }) =>
+export const sendRegisterCode = ({ email }) =>
   apiRequest('/api/auth/send-code', {
     method: 'POST',
-    body: JSON.stringify({ email }),
+    body: { email },
   });
 
-export const verifyCodeAndRegister = async ({ email, code, username, password, avatar }) =>
+export const verifyCodeAndRegister = ({
+  email,
+  code,
+  username,
+  password,
+  avatar,
+  role = 'user',
+  adminSetupCode = '',
+}) =>
   apiRequest('/api/auth/verify-code', {
     method: 'POST',
-    body: JSON.stringify({ email, code, username, password, avatar }),
+    body: {
+      email,
+      code,
+      username,
+      password,
+      avatar,
+      role,
+      adminSetupCode,
+    },
   });
-
-export const getCurrentUser = async () => apiRequest('/api/users/me');

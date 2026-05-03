@@ -4,8 +4,9 @@ import { deleteConversation, getConversationMessages, listConversations } from '
 
 const router = express.Router();
 
-router.get('/', protect, listConversations);
-router.get('/:id/messages', protect, getConversationMessages);
-router.delete('/:id', protect, deleteConversation);
+router.use(protect);
+router.get('/', listConversations);
+router.get('/:id/messages', getConversationMessages);
+router.delete('/:id', deleteConversation);
 
 export default router;

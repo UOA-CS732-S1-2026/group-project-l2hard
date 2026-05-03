@@ -1,25 +1,13 @@
 import { apiRequest } from './apiClient.js';
 
-export const getAdminDashboard = async () => apiRequest('/api/admin/dashboard');
-
-export const getAdminRestaurants = async () => apiRequest('/api/admin/restaurants');
-export const createAdminRestaurant = async (payload) =>
-  apiRequest('/api/admin/restaurants', { method: 'POST', body: JSON.stringify(payload) });
-export const updateAdminRestaurant = async (id, payload) =>
-  apiRequest(`/api/admin/restaurants/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-export const disableAdminRestaurant = async (id) =>
-  apiRequest(`/api/admin/restaurants/${id}`, { method: 'DELETE' });
-
-export const getAdminMenus = async () => apiRequest('/api/admin/menus');
-export const createAdminMenu = async (payload) =>
-  apiRequest('/api/admin/menus', { method: 'POST', body: JSON.stringify(payload) });
-export const updateAdminMenu = async (id, payload) =>
-  apiRequest(`/api/admin/menus/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
-export const disableAdminMenu = async (id) =>
-  apiRequest(`/api/admin/menus/${id}`, { method: 'DELETE' });
-
-export const getAdminFeedback = async () => apiRequest('/api/admin/feedback');
-export const updateAdminFeedbackStatus = async (id, status) =>
-  apiRequest(`/api/admin/feedback/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
-export const updateAdminFeedbackNote = async (id, adminNote) =>
-  apiRequest(`/api/admin/feedback/${id}/note`, { method: 'PATCH', body: JSON.stringify({ adminNote }) });
+export const getAdminDashboard = () => apiRequest('/api/admin/dashboard', { auth: true });
+export const getAdminRestaurants = () => apiRequest('/api/admin/restaurants', { auth: true });
+export const createAdminRestaurant = (payload) => apiRequest('/api/admin/restaurants', { method: 'POST', auth: true, body: payload });
+export const updateAdminRestaurant = (id, payload) => apiRequest(`/api/admin/restaurants/${id}`, { method: 'PUT', auth: true, body: payload });
+export const disableAdminRestaurant = (id) => apiRequest(`/api/admin/restaurants/${id}`, { method: 'DELETE', auth: true });
+export const getAdminMenus = () => apiRequest('/api/admin/menus', { auth: true });
+export const createAdminMenu = (payload) => apiRequest('/api/admin/menus', { method: 'POST', auth: true, body: payload });
+export const updateAdminMenu = (id, payload) => apiRequest(`/api/admin/menus/${id}`, { method: 'PUT', auth: true, body: payload });
+export const disableAdminMenu = (id) => apiRequest(`/api/admin/menus/${id}`, { method: 'DELETE', auth: true });
+export const getAdminFeedback = () => apiRequest('/api/admin/feedback', { auth: true });
+export const updateAdminFeedbackStatus = (id, payload) => apiRequest(`/api/admin/feedback/${id}/status`, { method: 'PATCH', auth: true, body: payload });

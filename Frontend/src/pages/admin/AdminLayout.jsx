@@ -1,54 +1,32 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet } from 'react-router-dom';
+import Navbar from '../../component/Navbar.jsx';
 
-const adminLinks = [
-  { to: '/admin', label: 'Dashboard', icon: '📊', end: true },
-  { to: '/admin/restaurants', label: 'Restaurants', icon: '🏪' },
-  { to: '/admin/menus', label: 'Menus', icon: '🍱' },
-  { to: '/admin/feedback', label: 'Feedback', icon: '💬' },
+const links = [
+  { to: '/admin', label: 'Dashboard' },
+  { to: '/admin/restaurants', label: 'Restaurants' },
+  { to: '/admin/menus', label: 'Menus' },
+  { to: '/admin/feedback', label: 'Feedback' },
 ];
 
 export default function AdminLayout() {
-  const navigate = useNavigate();
-
   return (
-    <div className="min-h-screen bg-[#fdf5e6] text-stone-900 md:flex">
-      <aside className="border-b border-orange-100 bg-white/80 p-5 backdrop-blur-xl md:min-h-screen md:w-72 md:border-b-0 md:border-r">
-        <button type="button" onClick={() => navigate('/')} className="mb-8 text-left">
-          <p className="text-2xl font-black text-orange-600">Forkcast Admin</p>
-          <p className="text-xs font-bold uppercase tracking-widest text-stone-400">Data control room</p>
-        </button>
-
-        <nav className="grid gap-2">
-          {adminLinks.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.end}
-              className={({ isActive }) =>
-                `rounded-2xl px-4 py-3 text-sm font-black transition ${
-                  isActive
-                    ? 'bg-orange-100 text-orange-800 shadow-sm'
-                    : 'text-stone-500 hover:bg-orange-50 hover:text-orange-700'
-                }`
-              }
-            >
-              <span className="mr-2">{link.icon}</span>
-              {link.label}
-            </NavLink>
-          ))}
-        </nav>
-
-        <button
-          type="button"
-          onClick={() => navigate('/chat')}
-          className="mt-8 w-full rounded-2xl border border-orange-200 bg-white px-4 py-3 text-sm font-black text-orange-700 transition hover:bg-orange-50"
-        >
-          Back to app
-        </button>
-      </aside>
-
-      <main className="min-w-0 flex-1 p-5 md:p-8">
-        <Outlet />
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] md:flex-row">
+      <Navbar />
+      <main className="min-h-0 flex-1 overflow-y-auto p-6">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-6 rounded-3xl border border-orange-100 bg-white/80 p-5 shadow-sm">
+            <p className="text-xs font-black uppercase tracking-[0.28em] text-orange-600">Forkcast Admin</p>
+            <h1 className="mt-1 text-3xl font-black text-stone-900">Management Console</h1>
+            <div className="mt-4 flex flex-wrap gap-2">
+              {links.map((link) => (
+                <NavLink key={link.to} to={link.to} end={link.to === '/admin'} className={({ isActive }) => `rounded-full px-4 py-2 text-sm font-black ${isActive ? 'bg-orange-600 text-white' : 'bg-orange-50 text-orange-700'}`}>
+                  {link.label}
+                </NavLink>
+              ))}
+            </div>
+          </div>
+          <Outlet />
+        </div>
       </main>
     </div>
   );

@@ -53,6 +53,7 @@ export const protect = async (req, res, next) => {
     }
 };
 
+
 export const optionalProtect = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
@@ -74,7 +75,6 @@ export const optionalProtect = async (req, res, next) => {
 
         return next();
     } catch (error) {
-        // Optional auth should never block guest chat. Protected routes still use protect.
         return next();
     }
 };

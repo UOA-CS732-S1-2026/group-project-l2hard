@@ -1,61 +1,51 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  Clock3,
-  History as HistoryIcon,
-  MessageCircle,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Trash2,
-} from 'lucide-react';
+import { History as HistoryIcon, MessageCircle, Trash2 } from 'lucide-react';
 import Navbar from '../component/Navbar';
 import { deleteConversation, getConversations } from '../services/conversationApi.js';
 
 const filters = ['All', 'Chat'];
 
-const formatTime = (value) => {
-  if (!value) return '-';
-  return new Date(value).toLocaleString();
+const formatDate = (value) => {
+  if (!value) return 'Unknown time';
+  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 };
 
 export default function History() {
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState('All');
-  const [historyItems, setHistoryItems] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [items, setItems] = useState([]);
+  const [status, setStatus] = useState('loading');
   const [error, setError] = useState('');
 
-  const loadHistory = async () => {
-    try {
-      setIsLoading(true);
-      setError('');
-      const response = await getConversations();
-      setHistoryItems(response.data || []);
-    } catch (loadError) {
-      setError(loadError.message || 'Failed to load history.');
-      setHistoryItems([]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const visibleHistory = useMemo(
+    () => items.filter((item) => activeFilter === 'All' || item.type === activeFilter),
+    [activeFilter, items]
+  );
 
   useEffect(() => {
+    const loadHistory = async () => {
+      try {
+        setStatus('loading');
+        const result = await getConversations();
+        setItems(result?.data || []);
+        setError('');
+        setStatus('ready');
+      } catch (loadError) {
+        setError(loadError.message || 'Failed to load history.');
+        setStatus('error');
+      }
+    };
+
     loadHistory();
   }, []);
 
-  const visibleHistory = useMemo(
-    () => historyItems.filter((item) => activeFilter === 'All' || item.type === activeFilter),
-    [activeFilter, historyItems]
-  );
-
-  const handleDelete = async (itemId) => {
+  const handleDelete = async (id) => {
     try {
-      await deleteConversation(itemId);
-      setHistoryItems((current) => current.filter((item) => item.id !== itemId));
+      await deleteConversation(id);
+      setItems((current) => current.filter((item) => item.id !== id));
     } catch (deleteError) {
-      setError(deleteError.message || 'Failed to delete history item.');
+      setError(deleteError.message || 'Failed to delete conversation.');
     }
   };
 
@@ -71,136 +61,53 @@ export default function History() {
         <section className="mx-auto max-w-5xl pb-10">
           <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <p className="mb-2 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
-                Your Kitchen
-              </p>
-              <h1 className="font-serif text-4xl font-black tracking-tight text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
-                History
-              </h1>
+              <p className="mb-2 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">Your Kitchen</p>
+              <h1 className="font-serif text-4xl font-black tracking-tight text-stone-950 md:text-5xl">History</h1>
               <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-                Review past AI food decisions and return to chat when you need another campus meal idea.
+                Review past AI food decisions and continue from previous context.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => navigate('/chat')}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#f9844a] px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-orange-700 active:scale-95"
-            >
-              <MessageCircle size={18} />
-              Open Chat
+            <button type="button" onClick={() => navigate('/chat')} className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#f9844a] px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-orange-700">
+              <MessageCircle size={18} /> Open Chat
             </button>
           </div>
 
-          {error ? (
-            <p className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-600">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="mb-4 grid gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-orange-100/80 bg-white/78 p-4 shadow-sm backdrop-blur-xl">
-              <HistoryIcon className="mb-2 text-orange-600" size={22} />
-              <p className="text-2xl font-black text-stone-900">{visibleHistory.length}</p>
-              <p className="text-xs font-black uppercase tracking-widest text-stone-400">Visible Items</p>
-            </div>
-            <div className="rounded-2xl border border-orange-100/80 bg-white/78 p-4 shadow-sm backdrop-blur-xl">
-              <Search className="mb-2 text-teal-600" size={22} />
-              <p className="text-2xl font-black text-stone-900">0</p>
-              <p className="text-xs font-black uppercase tracking-widest text-stone-400">Manual Searches</p>
-            </div>
-            <div className="rounded-2xl border border-orange-100/80 bg-white/78 p-4 shadow-sm backdrop-blur-xl">
-              <Sparkles className="mb-2 text-amber-500" size={22} />
-              <p className="text-2xl font-black text-stone-900">{visibleHistory.length}</p>
-              <p className="text-xs font-black uppercase tracking-widest text-stone-400">AI Chats</p>
-            </div>
+          <div className="mb-4 rounded-2xl border border-orange-100/80 bg-white/78 p-4 shadow-sm backdrop-blur-xl">
+            <HistoryIcon className="mb-2 text-orange-600" size={22} />
+            <p className="text-2xl font-black text-stone-900">{visibleHistory.length}</p>
+            <p className="text-xs font-black uppercase tracking-widest text-stone-400">Visible Items</p>
           </div>
 
-          <div className="mb-4 flex flex-wrap gap-2">
+          <div className="mb-5 flex gap-2">
             {filters.map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setActiveFilter(filter)}
-                className={`rounded-full border px-4 py-2 text-sm font-black transition active:scale-95 ${
-                  activeFilter === filter
-                    ? 'border-orange-200 bg-orange-100 text-orange-800 shadow-sm'
-                    : 'border-white/70 bg-white/65 text-stone-500 hover:bg-white'
-                }`}
-              >
+              <button key={filter} type="button" onClick={() => setActiveFilter(filter)} className={`rounded-full px-4 py-2 text-sm font-black transition ${activeFilter === filter ? 'bg-orange-600 text-white' : 'bg-white/80 text-stone-600'}`}>
                 {filter}
               </button>
             ))}
           </div>
 
-          <div className="rounded-[1.5rem] border border-orange-100/80 bg-[#fff9ed]/92 p-4 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-5">
-            {isLoading ? (
-              <div className="p-8 text-center text-sm font-black text-stone-500">Loading history...</div>
-            ) : visibleHistory.length ? (
-              <div className="space-y-3">
-                {visibleHistory.map((item) => (
-                  <article
-                    key={item.id}
-                    className="grid gap-4 rounded-2xl border border-white/70 bg-white/68 p-4 shadow-sm transition hover:-translate-y-0.5 hover:bg-white md:grid-cols-[1fr_auto] md:items-center"
-                  >
-                    <div className="flex gap-4">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-700">
-                        <MessageCircle size={22} />
-                      </div>
+          {error ? <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p> : null}
+          {status === 'loading' ? <p className="rounded-2xl bg-white/80 p-5 font-bold text-stone-600">Loading history...</p> : null}
+          {status !== 'loading' && visibleHistory.length === 0 ? <p className="rounded-2xl bg-white/80 p-5 font-bold text-stone-600">No saved conversations yet.</p> : null}
 
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-black text-stone-600">
-                            {item.type || 'Chat'}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-400">
-                            <Clock3 size={13} />
-                            {formatTime(item.updatedAt || item.createdAt)}
-                          </span>
-                        </div>
-                        <h2 className="mt-2 text-xl font-black text-stone-950">{item.title}</h2>
-                        <p className="mt-1 line-clamp-2 text-sm font-semibold leading-6 text-stone-600">{item.detail || 'No preview available.'}</p>
-                      </div>
-                    </div>
+          <div className="grid gap-3">
+            {visibleHistory.map((item) => (
+              <article key={item.id} className="rounded-3xl border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-black uppercase tracking-widest text-orange-700">{item.type}</span>
+                    <h2 className="mt-3 text-xl font-black text-stone-900">{item.title}</h2>
+                    <p className="mt-1 text-sm font-semibold text-stone-500">{item.lastMessage || 'No preview available.'}</p>
+                    <p className="mt-2 text-xs font-black uppercase tracking-widest text-stone-400">{formatDate(item.updatedAt || item.createdAt)}</p>
+                  </div>
 
-                    <div className="flex gap-2 md:flex-col">
-                      <button
-                        type="button"
-                        onClick={() => navigate('/chat', { state: { conversationId: item.id } })}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#f8961e] px-4 py-2.5 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#f3722c] active:scale-95 md:flex-none"
-                      >
-                        <RotateCcw size={16} />
-                        Open
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(item.id)}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-stone-100 bg-white/70 px-4 py-2.5 text-sm font-black text-stone-500 transition hover:-translate-y-0.5 hover:text-rose-500 active:scale-95 md:flex-none"
-                      >
-                        <Trash2 size={16} />
-                        Delete
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="p-8 text-center">
-                <HistoryIcon className="mx-auto mb-3 text-orange-500" size={34} />
-                <h2 className="text-2xl font-black text-stone-900">No saved history yet</h2>
-                <p className="mt-2 text-sm font-semibold text-stone-500">
-                  Ask Forkcast in chat first. Your logged-in conversations will show here.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => navigate('/chat')}
-                  className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white/70 px-5 py-3 text-sm font-black text-orange-700 transition hover:-translate-y-0.5 hover:bg-orange-50 active:scale-95"
-                >
-                  Open Chat
-                  <ArrowRight size={17} />
-                </button>
-              </div>
-            )}
+                  <button type="button" onClick={() => handleDelete(item.id)} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-4 py-2 text-sm font-black text-red-600 transition hover:bg-red-100">
+                    <Trash2 size={16} /> Delete
+                  </button>
+                </div>
+              </article>
+            ))}
           </div>
         </section>
       </main>

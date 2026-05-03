@@ -1,12 +1,16 @@
 import { apiRequest } from './apiClient.js';
 
-export const getFavorites = async () => apiRequest('/api/favorites');
+export const getFavorites = () => apiRequest('/api/favorites', { auth: true });
 
-export const addFavoriteByMenuId = async ({ menuId, menuName, restaurantName }) =>
+export const addFavoriteByMenuId = ({ menuId, menuName, restaurantName }) =>
   apiRequest('/api/favorites', {
     method: 'POST',
-    body: JSON.stringify({ menuId, menuName, restaurantName }),
+    auth: true,
+    body: { menuId, menuName, restaurantName },
   });
 
-export const removeFavoriteByMenuId = async (menuId) =>
-  apiRequest(`/api/favorites/${menuId}`, { method: 'DELETE' });
+export const removeFavoriteByMenuId = (menuId) =>
+  apiRequest(`/api/favorites/${menuId}`, {
+    method: 'DELETE',
+    auth: true,
+  });

@@ -31,6 +31,8 @@ const Register = () => {
     verificationCode: '',
     cuisine: 'salad',
     distance: '10',
+    role: 'user',
+    adminSetupCode: '',
   });
 
   const [isCuisineOpen, setIsCuisineOpen] = useState(false);
@@ -151,7 +153,8 @@ const Register = () => {
         username: formData.userName.trim(),
         password: formData.password,
         avatar: '',
-        role: 'user',
+        role: formData.role,
+        adminSetupCode: formData.adminSetupCode.trim(),
       });
 
       if (result.code === 201 || result.code === 200) {
@@ -323,6 +326,53 @@ const Register = () => {
                     className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition text-sm lg:text-base disabled:opacity-70"
                   />
                 </div>
+              </div>
+
+
+              <div className="rounded-3xl border border-orange-100 bg-white/70 p-4">
+                <label className="block text-sm font-bold text-stone-700 mb-3 px-1">
+                  Account Type
+                </label>
+                <div className="grid grid-cols-2 gap-3">
+                  {[
+                    { value: 'user', label: 'Normal User' },
+                    { value: 'admin', label: 'Admin' },
+                  ].map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, role: option.value }))}
+                      disabled={isSendingCode || isRegistering}
+                      className={`rounded-2xl border px-4 py-3 text-sm font-extrabold transition ${
+                        formData.role === option.value
+                          ? 'border-orange-300 bg-orange-50 text-orange-700'
+                          : 'border-stone-200 bg-white text-stone-500 hover:bg-stone-50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                {formData.role === 'admin' ? (
+                  <div className="mt-4">
+                    <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                      Admin Setup Code
+                    </label>
+                    <input
+                      type="password"
+                      name="adminSetupCode"
+                      value={formData.adminSetupCode}
+                      onChange={handleChange}
+                      required={formData.role === 'admin'}
+                      disabled={isSendingCode || isRegistering}
+                      placeholder="Enter admin setup code"
+                      className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition text-sm lg:text-base disabled:opacity-70"
+                    />
+                    <p className="mt-2 text-xs font-semibold text-stone-500">
+                      Use this only for project admin testing.
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               <div className="pt-4 border-t border-stone-200/70">

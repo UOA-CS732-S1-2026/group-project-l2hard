@@ -110,9 +110,8 @@ export default function Homepage() {
           : data?.cuisineOptions?.length
             ? data.cuisineOptions
             : DEFAULT_CATEGORY_OPTIONS;
-
         const nextCategoryOptions = rawCategoryOptions.filter(
-          (option) => option.id !== 'salad_healthy' && option.label !== 'Salad & Healthy'
+          (option) => option.id !== 'salad_healthy' && option.label !== 'Salad'
         );
 
         setCategoryOptions(nextCategoryOptions);

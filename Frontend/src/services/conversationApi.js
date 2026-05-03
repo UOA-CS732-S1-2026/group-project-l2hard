@@ -1,9 +1,12 @@
 import { apiRequest } from './apiClient.js';
 
-export const getConversations = async () => apiRequest('/api/conversations');
+export const getConversations = () => apiRequest('/api/conversations', { auth: true });
 
-export const getConversationMessages = async (conversationId) =>
-  apiRequest(`/api/conversations/${conversationId}/messages`);
+export const getConversationMessages = (id) =>
+  apiRequest(`/api/conversations/${id}/messages`, { auth: true });
 
-export const deleteConversation = async (conversationId) =>
-  apiRequest(`/api/conversations/${conversationId}`, { method: 'DELETE' });
+export const deleteConversation = (id) =>
+  apiRequest(`/api/conversations/${id}`, {
+    method: 'DELETE',
+    auth: true,
+  });
