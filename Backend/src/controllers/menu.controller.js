@@ -230,7 +230,7 @@ export const getHomepageOptions = async (req, res) => {
                 icon: definition.icon,
                 count: countByCategory.get(definition.id) || 0,
             }))
-            .filter((option) => option.count > 0)
+            .filter((option) => option.count > 0 && option.id !== 'salad_healthy' && option.label !== 'Salad')
             .sort((a, b) => b.count - a.count);
 
         const prices = menus

@@ -559,7 +559,7 @@ export default function PageChatMessages({
           </p>
           <p className="mt-3 max-w-xl px-4 text-xs leading-relaxed text-stone-500 md:text-sm">
             Ask for a dish, a drink, or a combo. You can also mention your total
-            budget, like salad and lemon tea under $20.
+            budget, like rice and lemon tea under $20.
           </p>
           <div className="mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-2 px-2 md:gap-3">
             {CHAT_EMPTY_STATE_SUGGESTIONS.map((suggestion) => (
@@ -673,7 +673,7 @@ export default function PageChatMessages({
                         {message.recommendation ? (
                           <div className="bg-[#fcf9f2] p-4">
                             <div className="mb-1 flex items-center justify-between">
-                              <h4 className="font-serif text-base font-bold text-gray-900">
+                              <h4 className="text-base font-bold text-gray-900">
                                 {message.recommendation.name}
                               </h4>
                               <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-bold text-white">

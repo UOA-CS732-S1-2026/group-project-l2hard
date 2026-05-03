@@ -34,6 +34,7 @@ export default function Navbar() {
 
   const user = useMemo(() => getStoredUser(), []);
   const loggedIn = isLoggedIn();
+  const isAdmin = user?.role === 'admin';
 
   const goTo = (path) => {
     navigate(path);
@@ -55,6 +56,7 @@ export default function Navbar() {
   const isFavorites = location.pathname === '/favorites';
   const isHistory = location.pathname === '/history';
   const isOurStory = location.pathname === '/our-story';
+  const isAdminPage = location.pathname.startsWith('/admin');
 
   return (
     <aside className="w-full md:w-64 bg-[#f8f3ea]/95 md:bg-[#f8f3ea]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-orange-100/50 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
@@ -71,7 +73,7 @@ export default function Navbar() {
               Forkcast
             </h1>
             <p className="text-[10px] font-extrabold text-stone-400 tracking-widest uppercase">
-              Food AI assistant
+              Campus food AI
             </p>
           </div>
         </div>
@@ -105,12 +107,15 @@ export default function Navbar() {
           <NavItem icon="📊" label="Dashboard" onClick={() => goTo('/dashboard')} active={isDashboard} />
           <NavItem icon="📖" label="Our Story" onClick={() => goTo('/our-story')} active={isOurStory} />
           <NavItem icon="💡" label="Feedback" onClick={() => goTo('/feedback')} active={isFeedback} />
+          {isAdmin ? (
+            <NavItem icon="🛠️" label="Admin" onClick={() => goTo('/admin')} active={isAdminPage} />
+          ) : null}
         </nav>
 
         <div className="flex items-center gap-3 mb-6 px-3">
           <div className="h-px bg-gradient-to-r from-transparent via-stone-200 to-transparent flex-1"></div>
           <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest bg-stone-50 px-2 py-0.5 rounded-full">
-            Your Kitchen
+            Your Food Hub
           </span>
           <div className="h-px bg-gradient-to-r from-stone-200 via-stone-200 to-transparent flex-1"></div>
         </div>
@@ -163,7 +168,7 @@ export default function Navbar() {
                   Sign In
                 </span>
                 <span className="text-[11px] font-semibold text-stone-400 tracking-wide group-hover:text-orange-500 transition-colors">
-                  Access your kitchen
+                  Access your saved picks
                 </span>
               </div>
 

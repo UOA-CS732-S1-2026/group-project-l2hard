@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -7,21 +7,21 @@ import {
   MessageSquare,
   Plus,
   Trash2,
-  ChevronRight,
-  ChevronLeft,
+  X,
 } from 'lucide-react';
 import { formatChatDateTime } from '../../utils/date.js';
 import { clearAuth, getStoredUser, isLoggedIn } from '../../utils/auth.js';
 
 export default function PageChatSidebar({
   activeSessionId,
+  isOpen,
   onClearSessions,
+  onClose,
   onDeleteSession,
   onNewChat,
   onSelectSession,
   sessions,
 }) {
-  const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
 
   const user = useMemo(() => getStoredUser(), []);
@@ -31,7 +31,9 @@ export default function PageChatSidebar({
     if (sessions.length === 0) return;
 
     const confirmed = window.confirm(
-      'Clear all recent chats? This cannot be undone.'
+      loggedIn
+        ? 'Delete all synced chats from your account? This cannot be undone.'
+        : 'Clear all local recent chats? This cannot be undone.'
     );
 
     if (confirmed) {
@@ -54,7 +56,6 @@ export default function PageChatSidebar({
     if (!confirmed) return;
 
     clearAuth();
-    onClearSessions?.();
     navigate('/login');
   };
 
@@ -63,33 +64,37 @@ export default function PageChatSidebar({
       {isOpen && (
         <div
           className="fixed inset-0 z-40 bg-stone-900/20 backdrop-blur-sm md:hidden"
-          onClick={() => setIsOpen(false)}
+          onClick={onClose}
         />
       )}
 
       <aside className={`
-        fixed inset-y-0 left-0 z-50 flex h-full w-64 min-h-0 flex-col overflow-visible rounded-r-3xl border border-white/50 bg-white/90 p-4 shadow-2xl backdrop-blur-xl transition-transform duration-300
+        fixed inset-y-0 left-0 z-50 flex h-full w-64 min-h-0 flex-col overflow-hidden rounded-r-3xl border border-white/50 bg-white/90 p-4 shadow-2xl backdrop-blur-xl transition-all duration-300
         ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-        md:relative md:mr-6 md:translate-x-0 md:overflow-hidden md:rounded-3xl md:bg-white/40 md:shadow-sm md:backdrop-blur-md
+        md:relative md:rounded-3xl md:bg-white/40 md:shadow-sm md:backdrop-blur-md
+        ${isOpen ? 'md:mr-6 md:w-64 md:translate-x-0 md:p-4 md:opacity-100' : 'md:pointer-events-none md:mr-0 md:w-0 md:translate-x-0 md:border-0 md:p-0 md:opacity-0'}
       `}>
-        <button
-          onClick={() => setIsOpen(!isOpen)}
-          className="absolute top-1/2 -right-10 z-50 flex h-16 w-10 -translate-y-1/2 items-center justify-center rounded-r-2xl border border-l-0 border-white/50 bg-white/90 text-[#e64a19] shadow-[4px_0_15px_-3px_rgba(0,0,0,0.1)] md:hidden"
-        >
-          {isOpen ? <ChevronLeft size={24} /> : <ChevronRight size={24} />}
-        </button>
 
         <div className="mb-6 flex shrink-0 cursor-default items-center gap-3 px-2">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8d6e63] text-xl text-white shadow-md">
             🍜
           </div>
-          <span className="font-serif text-3xl font-black tracking-tight text-[#4e342e] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)] [text-shadow:0_2px_0_rgba(255,255,255,0.55),0_5px_10px_rgba(78,52,46,0.28)]">
-            LOG
+          <span className="text-3xl font-black tracking-tight text-[#4e342e] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)] [text-shadow:0_2px_0_rgba(255,255,255,0.55),0_5px_10px_rgba(78,52,46,0.28)]">
+            Forkcast
           </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="ml-auto rounded-full p-2 text-stone-400 transition-colors hover:bg-white/70 hover:text-[#e64a19]"
+            aria-label="Hide chat sidebar"
+            title="Hide chat sidebar"
+          >
+            <X size={18} />
+          </button>
         </div>
 
         <button
-          onClick={() => { onNewChat(); setIsOpen(false); }}
+          onClick={() => { onNewChat(); if (window.innerWidth < 768) onClose(); }}
           className="mb-6 flex shrink-0 items-center gap-3 rounded-2xl bg-[#ffb703] px-4 py-3 font-semibold text-white shadow-md transition-all hover:-translate-y-0.5 hover:bg-[#ff9f1c] hover:shadow-lg"
         >
           <MessageSquare size={18} />
@@ -113,6 +118,11 @@ export default function PageChatSidebar({
             </button>
           </div>
 
+
+          <div className="mb-3 rounded-2xl border border-white/60 bg-white/45 px-3 py-2 text-[11px] font-semibold text-stone-500">
+            {loggedIn ? 'Synced to your MongoDB account history.' : 'Local only. Login to save chats.'}
+          </div>
+
           <ul className="space-y-1">
             {sessions.map((session) => (
               <li
@@ -126,7 +136,7 @@ export default function PageChatSidebar({
               >
                 <button
                   type="button"
-                  onClick={() => { onSelectSession(session.id); setIsOpen(false); }}
+                  onClick={() => { onSelectSession(session.id); if (window.innerWidth < 768) onClose(); }}
                   className="flex min-w-0 flex-1 items-center gap-3 text-left"
                 >
                   <MessageSquare
@@ -140,7 +150,7 @@ export default function PageChatSidebar({
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{session.title}</div>
                     <div className="mt-0.5 text-[10px] text-stone-400">
-                      {formatChatDateTime(session.updatedAt)}
+                      {session.preview ? `${session.preview.slice(0, 34)}${session.preview.length > 34 ? '...' : ''}` : formatChatDateTime(session.updatedAt)}
                     </div>
                   </div>
                 </button>

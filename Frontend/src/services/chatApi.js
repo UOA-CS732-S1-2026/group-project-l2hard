@@ -1,3 +1,4 @@
+import { apiUrl } from './apiBase.js';
 const defaultHeaders = {
   'Content-Type': 'application/json',
 };
@@ -40,9 +41,10 @@ const getLatestUserMessagePreview = (messages = []) => {
   return content.length > 160 ? `${content.slice(0, 160)}...` : content;
 };
 
-const buildChatRequestDiagnostics = ({ messages = [], userLocation = null, sessionId = null } = {}) => ({
+const buildChatRequestDiagnostics = ({ messages = [], userLocation = null, sessionId = null, conversationId = null } = {}) => ({
   endpoint: '/api/ai/chat',
   sessionId,
+  conversationId,
   messageCount: Array.isArray(messages) ? messages.length : 0,
   hasLocation: Boolean(userLocation),
   latestUserMessagePreview: getLatestUserMessagePreview(messages),
@@ -100,19 +102,20 @@ const parseJsonResponse = async (response, requestDiagnostics = {}) => {
 
 export const requestChatResponse = async (
   messages,
-  { userLocation = null, sessionId = null } = {}
+  { userLocation = null, sessionId = null, conversationId = null } = {}
 ) => {
   const requestDiagnostics = buildChatRequestDiagnostics({
     messages,
     userLocation,
     sessionId,
+    conversationId,
   });
 
   try {
-    const response = await fetch('/api/ai/chat', {
+    const response = await fetch(apiUrl('/api/ai/chat'), {
       method: 'POST',
       headers: buildAuthHeaders(),
-      body: JSON.stringify({ messages, userLocation, sessionId }),
+      body: JSON.stringify({ messages, userLocation, sessionId, conversationId }),
     });
 
     return parseJsonResponse(response, requestDiagnostics);
@@ -144,7 +147,7 @@ export const requestConversationTitle = async (messages) => {
   };
 
   try {
-    const response = await fetch('/api/ai/title', {
+    const response = await fetch(apiUrl('/api/ai/title'), {
       method: 'POST',
       headers: buildAuthHeaders(),
       body: JSON.stringify({ messages }),

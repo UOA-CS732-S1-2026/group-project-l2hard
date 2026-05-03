@@ -4,18 +4,41 @@ import Message from '../../../models/Message.model.js';
 
 const isObjectId = (value) => mongoose.Types.ObjectId.isValid(String(value || ''));
 
+const buildConversationSummary = (message = '') => {
+  const cleaned = String(message)
+    .replace(/\s+/g, ' ')
+    .replace(/["']/g, '')
+    .trim();
+
+  if (!cleaned) return 'Food recommendation chat';
+  return cleaned.length > 48 ? `${cleaned.slice(0, 45).trim()}...` : cleaned;
+};
+
+const findExistingConversation = async ({ sessionId, userId }) => {
+  if (!sessionId) return null;
+
+  if (isObjectId(sessionId)) {
+    return Conversation.findOne({ _id: sessionId, userId });
+  }
+
+  return Conversation.findOne({ sessionKey: String(sessionId), userId });
+};
+
 export const saveAgentConversationTurn = async ({ userId, sessionId, userMessage, assistantResponse, agentMeta } = {}) => {
   if (!userId || !isObjectId(userId)) return { saved: false, reason: 'missing_or_invalid_user' };
 
   try {
-    const conversation = sessionId && isObjectId(sessionId)
-      ? await Conversation.findOne({ _id: sessionId, userId })
-      : null;
+    const conversation = await findExistingConversation({ sessionId, userId });
+
+    if (sessionId && isObjectId(sessionId) && !conversation) {
+      return { saved: false, reason: 'conversation_not_found_or_forbidden' };
+    }
 
     const activeConversation = conversation || await Conversation.create({
       userId,
       preferenceType: 'forkcast_food_ai',
-      sessionKey: sessionId || undefined,
+      sessionKey: sessionId && !isObjectId(sessionId) ? String(sessionId) : undefined,
+      summary: buildConversationSummary(userMessage),
     });
 
     const docs = [];
@@ -42,6 +65,13 @@ export const saveAgentConversationTurn = async ({ userId, sessionId, userMessage
     }
 
     if (docs.length) await Message.insertMany(docs);
+
+    if (!activeConversation.summary && userMessage) {
+      activeConversation.summary = buildConversationSummary(userMessage);
+    }
+    activeConversation.updatedAt = new Date();
+    await activeConversation.save();
+
     return { saved: true, conversationId: String(activeConversation._id) };
   } catch (error) {
     console.warn('Conversation memory save failed:', error.message);

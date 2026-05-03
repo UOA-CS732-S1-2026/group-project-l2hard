@@ -1,623 +1,299 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Bot,
   Clock3,
   Heart,
-  MapPin,
+  History,
   MessageSquareText,
   Sparkles,
   Utensils,
   Wallet,
-  Flame,
-  Salad,
-  Coffee,
-  Star,
-  Minus,
-  Plus,
-  ChevronDown,
 } from 'lucide-react';
-import Navbar from '../component/Navbar';
+import AppShell from '../component/layout/AppShell.jsx';
+import PageHeader from '../component/layout/PageHeader.jsx';
+import ActionButton from '../component/ui/ActionButton.jsx';
+import { getConversations } from '../services/conversationApi.js';
 import { getFavorites } from '../services/favoriteApi.js';
+import { getProfile } from '../services/profileApi.js';
 
-const fallbackContext = {
-  budget: 15,
-  cuisine: 'salad',
-  distance: '10',
-};
-
-const cuisineOptions = [
-  { value: 'salad', label: 'Salad' },
-  { value: 'burger', label: 'Burger' },
-  { value: 'sandwich', label: 'Sandwich' },
-  { value: 'pizza', label: 'Pizza' },
-  { value: 'sushi', label: 'Sushi' },
-  { value: 'pasta', label: 'Pasta' },
-  { value: 'dessert', label: 'Dessert' },
-  { value: 'drinks', label: 'Drinks' },
-  { value: 'noodles', label: 'Noodles' },
-  { value: 'rice', label: 'Rice' },
+const QUICK_ASKS = [
+  'Recommend lunch under my usual budget.',
+  'Find a drink under $8 near campus.',
+  'I want noodles within 10 minutes.',
+  'Recommend something warm and filling.',
+  'Surprise me with a budget-friendly combo.',
 ];
 
-const distanceOptions = [
-  { value: '5', label: 'Within 5 min' },
-  { value: '10', label: 'Within 10 min' },
-  { value: '15', label: 'Within 15 min' },
-  { value: '20', label: 'Within 20 min' },
-  { value: '25', label: 'Within 25 min' },
-  { value: '30', label: 'Within 30 min' },
-];
-
-const cuisineCopy = {
-  salad: {
-    mood: 'Fresh, light, and study-friendly',
-    tip: 'A lighter option works well before class or between errands.',
-    icon: Salad,
-  },
-  burger: {
-    mood: 'Filling comfort food for a busy day',
-    tip: 'A stronger meal fits when you want something satisfying and reliable.',
-    icon: Flame,
-  },
-  sandwich: {
-    mood: 'Quick to grab between classes',
-    tip: 'Portable choices help when your break is short.',
-    icon: Utensils,
-  },
-  pizza: {
-    mood: 'Shareable, warm, and reliable',
-    tip: 'A familiar option when convenience matters more than experimenting.',
-    icon: Flame,
-  },
-  sushi: {
-    mood: 'Clean, balanced, and easy to carry',
-    tip: 'A neat choice when you want something lighter but still filling.',
-    icon: Sparkles,
-  },
-  pasta: {
-    mood: 'Comforting food for a longer break',
-    tip: 'A good match for lunch or a slower meal window.',
-    icon: Utensils,
-  },
-  dessert: {
-    mood: 'A small treat to reset the day',
-    tip: 'Perfect for a quick mood boost without overcommitting your budget.',
-    icon: Star,
-  },
-  drinks: {
-    mood: 'A quick boost before the next class',
-    tip: 'Useful when you want energy or focus more than a full meal.',
-    icon: Coffee,
-  },
-  noodles: {
-    mood: 'Warm, fast, and satisfying',
-    tip: 'A practical comfort pick when you want something hot and dependable.',
-    icon: Flame,
-  },
-  rice: {
-    mood: 'Simple, balanced, and filling',
-    tip: 'A good everyday option when you want something reliable and not too heavy.',
-    icon: Utensils,
-  },
+const DEFAULT_PROFILE = {
+  defaultBudget: 20,
+  defaultDistance: 10,
+  selectedFoods: ['Noodles', 'Rice', 'Drinks'],
 };
 
-const insightCards = [
-  {
-    icon: Wallet,
-    label: 'Budget Fit',
-    value: 'Controlled',
-    text: 'Your search stays aligned with what you want to spend right now.',
-    accent: 'bg-orange-50 text-orange-700 border-orange-100',
-  },
-  {
-    icon: Clock3,
-    label: 'Time-to-Eat',
-    value: 'Efficient',
-    text: 'Walking time keeps results practical for class gaps and short breaks.',
-    accent: 'bg-teal-50 text-teal-700 border-teal-100',
-  },
-  {
-    icon: Heart,
-    label: 'Preference Match',
-    value: 'Personal',
-    text: 'Cuisine choice keeps Forkcast focused on your current food mood.',
-    accent: 'bg-rose-50 text-rose-700 border-rose-100',
-  },
-];
-
-const clampBudget = (value) => {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return 15;
-  return Math.max(5, Math.min(100, numeric));
+const formatDate = (value) => {
+  if (!value) return 'Recently';
+  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
 };
 
-const buildDashboardPrompt = ({ budget, cuisine, distance }) => {
-  const cuisineLabel =
-    cuisineOptions.find((item) => item.value === cuisine)?.label || cuisine || 'food';
-  const distanceLabel =
-    distanceOptions.find((item) => item.value === String(distance))?.label ||
-    `Within ${distance} min`;
-
-  return `I have $${budget} and want ${cuisineLabel}. Please recommend something within ${distanceLabel.toLowerCase()}.`;
-};
-
-const normalizeText = (value = '') => String(value).trim().toLowerCase();
-
-const inferCuisineFromName = (name = '') => {
-  const lower = normalizeText(name);
-
-  if (lower.includes('salad')) return 'salad';
-  if (lower.includes('burger')) return 'burger';
-  if (lower.includes('sandwich')) return 'sandwich';
-  if (lower.includes('pizza')) return 'pizza';
-  if (lower.includes('sushi')) return 'sushi';
-  if (lower.includes('pasta')) return 'pasta';
-  if (
-    lower.includes('dessert') ||
-    lower.includes('cake') ||
-    lower.includes('cookie') ||
-    lower.includes('ice cream')
-  )
-    return 'dessert';
-  if (
-    lower.includes('drink') ||
-    lower.includes('latte') ||
-    lower.includes('coffee') ||
-    lower.includes('tea') ||
-    lower.includes('smoothie') ||
-    lower.includes('bubble tea') ||
-    lower.includes('juice') ||
-    lower.includes('matcha')
-  )
-    return 'drinks';
-  if (lower.includes('noodle') || lower.includes('ramen')) return 'noodles';
-  if (lower.includes('rice')) return 'rice';
-
-  return 'other';
-};
-
-const parseDistanceMinutes = (value) => {
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
-
-  const str = String(value);
-  const match = str.match(/(\d+(?:\.\d+)?)\s*min/i);
-  if (match) return Number(match[1]);
-
-  return null;
-};
-
-const ContextCard = ({
-  icon: Icon,
-  title,
-  subtitle,
-  children,
-  accentClass = 'bg-white/82',
-}) => (
-  <div
-    className={`rounded-[1.75rem] border border-orange-100/80 p-5 shadow-sm backdrop-blur-xl ${accentClass}`}
-  >
-    <div className="mb-4 flex items-start gap-3">
-      <div className="rounded-2xl bg-white/80 p-3 text-orange-600 shadow-sm">
-        <Icon size={20} />
-      </div>
-      <div>
-        <p className="text-lg font-black text-stone-900">{title}</p>
-        <p className="mt-1 text-sm font-semibold text-stone-500">{subtitle}</p>
-      </div>
-    </div>
-    {children}
-  </div>
-);
-
-const normalizeFavoritePick = (item) => {
+const normalizeFavorite = (item) => {
   const menu = item?.menu || {};
   const restaurant = menu?.restaurant || {};
-  const rawDistance = restaurant?.location?.distanceFromCampus ?? null;
 
   return {
-    id: `favorite-${item?._id || menu?._id || menu?.name}`,
-    menuId: menu?._id || null,
-    menuName: menu?.name || 'Saved menu item',
-    restaurantName: restaurant?.name || '',
+    id: item?._id || menu?._id || menu?.name,
+    title: menu?.name || 'Saved menu item',
+    restaurantName: restaurant?.name || 'Campus food spot',
     price: typeof menu?.price === 'number' ? menu.price : null,
-    distanceLabel: rawDistance ? `${rawDistance} from campus` : '',
-    distanceMinutes: parseDistanceMinutes(rawDistance),
-    score: 'Saved',
-    reason:
-      restaurant?.name
-        ? `Saved favorite from ${restaurant.name}.`
-        : 'Saved favorite that matches your current dashboard context.',
-    cuisine:
-      menu?.majorCategory ||
-      menu?.category ||
-      inferCuisineFromName(menu?.name || ''),
-    rating: menu?.rating ?? null,
+    cuisine: menu?.majorCategory || menu?.category || 'Favorite',
   };
 };
 
-const filterFavoritesByContext = (favorites, { cuisine, budget, distance }) => {
-  const maxBudget = Number(budget);
-  const maxDistance = Number(distance);
+const StatCard = ({ icon: Icon, label, value, note }) => (
+  <div className="rounded-[1.75rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+      <Icon size={22} />
+    </div>
+    <p className="text-3xl font-black tracking-tight text-stone-950">{value}</p>
+    <p className="mt-1 text-xs font-black uppercase tracking-[0.22em] text-stone-400">{label}</p>
+    {note ? <p className="mt-3 text-sm font-semibold leading-5 text-stone-500">{note}</p> : null}
+  </div>
+);
 
-  return favorites.filter((item) => {
-    const cuisineMatch =
-      cuisine === 'other'
-        ? true
-        : normalizeText(item.cuisine) === normalizeText(cuisine);
-
-    const budgetMatch =
-      typeof item.price === 'number' && Number.isFinite(item.price)
-        ? item.price <= maxBudget
-        : true;
-
-    const distanceMatch =
-      typeof item.distanceMinutes === 'number' && Number.isFinite(item.distanceMinutes)
-        ? item.distanceMinutes <= maxDistance
-        : true;
-
-    return cuisineMatch && budgetMatch && distanceMatch;
-  });
-};
+const InsightCard = ({ title, value, text }) => (
+  <div className="rounded-3xl border border-orange-100/80 bg-white/78 p-5 shadow-sm backdrop-blur-xl">
+    <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">{title}</p>
+    <p className="mt-2 text-2xl font-black text-stone-950">{value}</p>
+    <p className="mt-2 text-sm font-semibold leading-6 text-stone-500">{text}</p>
+  </div>
+);
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const location = useLocation();
-  const baseContext = { ...fallbackContext, ...(location.state || {}) };
-
-  const [budget, setBudget] = useState(clampBudget(baseContext.budget));
-  const [distance, setDistance] = useState(String(baseContext.distance || '10'));
-  const [cuisine, setCuisine] = useState(String(baseContext.cuisine || 'salad').toLowerCase());
-
-  const [favoritePicks, setFavoritePicks] = useState([]);
-  const [isLoadingPicks, setIsLoadingPicks] = useState(true);
-
-  const context = useMemo(
-    () => ({
-      budget,
-      cuisine,
-      distance,
-      prompt: buildDashboardPrompt({ budget, cuisine, distance }),
-    }),
-    [budget, cuisine, distance]
-  );
-
-  const cuisineMeta =
-    cuisineCopy[cuisine] || {
-      mood: 'Matched to your current food mood',
-      tip: 'Use the controls below to refine this context before continuing.',
-      icon: Sparkles,
-    };
-
-  const CuisineIcon = cuisineMeta.icon;
-  const cuisineLabel =
-    cuisineOptions.find((item) => item.value === cuisine)?.label ||
-    cuisine.charAt(0).toUpperCase() + cuisine.slice(1);
-
-  const distanceLabel =
-    distanceOptions.find((item) => item.value === String(distance))?.label ||
-    `Within ${distance} min`;
+  const [conversations, setConversations] = useState([]);
+  const [favorites, setFavorites] = useState([]);
+  const [profile, setProfile] = useState(DEFAULT_PROFILE);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
 
-    const loadDashboardFavorites = async () => {
+    const loadDashboard = async () => {
       try {
-        setIsLoadingPicks(true);
-        const favoritesResult = await getFavorites();
+        setIsLoading(true);
+        const [conversationResult, favoriteResult, profileResult] = await Promise.allSettled([
+          getConversations(),
+          getFavorites(),
+          getProfile(),
+        ]);
 
         if (!isMounted) return;
 
-        const rawFavorites = Array.isArray(favoritesResult?.data)
-          ? favoritesResult.data.map(normalizeFavoritePick)
-          : [];
+        if (conversationResult.status === 'fulfilled') {
+          setConversations(Array.isArray(conversationResult.value?.data) ? conversationResult.value.data : []);
+        }
 
-        const matchingFavorites = filterFavoritesByContext(rawFavorites, {
-          cuisine,
-          budget,
-          distance,
-        });
+        if (favoriteResult.status === 'fulfilled') {
+          const items = Array.isArray(favoriteResult.value?.data) ? favoriteResult.value.data : [];
+          setFavorites(items.map(normalizeFavorite));
+        }
 
-        setFavoritePicks(matchingFavorites);
-      } catch (error) {
-        console.error('Failed to load dashboard favorites:', error);
+        if (profileResult.status === 'fulfilled' && profileResult.value?.data) {
+          const data = profileResult.value.data;
+          const profileFoods = [
+            ...(Array.isArray(data.favoriteFoodCategories) ? data.favoriteFoodCategories : []),
+            ...(Array.isArray(data.preferredCuisine) ? data.preferredCuisine : []),
+          ].filter((item, index, array) =>
+            item && String(item).toLowerCase() !== 'salad' && array.indexOf(item) === index
+          );
+
+          setProfile({
+            defaultBudget: data.defaultBudget || DEFAULT_PROFILE.defaultBudget,
+            defaultDistance: data.defaultDistance || DEFAULT_PROFILE.defaultDistance,
+            selectedFoods: profileFoods.length ? profileFoods : DEFAULT_PROFILE.selectedFoods,
+          });
+        }
+
+        setError('');
+      } catch (loadError) {
         if (!isMounted) return;
-        setFavoritePicks([]);
+        setError(loadError.message || 'Failed to load dashboard data.');
       } finally {
-        if (isMounted) setIsLoadingPicks(false);
+        if (isMounted) setIsLoading(false);
       }
     };
 
-    loadDashboardFavorites();
+    loadDashboard();
 
     return () => {
       isMounted = false;
     };
-  }, [budget, cuisine, distance]);
+  }, []);
 
-  const adjustBudget = (delta) => {
-    setBudget((current) => clampBudget(current + delta));
+  const averageFavoritePrice = useMemo(() => {
+    const prices = favorites.map((item) => item.price).filter((price) => typeof price === 'number');
+    if (!prices.length) return `$${profile.defaultBudget}`;
+    const average = prices.reduce((sum, price) => sum + price, 0) / prices.length;
+    return `$${average.toFixed(2)}`;
+  }, [favorites, profile.defaultBudget]);
+
+  const foodMood = useMemo(() => {
+    const foods = profile.selectedFoods?.length ? profile.selectedFoods : DEFAULT_PROFILE.selectedFoods;
+    return foods.slice(0, 3).join(', ');
+  }, [profile.selectedFoods]);
+
+  const handleQuickAsk = (prompt) => {
+    navigate('/chat', {
+      state: {
+        prompt,
+        budget: profile.defaultBudget,
+        distance: String(profile.defaultDistance),
+        cuisine: 'noodles',
+      },
+    });
   };
 
+  const handleFavoriteAsk = (item) => {
+    navigate('/chat', {
+      state: {
+        prompt: `Recommend something similar to ${item.title}${item.restaurantName ? ` from ${item.restaurantName}` : ''}.`,
+        budget: item.price ? Math.max(Math.ceil(item.price * 2), profile.defaultBudget) : profile.defaultBudget,
+        distance: String(profile.defaultDistance),
+        cuisine: String(item.cuisine || 'food').toLowerCase(),
+      },
+    });
+  };
+
+  const recentConversations = conversations.slice(0, 5);
+  const favoritePicks = favorites.slice(0, 4);
+
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] md:flex-row">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img
-          src="/menu-bg.png"
-          className="h-full w-full object-cover opacity-90"
-          alt="background"
-        />
-      </div>
+    <AppShell width="standard">
+      <PageHeader
+        eyebrow="Personal Food Hub"
+        title="Your Forkcast Dashboard"
+        description="A quick look at your food decisions, saved picks, and AI meal habits around UoA."
+        action={
+          <ActionButton type="button" onClick={() => navigate('/chat')}>
+            <Bot size={18} /> Ask Forkcast
+          </ActionButton>
+        }
+      />
 
-      <Navbar />
+          {error ? <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p> : null}
+          {isLoading ? <p className="mb-4 rounded-2xl bg-white/80 p-4 text-sm font-bold text-stone-600">Loading your food dashboard...</p> : null}
 
-      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-        <section className="mx-auto max-w-7xl pb-10">
-          <div className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-              <p className="mb-2 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
-                Meal Control Center
-              </p>
-              <h1 className="font-serif text-4xl font-black tracking-tight text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
-                Dashboard
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-                Edit your current food search context here, then continue on Home or send it straight into Chat.
-              </p>
-            </div>
-
-            <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-white/80 px-4 py-3 text-sm font-bold text-orange-700 shadow-sm backdrop-blur-sm">
-              <Bot size={16} />
-              <span>Context-aware control panel</span>
-            </div>
+          <div className="mb-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <StatCard icon={MessageSquareText} label="Total Chats" value={conversations.length} note="Synced from MongoDB history." />
+            <StatCard icon={Heart} label="Saved Favorites" value={favorites.length} note="Food picks you saved for later." />
+            <StatCard icon={Wallet} label="Average Budget" value={`$${profile.defaultBudget}`} note={`Favorite average: ${averageFavoritePrice}`} />
+            <StatCard icon={Clock3} label="Usual Walk" value={`${profile.defaultDistance} min`} note="Default campus walking range." />
           </div>
 
           <div className="mb-5 grid gap-4 lg:grid-cols-3">
-            <ContextCard icon={Wallet} title="Budget" subtitle="Adjust your spend level">
-              <div className="flex items-center justify-between rounded-2xl border border-orange-100 bg-orange-50/70 p-3">
-                <button
-                  type="button"
-                  onClick={() => adjustBudget(-5)}
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-orange-700 shadow-sm transition hover:-translate-y-0.5"
-                >
-                  <Minus size={18} />
-                </button>
-
-                <div className="text-center">
-                  <p className="text-4xl font-black tracking-tight text-stone-900">${budget}</p>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">
-                    Current Budget
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => adjustBudget(5)}
-                  className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-orange-700 shadow-sm transition hover:-translate-y-0.5"
-                >
-                  <Plus size={18} />
-                </button>
-              </div>
-            </ContextCard>
-
-            <ContextCard icon={MapPin} title="Distance" subtitle="Choose your walking range">
-              <div className="relative">
-                <select
-                  value={distance}
-                  onChange={(event) => setDistance(event.target.value)}
-                  className="w-full appearance-none rounded-2xl border border-orange-100 bg-teal-50/70 px-4 py-4 pr-12 text-base font-black text-stone-900 outline-none transition focus:border-teal-300"
-                >
-                  {distanceOptions.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={18}
-                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-teal-600"
-                />
-              </div>
-            </ContextCard>
-
-            <ContextCard icon={CuisineIcon} title="Cuisine" subtitle="Set your current food mood">
-              <div className="relative">
-                <select
-                  value={cuisine}
-                  onChange={(event) => setCuisine(event.target.value)}
-                  className="w-full appearance-none rounded-2xl border border-orange-100 bg-lime-50/70 px-4 py-4 pr-12 text-base font-black text-stone-900 outline-none transition focus:border-lime-300"
-                >
-                  {cuisineOptions.map((item) => (
-                    <option key={item.value} value={item.value}>
-                      {item.label}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  size={18}
-                  className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-lime-700"
-                />
-              </div>
-            </ContextCard>
+            <InsightCard title="Budget Style" value="Value-focused" text="You usually prefer practical food decisions that keep price and walking time under control." />
+            <InsightCard title="Decision Pattern" value="Quick campus meals" text="Your profile looks best matched with fast meals, drinks, and simple options between classes." />
+            <InsightCard title="Food Mood" value={foodMood} text="This is a lightweight profile preview based on your saved preferences and recent Forkcast use." />
           </div>
 
-          <div className="grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
-            <section className="rounded-[2rem] border border-orange-100/80 bg-[#fff9ed]/92 p-5 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-6">
-              <div className="mb-5 flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
-                <div className="max-w-2xl">
-                  <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-orange-200 bg-white/80 px-3 py-1 text-xs font-black uppercase tracking-widest text-orange-700">
-                    <Sparkles size={14} />
-                    Current Search Context
-                  </div>
-                  <h2 className="text-3xl font-black text-stone-950 md:text-4xl">
-                    {cuisineLabel} under ${budget}
-                  </h2>
-                  <p className="mt-2 text-sm font-semibold leading-6 text-stone-600">
-                    {cuisineMeta.mood}. Right now Forkcast will focus on options within {distanceLabel.toLowerCase()} so your next meal still fits around classes and campus movement.
-                  </p>
+          <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
+            <section className="rounded-[2rem] border border-orange-100/80 bg-[#fff9ed]/92 p-5 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">Recent Decisions</p>
+                  <h2 className="mt-1 text-2xl font-black text-stone-950">Continue where you stopped</h2>
                 </div>
-
-                <div className="rounded-3xl border border-orange-100 bg-white/75 p-4 shadow-sm md:w-72">
-                  <p className="text-xs font-black uppercase tracking-widest text-stone-400">
-                    Recommendation note
-                  </p>
-                  <p className="mt-2 text-sm font-semibold leading-6 text-stone-600">
-                    {cuisineMeta.tip}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-3 md:grid-cols-3">
-                {insightCards.map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <article
-                      key={card.label}
-                      className={`rounded-2xl border p-4 shadow-sm ${card.accent}`}
-                    >
-                      <Icon size={20} />
-                      <p className="mt-3 text-xs font-black uppercase tracking-widest opacity-70">
-                        {card.label}
-                      </p>
-                      <h3 className="mt-1 text-xl font-black">{card.value}</h3>
-                      <p className="mt-2 text-xs font-semibold leading-5 opacity-80">
-                        {card.text}
-                      </p>
-                    </article>
-                  );
-                })}
-              </div>
-
-              <div className="mt-5 rounded-3xl border border-orange-100 bg-white/80 p-5 shadow-sm">
-                <p className="text-xs font-black uppercase tracking-widest text-orange-600">
-                  AI Prompt Preview
-                </p>
-                <p className="mt-3 text-sm font-semibold leading-6 text-stone-700">
-                  {context.prompt}
-                </p>
-              </div>
-            </section>
-
-            <section className="rounded-[2rem] border border-orange-100/80 bg-white/84 p-5 shadow-md backdrop-blur-xl md:p-6">
-              <div className="mb-5">
-                <p className="text-xs font-black uppercase tracking-widest text-orange-600">
-                  Next Actions
-                </p>
-                <h2 className="text-2xl font-black text-stone-900">
-                  Use this context
-                </h2>
+                <button type="button" onClick={() => navigate('/history')} className="text-sm font-black text-orange-700 hover:text-orange-900">
+                  View all
+                </button>
               </div>
 
               <div className="space-y-3">
-                <div className="rounded-2xl border border-stone-100 bg-[#fff9ed]/85 p-4 shadow-sm">
-                  <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-                    <Utensils size={18} />
-                  </div>
-                  <h3 className="text-lg font-black text-stone-900">
-                    Apply on Home
-                  </h3>
-                  <p className="mt-1 text-sm font-semibold leading-6 text-stone-600">
-                    Go back to Homepage with your updated budget, distance, and cuisine.
-                  </p>
-
+                {recentConversations.length ? recentConversations.map((item) => (
                   <button
+                    key={item.id}
                     type="button"
-                    onClick={() => navigate('/', { state: context })}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#f9844a] px-4 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-orange-700 active:scale-95"
+                    onClick={() => navigate('/chat', { state: { conversationId: item.id } })}
+                    className="w-full rounded-3xl border border-orange-100 bg-white/78 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:bg-white"
                   >
-                    Refine on Home
-                    <ArrowRight size={17} />
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+                        <History size={20} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-base font-black text-stone-900">{item.title}</p>
+                        <p className="mt-1 line-clamp-2 text-sm font-semibold text-stone-500">{item.lastMessage || 'No preview available.'}</p>
+                        <p className="mt-2 text-xs font-black uppercase tracking-widest text-stone-400">{formatDate(item.updatedAt || item.createdAt)}</p>
+                      </div>
+                      <ArrowRight size={18} className="mt-1 text-orange-500" />
+                    </div>
                   </button>
-                </div>
-
-                <div className="rounded-2xl border border-stone-100 bg-[#fff9ed]/85 p-4 shadow-sm">
-                  <div className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-                    <MessageSquareText size={18} />
+                )) : (
+                  <div className="rounded-3xl border border-dashed border-orange-200 bg-white/70 p-6 text-center text-sm font-bold text-stone-500">
+                    No synced conversations yet. Start a chat and your decisions will appear here.
                   </div>
-                  <h3 className="text-lg font-black text-stone-900">
-                    Ask AI with This Context
-                  </h3>
-                  <p className="mt-1 text-sm font-semibold leading-6 text-stone-600">
-                    Send this exact search context into Chat and let Forkcast answer immediately.
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={() => navigate('/chat', { state: context })}
-                    className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#f8961e] px-4 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#f3722c] active:scale-95"
-                  >
-                    Continue in Chat
-                    <ArrowRight size={17} />
-                  </button>
-                </div>
+                )}
               </div>
             </section>
+
+            <aside className="space-y-5">
+              <section className="rounded-[2rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+                <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">Quick Ask</p>
+                <h2 className="mt-1 text-2xl font-black text-stone-950">Skip the thinking part</h2>
+                <div className="mt-4 grid gap-2">
+                  {QUICK_ASKS.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      onClick={() => handleQuickAsk(prompt)}
+                      className="rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-3 text-left text-sm font-black text-stone-700 transition hover:bg-orange-100"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              <section className="rounded-[2rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+                <div className="mb-4 flex items-center gap-2">
+                  <Sparkles size={18} className="text-orange-600" />
+                  <h2 className="text-2xl font-black text-stone-950">Preference Snapshot</h2>
+                </div>
+                <p className="text-sm font-semibold leading-6 text-stone-500">
+                  Budget ${profile.defaultBudget}, within {profile.defaultDistance} minutes, usually around {foodMood}.
+                </p>
+                <button type="button" onClick={() => navigate('/preferences')} className="mt-4 rounded-2xl bg-stone-900 px-4 py-2 text-sm font-black text-white transition hover:bg-stone-700">
+                  Edit Preferences
+                </button>
+              </section>
+            </aside>
           </div>
 
-          <section className="mt-5 rounded-[2rem] border border-orange-100/80 bg-white/82 p-5 shadow-md backdrop-blur-xl md:p-6">
-            <div className="mb-5 flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-              <div>
-                <p className="text-xs font-black uppercase tracking-widest text-orange-600">
-                  Personalized Picks
-                </p>
-                <h2 className="text-2xl font-black text-stone-900">
-                  From Your Favorites
-                </h2>
-              </div>
-              <p className="text-sm font-semibold text-stone-500">
-                Showing only saved items that match this dashboard context.
-              </p>
+          <section className="mt-5 rounded-[2rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+            <div className="mb-4 flex items-center gap-2">
+              <Utensils size={19} className="text-orange-600" />
+              <h2 className="text-2xl font-black text-stone-950">Favorite Picks</h2>
             </div>
 
-            {isLoadingPicks ? (
-              <div className="grid gap-4 md:grid-cols-3">
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-[220px] animate-pulse rounded-3xl border border-stone-100 bg-[#fff9ed]/85 p-5"
-                  />
-                ))}
-              </div>
-            ) : favoritePicks.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-3">
-                {favoritePicks.map((pick) => (
-                  <article
-                    key={pick.id}
-                    className="rounded-3xl border border-rose-100 bg-rose-50/45 p-5 shadow-sm"
-                  >
-                    <div className="mb-4 flex items-center justify-between">
-                      <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-black text-rose-700">
-                        {pick.score}
-                      </span>
-                      <Heart size={20} className="fill-rose-500 text-rose-500" />
-                    </div>
-
-                    <h3 className="text-lg font-black text-stone-900">
-                      {pick.menuName}
-                    </h3>
-                    <p className="mt-1 text-sm font-semibold text-stone-500">
-                      {[
-                        pick.price != null ? `$${Number(pick.price).toFixed(2)}` : null,
-                        pick.distanceLabel,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                    <p className="mt-4 text-sm font-medium leading-6 text-stone-600">
-                      {pick.reason}
-                    </p>
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-3xl border border-stone-100 bg-[#fff9ed]/85 p-8 text-center text-sm font-semibold text-stone-500">
-                No saved favorites match this context yet.
-              </div>
-            )}
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              {favoritePicks.length ? favoritePicks.map((item) => (
+                <div key={item.id} className="rounded-3xl border border-orange-100 bg-orange-50/50 p-4">
+                  <p className="line-clamp-2 text-base font-black text-stone-900">{item.title}</p>
+                  <p className="mt-1 text-sm font-semibold text-stone-500">{item.restaurantName}</p>
+                  <p className="mt-2 text-sm font-black text-orange-700">{item.price ? `$${item.price.toFixed(2)}` : 'Saved pick'}</p>
+                  <button type="button" onClick={() => handleFavoriteAsk(item)} className="mt-3 rounded-2xl bg-white px-4 py-2 text-xs font-black text-orange-700 shadow-sm transition hover:bg-orange-100">
+                    Ask similar
+                  </button>
+                </div>
+              )) : (
+                <div className="rounded-3xl border border-dashed border-orange-200 bg-white/70 p-6 text-center text-sm font-bold text-stone-500 md:col-span-2 xl:col-span-4">
+                  No favorites yet. Save recommendations from Chat and they will show up here.
+                </div>
+              )}
+            </div>
           </section>
-        </section>
-      </main>
-    </div>
+    </AppShell>
   );
 }

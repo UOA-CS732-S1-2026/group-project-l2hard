@@ -105,11 +105,14 @@ export default function Homepage() {
 
         if (!isMounted) return;
 
-        const nextCategoryOptions = data?.categoryOptions?.length
+        const rawCategoryOptions = data?.categoryOptions?.length
           ? data.categoryOptions
           : data?.cuisineOptions?.length
             ? data.cuisineOptions
             : DEFAULT_CATEGORY_OPTIONS;
+        const nextCategoryOptions = rawCategoryOptions.filter(
+          (option) => !String(option.id || '').toLowerCase().includes('salad') && !String(option.label || '').toLowerCase().includes('salad')
+        );
 
         setCategoryOptions(nextCategoryOptions);
         setDistanceOptions(
@@ -126,7 +129,7 @@ export default function Homepage() {
         }
       } catch (loadError) {
         if (!isMounted) return;
-        setError(loadError.message || 'Failed to load homepage options.');
+        setError('Recommendations are temporarily unavailable. Please check that the backend server is running, then try again.');
       } finally {
         if (isMounted) setIsOptionsLoading(false);
       }
@@ -176,7 +179,7 @@ export default function Homepage() {
       } catch (loadError) {
         if (!isMounted) return;
         setCurrentOffers([]);
-        setError(loadError.message || 'Failed to load food options.');
+        setError('Recommendations are temporarily unavailable. Please try again in a moment.');
       } finally {
         if (isMounted) setIsOffersLoading(false);
       }
@@ -210,21 +213,43 @@ export default function Homepage() {
 
       <main className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 overflow-hidden z-10">
         <div className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
-          <div className="max-w-4xl mx-auto pb-4">
-            <div className="mb-6 md:mb-10">
-              <h2 className="text-xl md:text-2xl font-bold text-stone-800">
-                Hi there! 👋
-              </h2>
-              <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
-                Let&apos;s find your perfect meal around UoA.
+          <div className="max-w-6xl mx-auto pb-4">
+            <section className="mb-8 rounded-[2rem] border border-orange-100/80 bg-white/72 p-6 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-8">
+              <p className="mb-3 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
+                Forkcast around UoA
               </p>
-            </div>
+              <h1 className="max-w-3xl text-4xl font-black leading-tight text-stone-900 md:text-5xl">
+                Find your next meal in seconds.
+              </h1>
+              <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
+                Tell Forkcast your budget, food mood, and walking time. Get grounded recommendations from real menu data.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <a href="/chat" className="rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-orange-700">
+                  Ask Forkcast
+                </a>
+                <a href="#quick-finder" className="rounded-2xl border border-orange-200 bg-orange-50 px-5 py-3 text-sm font-black text-orange-700 transition hover:bg-orange-100">
+                  Try quick recommendation
+                </a>
+              </div>
+            </section>
 
-            <h1 className="text-3xl md:text-5xl font-serif text-stone-800 italic leading-tight mb-8 md:mb-12">
-              "I have <span className="text-orange-600 font-bold">${budget}</span>
-              <br className="hidden sm:block" />
-              and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
-            </h1>
+            <section id="quick-finder" className="mb-6">
+              <div className="mb-4">
+                <h2 className="text-xl md:text-2xl font-bold text-stone-800">
+                  Quick meal finder 👋
+                </h2>
+                <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
+                  Choose your budget and food mood. Forkcast will find matching menu items.
+                </p>
+              </div>
+
+              <h3 className="text-3xl md:text-4xl text-stone-800 italic leading-tight mb-8 md:mb-10">
+                "I have <span className="text-orange-600 font-bold">${budget}</span>
+                <br className="hidden sm:block" />
+                and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
+              </h3>
+            </section>
 
             <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
               <span className="rounded-full border border-orange-100 bg-white/80 px-3 py-1 shadow-sm">
@@ -293,7 +318,7 @@ export default function Homepage() {
               ) : (
                 <div className="text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
                   <span className="text-2xl md:text-3xl block mb-2 md:mb-3">🥺</span>
-                  No matching menu items found. Try increasing your budget or walking time.
+                  No perfect match yet. Try a higher budget, longer walking time, or another food type.
                 </div>
               )}
             </div>

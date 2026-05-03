@@ -1,70 +1,41 @@
-const API_BASE_URL = 'http://localhost:3000';
+import { apiRequest } from './apiClient.js';
 
-const defaultHeaders = {
-  'Content-Type': 'application/json',
-};
-
-const parseJsonResponse = async (response) => {
-  const text = await response.text();
-  const data = text ? JSON.parse(text) : null;
-
-  if (!response.ok) {
-    throw new Error(data?.msg || data?.error || data?.message || 'Request failed');
-  }
-
-  return data;
-};
-
-export const loginWithPassword = async ({ email, password }) => {
-  const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+export const loginWithPassword = ({ email, password }) =>
+  apiRequest('/api/auth/login', {
     method: 'POST',
-    headers: defaultHeaders,
-    body: JSON.stringify({ email, password }),
+    body: { email, password },
   });
 
-  return parseJsonResponse(response);
-};
-
-export const loginWithGoogle = async ({ idToken }) => {
-  const response = await fetch(`${API_BASE_URL}/api/auth/google`, {
+export const loginWithGoogle = ({ idToken }) =>
+  apiRequest('/api/auth/google', {
     method: 'POST',
-    headers: defaultHeaders,
-    body: JSON.stringify({ idToken }),
+    body: { idToken },
   });
 
-  return parseJsonResponse(response);
-};
-
-export const sendRegisterCode = async ({ email }) => {
-  const response = await fetch(`${API_BASE_URL}/api/auth/send-code`, {
+export const sendRegisterCode = ({ email }) =>
+  apiRequest('/api/auth/send-code', {
     method: 'POST',
-    headers: defaultHeaders,
-    body: JSON.stringify({ email }),
+    body: { email },
   });
 
-  return parseJsonResponse(response);
-};
-
-export const verifyCodeAndRegister = async ({
+export const verifyCodeAndRegister = ({
   email,
   code,
   username,
   password,
   avatar,
   role = 'user',
-}) => {
-  const response = await fetch(`${API_BASE_URL}/api/auth/verify-code`, {
+  adminSetupCode = '',
+}) =>
+  apiRequest('/api/auth/verify-code', {
     method: 'POST',
-    headers: defaultHeaders,
-    body: JSON.stringify({
+    body: {
       email,
       code,
       username,
       password,
       avatar,
       role,
-    }),
+      adminSetupCode,
+    },
   });
-
-  return parseJsonResponse(response);
-};

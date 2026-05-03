@@ -11,7 +11,9 @@ import {
   MapPin,
   Sparkles,
 } from 'lucide-react';
-import Navbar from '../component/Navbar';
+import AppShell from '../component/layout/AppShell.jsx';
+import PageHeader from '../component/layout/PageHeader.jsx';
+import ActionButton from '../component/ui/ActionButton.jsx';
 import RecommendationCard from '../component/RecommendationCard.jsx';
 import {
   getFavorites,
@@ -30,8 +32,7 @@ const normalizeFavoriteItem = (item) => {
 
   const lowerSource = String(menuName).toLowerCase();
   let cuisine = 'Other';
-  if (lowerSource.includes('salad')) cuisine = 'Salad';
-  else if (
+  if (
     lowerSource.includes('drink') ||
     lowerSource.includes('coffee') ||
     lowerSource.includes('tea') ||
@@ -254,54 +255,24 @@ export default function Favorites() {
   };
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] md:flex-row">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img
-          src="/menu-bg.png"
-          className="h-full w-full object-cover opacity-90"
-          alt="background"
-        />
-      </div>
-
-      <Navbar />
-
-      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-        <section className="mx-auto max-w-7xl pb-10">
-          <div className="mb-7 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-              <p className="mb-2 text-xs font-black uppercase tracking-[0.32em] text-orange-600/80">
-                Your Kitchen
-              </p>
-              <h1 className="font-serif text-5xl font-black tracking-tight text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.7)]">
-                Favorites
-              </h1>
-              <p className="mt-3 max-w-2xl text-base font-semibold leading-7 text-stone-600">
-                Keep your favorite dishes close and revisit them quickly when
-                you need a reliable meal choice.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={loadFavorites}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white/90 px-5 py-3 text-sm font-black text-orange-700 shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-50"
-              >
-                <RefreshCw size={16} />
-                Refresh
-              </button>
-
-              <button
-                type="button"
-                onClick={() => navigate('/')}
-                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#f9844a] px-6 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-orange-700 active:scale-95"
-              >
-                <Search size={18} />
-                Find More Meals
-              </button>
-            </div>
+    <AppShell width="standard">
+      <PageHeader
+        eyebrow="Your Food Hub"
+        title="Favorites"
+        description="Keep your favorite dishes close and revisit them quickly when you need a reliable meal choice."
+        action={
+          <div className="flex flex-wrap gap-3">
+            <ActionButton type="button" variant="secondary" onClick={loadFavorites}>
+              <RefreshCw size={16} />
+              Refresh
+            </ActionButton>
+            <ActionButton type="button" onClick={() => navigate('/')}>
+              <Search size={18} />
+              Find More Meals
+            </ActionButton>
           </div>
-
+        }
+      />
           <div className="mb-6 grid gap-4 lg:grid-cols-3">
             <StatCard
               icon={Heart}
@@ -426,8 +397,6 @@ export default function Favorites() {
               description="Use the heart button in chat recommendations to save a dish here."
             />
           )}
-        </section>
-      </main>
-    </div>
+    </AppShell>
   );
 }

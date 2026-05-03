@@ -39,6 +39,21 @@ const generateToken = (id) => {
 // 统一邮箱格式
 const normalizeEmail = (email = "") => email.trim().toLowerCase();
 
+
+const resolveRegistrationRole = ({ requestedRole, adminSetupCode }) => {
+  if (requestedRole !== "admin") return "user";
+
+  const expectedCode = process.env.ADMIN_REGISTRATION_CODE || "admin0502";
+  if (String(adminSetupCode || "").trim() !== expectedCode) {
+    const error = new Error("Admin setup code is invalid");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  return "admin";
+};
+
+
 // 生成 6 位数字验证码
 const createVerificationCode = () => {
   return Math.floor(100000 + Math.random() * 900000).toString();
@@ -126,7 +141,7 @@ export const login = async (req, res) => {
       "Login successful"
     );
   } catch (error) {
-    return errorResponse(res, error.message, 500);
+    return errorResponse(res, error.message, error.statusCode || 500);
   }
 };
 
@@ -142,7 +157,7 @@ export const getCurrentUser = async (req, res) => {
 
     return successResponse(res, serializeUser(req.user));
   } catch (error) {
-    return errorResponse(res, error.message, 500);
+    return errorResponse(res, error.message, error.statusCode || 500);
   }
 };
 
@@ -206,7 +221,7 @@ export const sendVerificationCode = async (req, res) => {
 export const verifyCodeAndRegister = async (req, res) => {
   try {
     const email = normalizeEmail(req.body.email);
-    const { code, username, password, avatar, role } = req.body;
+    const { code, username, password, avatar, role, adminSetupCode } = req.body;
 
     if (!email || !EMAIL_REGEX.test(email)) {
       return errorResponse(res, "Valid email is required");
@@ -248,12 +263,17 @@ export const verifyCodeAndRegister = async (req, res) => {
       return errorResponse(res, "Username already exists", 409);
     }
 
+    const userRole = resolveRegistrationRole({
+      requestedRole: role,
+      adminSetupCode,
+    });
+
     const user = await User.create({
       email,
       username,
       password,
       avatar,
-      role,
+      role: userRole,
     });
 
     verificationStore.delete(email);
@@ -268,6 +288,6 @@ export const verifyCodeAndRegister = async (req, res) => {
       201
     );
   } catch (error) {
-    return errorResponse(res, error.message, 500);
+    return errorResponse(res, error.message, error.statusCode || 500);
   }
 };

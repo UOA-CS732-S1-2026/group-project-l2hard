@@ -1,0 +1,23 @@
+import Navbar from '../Navbar.jsx';
+
+const widthMap = {
+  content: 'max-w-6xl',
+  standard: 'max-w-7xl',
+  narrow: 'max-w-5xl',
+};
+
+export default function AppShell({ children, width = 'standard', className = '' }) {
+  const maxWidth = widthMap[width] || width;
+
+  return (
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] font-sans md:flex-row">
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <img src="/menu-bg.png" className="h-full w-full object-cover opacity-90" alt="background" />
+      </div>
+      <Navbar />
+      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
+        <section className={`mx-auto ${maxWidth} pb-10 ${className}`}>{children}</section>
+      </main>
+    </div>
+  );
+}
