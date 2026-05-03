@@ -25,6 +25,47 @@ const DEFAULT_DISTANCE_OPTIONS = [
   { value: '30', label: 'Within 30 min' },
 ];
 
+const BASE_SORT_OPTIONS = [
+  { value: 'recommended', label: 'Recommended' },
+  { value: 'name_az', label: 'Name A-Z' },
+];
+
+const getPriceSortLabel = (sortMode) => {
+  if (sortMode === 'price_low_high') return '$ ↑';
+  if (sortMode === 'price_high_low') return '$ ↓';
+  return '$ ↕';
+};
+
+const getNextPriceSortMode = (sortMode) => {
+  if (sortMode === 'price_low_high') return 'price_high_low';
+  return 'price_low_high';
+};
+
+const getOfferPrice = (offer) => {
+  const price = Number(offer?.price);
+  return Number.isFinite(price) ? price : Number.POSITIVE_INFINITY;
+};
+
+const sortHomepageOffers = (offers, sortMode) => {
+  const list = [...offers];
+
+  if (sortMode === 'name_az') {
+    return list.sort((a, b) =>
+      String(a?.name || '').localeCompare(String(b?.name || ''), undefined, { sensitivity: 'base' })
+    );
+  }
+
+  if (sortMode === 'price_low_high') {
+    return list.sort((a, b) => getOfferPrice(a) - getOfferPrice(b));
+  }
+
+  if (sortMode === 'price_high_low') {
+    return list.sort((a, b) => getOfferPrice(b) - getOfferPrice(a));
+  }
+
+  return list;
+};
+
 const buildPriceInfo = (offer) => ({
   isCombo: false,
   item1Price: null,
@@ -67,6 +108,7 @@ export default function Homepage() {
   const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
   const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
   const [currentOffers, setCurrentOffers] = useState([]);
+  const [sortMode, setSortMode] = useState('recommended');
   const [userLocation, setUserLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
@@ -278,6 +320,11 @@ export default function Homepage() {
     [categoryOptions, category]
   );
 
+  const sortedOffers = useMemo(
+    () => sortHomepageOffers(currentOffers, sortMode),
+    [currentOffers, sortMode]
+  );
+
   return (
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
       <div className="absolute inset-0 z-0 pointer-events-none">
@@ -330,33 +377,73 @@ export default function Homepage() {
               </h3>
             </section>
 
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
-              <span className="rounded-full border border-orange-100 bg-white/80 px-3 py-1 shadow-sm">
-                {locationStatus === 'ready'
-                  ? '📍 Using your location for distance'
-                  : locationStatus === 'loading'
-                    ? '📍 Checking your location...'
-                    : '📍 Distance falls back to campus'}
-              </span>
-              {locationStatus !== 'ready' ? (
+            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
+                <span className="rounded-full border border-orange-100 bg-white/85 px-3 py-1 shadow-sm backdrop-blur-sm">
+                  {locationStatus === 'ready'
+                    ? '📍 Using your location for distance'
+                    : locationStatus === 'loading'
+                      ? '📍 Checking your location...'
+                      : '📍 Distance falls back to campus'}
+                </span>
+                {locationStatus !== 'ready' ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setLocationStatus('loading');
+                      const result = await getBrowserLocation();
+                      if (isValidLocation(result.location)) {
+                        setUserLocation(result.location);
+                        setLocationStatus('ready');
+                      } else {
+                        setUserLocation(null);
+                        setLocationStatus('unavailable');
+                      }
+                    }}
+                    className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                  >
+                    Use my location
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-orange-100/90 bg-white/85 p-1.5 shadow-sm backdrop-blur-md">
+                <span className="shrink-0 px-2 text-[11px] font-black uppercase tracking-[0.18em] text-stone-400">
+                  Sort
+                </span>
+                {BASE_SORT_OPTIONS.map((option) => {
+                  const isActive = sortMode === option.value;
+
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setSortMode(option.value)}
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition ${
+                        isActive
+                          ? 'bg-orange-600 text-white shadow-md shadow-orange-200/80'
+                          : 'bg-orange-50/80 text-stone-600 hover:bg-orange-100 hover:text-orange-700'
+                      }`}
+                      aria-pressed={isActive}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  onClick={async () => {
-                    setLocationStatus('loading');
-                    const result = await getBrowserLocation();
-                    if (isValidLocation(result.location)) {
-                      setUserLocation(result.location);
-                      setLocationStatus('ready');
-                    } else {
-                      setUserLocation(null);
-                      setLocationStatus('unavailable');
-                    }
-                  }}
-                  className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                  onClick={() => setSortMode((current) => getNextPriceSortMode(current))}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition ${
+                    sortMode === 'price_low_high' || sortMode === 'price_high_low'
+                      ? 'bg-orange-600 text-white shadow-md shadow-orange-200/80'
+                      : 'bg-orange-50/80 text-stone-600 hover:bg-orange-100 hover:text-orange-700'
+                  }`}
+                  aria-pressed={sortMode === 'price_low_high' || sortMode === 'price_high_low'}
+                  title="Sort by price"
                 >
-                  Use my location
+                  {getPriceSortLabel(sortMode)}
                 </button>
-              ) : null}
+              </div>
             </div>
 
             {error ? (
@@ -374,7 +461,7 @@ export default function Homepage() {
                   />
                 ))
               ) : currentOffers.length > 0 ? (
-                currentOffers.map((offer) => (
+                sortedOffers.map((offer) => (
                   <RecommendationCard
                     key={offer.id}
                     id={offer.menuId || offer.id}
