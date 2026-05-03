@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, LogOut } from 'lucide-react';
-import { clearAuth, getStoredUser, isLoggedIn } from '../utils/auth.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 // 保留你原来的 NavItem 风格
 const NavItem = ({ icon, label, active = false, onClick }) => (
@@ -31,10 +31,7 @@ export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const user = useMemo(() => getStoredUser(), []);
-  const loggedIn = isLoggedIn();
-  const isAdmin = user?.role === 'admin';
+  const { user, isAuthenticated: loggedIn, isAdmin, logout } = useAuth();
 
   const goTo = (path) => {
     navigate(path);
@@ -43,7 +40,7 @@ export default function Navbar() {
 
   const handleLogout = (event) => {
     event.stopPropagation();
-    clearAuth();
+    logout();
     setIsMobileMenuOpen(false);
     navigate('/login');
   };

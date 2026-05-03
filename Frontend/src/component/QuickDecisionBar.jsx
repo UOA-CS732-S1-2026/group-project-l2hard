@@ -10,15 +10,15 @@ const fallbackDistanceOptions = [
   { value: '30', label: 'Within 30 min' },
 ];
 
-const buildHomepagePrompt = ({ budget, categoryLabel, distanceLabel, distanceValue }) => {
+const buildDecisionPrompt = ({ budget, categoryLabel, distanceLabel, distanceValue }) => {
   const safeBudget = Number(budget) || 15;
   const safeCategoryLabel = categoryLabel || 'food';
   const safeDistanceLabel = distanceLabel || `Within ${distanceValue || 10} min`;
 
-  return `I have $${safeBudget} and want ${safeCategoryLabel}. Please recommend something within ${safeDistanceLabel.toLowerCase()}.`;
+  return `I have $${safeBudget}, want ${safeCategoryLabel}, and can walk ${safeDistanceLabel.toLowerCase()}. Pick a nearby meal for me.`;
 };
 
-export default function Search({
+export default function QuickDecisionBar({
   budget,
   setBudget,
   category,
@@ -43,15 +43,15 @@ export default function Search({
 
   const safeDistanceOptions = distanceOptions.length ? distanceOptions : fallbackDistanceOptions;
 
-  const [isCuisineOpen, setIsCuisineOpen] = useState(false);
+  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [isDistanceOpen, setIsDistanceOpen] = useState(false);
 
-  const cuisineRef = useRef(null);
+  const categoryRef = useRef(null);
   const distanceRef = useRef(null);
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (cuisineRef.current && !cuisineRef.current.contains(event.target)) setIsCuisineOpen(false);
+      if (categoryRef.current && !categoryRef.current.contains(event.target)) setIsCategoryOpen(false);
       if (distanceRef.current && !distanceRef.current.contains(event.target)) setIsDistanceOpen(false);
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -64,10 +64,10 @@ export default function Search({
   const currentDistanceOption =
     safeDistanceOptions.find((item) => item.value === String(distance)) || null;
 
-  const currentDistanceLabel = currentDistanceOption?.label || 'Distance';
+  const currentDistanceLabel = currentDistanceOption?.label || 'Walking time';
 
-  const handleAskAI = () => {
-    const prompt = buildHomepagePrompt({
+  const handlePickMeal = () => {
+    const prompt = buildDecisionPrompt({
       budget,
       categoryLabel: currentCategory?.label || selectedCategory,
       distanceLabel: currentDistanceLabel,
@@ -89,10 +89,10 @@ export default function Search({
 
   return (
     <div className="w-full max-w-5xl mx-auto bg-white/80 backdrop-blur-2xl border border-white/60 rounded-[1.75rem] lg:rounded-[2.5rem] p-2.5 lg:p-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] grid grid-cols-2 lg:flex lg:flex-row items-center gap-2.5 lg:gap-3 box-border">
-      <div className="relative col-span-1 lg:w-48 min-w-0" ref={cuisineRef}>
+      <div className="relative col-span-1 lg:w-48 min-w-0" ref={categoryRef}>
         <div
-          onClick={() => setIsCuisineOpen(!isCuisineOpen)}
-          className={`w-full h-12 lg:h-14 px-3 lg:px-6 bg-amber-50 rounded-2xl lg:rounded-full border ${isCuisineOpen ? 'border-amber-300 shadow-inner' : 'border-amber-100'} flex items-center justify-between gap-1 lg:gap-3 cursor-pointer hover:bg-white hover:border-amber-200 transition-all select-none`}
+          onClick={() => setIsCategoryOpen(!isCategoryOpen)}
+          className={`w-full h-12 lg:h-14 px-3 lg:px-6 bg-amber-50 rounded-2xl lg:rounded-full border ${isCategoryOpen ? 'border-amber-300 shadow-inner' : 'border-amber-100'} flex items-center justify-between gap-1 lg:gap-3 cursor-pointer hover:bg-white hover:border-amber-200 transition-all select-none`}
         >
           <div className="flex items-center gap-1.5 lg:gap-3 min-w-0">
             <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm transition-transform duration-300 hover:scale-110">
@@ -102,12 +102,12 @@ export default function Search({
               {currentCategory?.label || selectedCategory}
             </span>
           </div>
-          <span className={`text-[9px] text-amber-600 shrink-0 transition-transform duration-300 ${isCuisineOpen ? 'rotate-180' : ''}`}>
+          <span className={`text-[9px] text-amber-600 shrink-0 transition-transform duration-300 ${isCategoryOpen ? 'rotate-180' : ''}`}>
             ▲
           </span>
         </div>
 
-        {isCuisineOpen && (
+        {isCategoryOpen && (
           <div className="absolute bottom-[calc(100%+8px)] left-0 w-[220px] lg:w-64 bg-white/95 backdrop-blur-xl border border-stone-100 rounded-[1.25rem] shadow-xl p-2 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <ul className="flex flex-col gap-1 max-h-72 overflow-y-auto custom-scrollbar pr-1">
               {safeCategoryOptions.map((item) => (
@@ -115,7 +115,7 @@ export default function Search({
                   key={item.id}
                   onClick={() => {
                     setSelectedCategory(item.id);
-                    setIsCuisineOpen(false);
+                    setIsCategoryOpen(false);
                   }}
                   className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer font-bold text-[13px] lg:text-sm transition-all duration-200 ${
                     selectedCategory === item.id
@@ -142,7 +142,7 @@ export default function Search({
             <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm">📍</span>
             <div className="flex flex-col justify-center min-w-0">
               <span className="text-[9px] lg:text-[10px] font-bold text-stone-400 uppercase tracking-widest leading-none mb-0.5 hidden lg:block">
-                Distance
+                Walking time
               </span>
               <span className="font-extrabold text-stone-800 text-[13px] lg:text-xs truncate">
                 {currentDistanceLabel}
@@ -200,11 +200,11 @@ export default function Search({
       </div>
 
       <button
-        onClick={handleAskAI}
+        onClick={handlePickMeal}
         className="col-span-1 lg:w-auto h-12 lg:h-14 px-3 lg:px-8 bg-gradient-to-r from-orange-500 to-orange-600 text-white rounded-2xl lg:rounded-full font-bold text-[14px] lg:text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 flex items-center justify-center gap-1.5 lg:gap-2 shrink-0 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)] min-w-0"
       >
         <span className="text-lg lg:text-xl shrink-0">✨</span>
-        <span className="truncate">Ask AI</span>
+        <span className="truncate">Pick for me</span>
       </button>
     </div>
   );

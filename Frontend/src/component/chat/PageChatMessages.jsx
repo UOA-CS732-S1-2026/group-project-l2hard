@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../../hooks/useToast.js';
 import { Loader2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -502,6 +503,7 @@ export default function PageChatMessages({
   welcomeMessage = DEFAULT_WELCOME_MESSAGE,
 }) {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [savingFavoriteIds, setSavingFavoriteIds] = useState([]);
 
   const handleSaveFavorite = async (card) => {
@@ -515,7 +517,7 @@ export default function PageChatMessages({
     const restaurantName = card.restaurants?.[0]?.name || '';
 
     if (!menuId && !menuName) {
-      alert('This card does not have enough data to save.');
+      showToast('This card does not have enough data to save.', 'error');
       return;
     }
 
@@ -529,10 +531,10 @@ export default function PageChatMessages({
         restaurantName,
       });
 
-      alert('Added to favorites.');
+      showToast('Added to favorites.', 'success');
     } catch (error) {
       console.error('Failed to save favorite:', error);
-      alert(error.message || 'Failed to save favorite.');
+      showToast(error.message || 'Failed to save favorite.', 'error');
     } finally {
       const savingKey = menuId || menuName;
       setSavingFavoriteIds((current) =>

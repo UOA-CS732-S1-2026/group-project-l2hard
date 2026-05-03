@@ -23,14 +23,14 @@ const storyCards = [
 
 const processSteps = [
   { step: 'Project Planning', detail: 'Identifying UoA dining pain points and defining team roles.' },
-  { step: 'Prototype Design', detail: 'Architecting the dual-path UI: AI Chat vs. Quick Form input. ' },
+  { step: 'Prototype Design', detail: 'Architecting the dual-path UI: AI Chat vs. Quick Decision input. ' },
   { step: 'Core Development', detail: 'Building the recommendation engine and "Time-to-Eat" sorting. ' },
   { step: 'Refinement', detail: 'Polishing user profiles, favorites, and management portal. ' },
 ];
 
 const values = [
   { label: 'Time-to-Eat', detail: 'We prioritize total time, including walking and estimated queuing.' },
-  { label: 'Contextual Search', detail: 'Filtering by budget and distance to ensure practical suggestions. ' },
+  { label: 'Context-Aware Picks', detail: 'Using budget and walking range to keep recommendations practical. ' },
   { label: 'Campus First', detail: 'Including hidden gems and food trucks often missed by Google Maps. ' },
 ];
 

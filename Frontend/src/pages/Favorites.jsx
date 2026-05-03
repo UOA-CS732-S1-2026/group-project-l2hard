@@ -20,6 +20,7 @@ import {
   removeFavoriteByMenuId,
 } from '../services/favoriteApi.js';
 import { isLoggedIn } from '../utils/auth.js';
+import { useToast } from '../hooks/useToast.js';
 
 const normalizeFavoriteItem = (item) => {
   const menu = item?.menu || null;
@@ -153,6 +154,7 @@ export default function Favorites() {
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [removingIds, setRemovingIds] = useState([]);
+  const { showToast } = useToast();
 
   const loadFavorites = async () => {
     if (!isLoggedIn()) {
@@ -224,7 +226,7 @@ export default function Favorites() {
 
   const handleRemove = async (item) => {
     if (!item?.menuId) {
-      alert('This favorite does not have a valid menu id.');
+      showToast('This favorite does not have a valid menu id.', 'error');
       return;
     }
 
@@ -235,9 +237,10 @@ export default function Favorites() {
       setRemovingIds((current) => [...current, item.id]);
       await removeFavoriteByMenuId(item.menuId);
       setFavorites((current) => current.filter((fav) => fav.id !== item.id));
+      showToast('Removed from favorites.', 'success');
     } catch (error) {
       console.error('Failed to remove favorite:', error);
-      alert(error.message || 'Failed to remove favorite.');
+      showToast(error.message || 'Failed to remove favorite.', 'error');
     } finally {
       setRemovingIds((current) => current.filter((id) => id !== item.id));
     }
@@ -374,7 +377,7 @@ export default function Favorites() {
                         onClick={() => handleAskAI(item)}
                         className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#f8961e] px-4 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#f3722c] active:scale-95"
                       >
-                        Ask AI
+                        Ask Forkcast
                       </button>
 
                       <button

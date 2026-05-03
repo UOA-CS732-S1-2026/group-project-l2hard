@@ -1,14 +1,20 @@
 export const TOKEN_KEY = 'token';
 export const USER_KEY = 'user';
 
-export const saveAuth = ({ token, user }) => {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+const emitAuthChange = () => {
+  window.dispatchEvent(new Event('forkcast-auth-change'));
 };
 
-export const clearAuth = () => {
+export const saveAuth = ({ token, user }, options = {}) => {
+  if (token) localStorage.setItem(TOKEN_KEY, token);
+  if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+  if (!options.silent) emitAuthChange();
+};
+
+export const clearAuth = (options = {}) => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(USER_KEY);
+  if (!options.silent) emitAuthChange();
 };
 
 export const getToken = () => {

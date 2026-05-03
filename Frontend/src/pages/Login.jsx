@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { isLoggedIn } from '../utils/auth.js';
+
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Lock, ArrowLeft } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { loginWithPassword, loginWithGoogle } from '../services/authApi.js';
-import { saveAuth } from '../utils/auth.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const Login = () => {
   const navigate = useNavigate();
-    useEffect(() =>  {
-    if (isLoggedIn()) {
+  const { isAuthenticated, login } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated) {
       navigate('/chat');
     }
-  }, [navigate]);
+  }, [isAuthenticated, navigate]);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -48,7 +50,7 @@ const Login = () => {
       });
 
       if (result.code === 200 && result.data?.token) {
-        saveAuth({
+        login({
           token: result.data.token,
           user: result.data.user,
         });
@@ -75,7 +77,7 @@ const Login = () => {
       });
 
       if (result.code === 200 && result.data?.token) {
-        saveAuth({
+        login({
           token: result.data.token,
           user: result.data.user,
         });
@@ -156,7 +158,7 @@ const Login = () => {
             <form onSubmit={handleSubmit} className="space-y-5 lg:space-y-6">
               <div className="relative">
                 <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
-                  Username or Email
+                  Email
                 </label>
                 <div className="relative group">
                   <User
@@ -164,7 +166,7 @@ const Login = () => {
                     size={20}
                   />
                   <input
-                    type="text"
+                    type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
