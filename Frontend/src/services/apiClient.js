@@ -1,8 +1,7 @@
 import { clearAuth, getToken } from '../utils/auth.js';
+import { API_BASE_URL, apiUrl } from './apiBase.js';
 
-export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
-
-const buildUrl = (path) => `${API_BASE_URL}${path}`;
+export { API_BASE_URL, apiUrl };
 
 export const buildAuthHeaders = () => {
   const token = getToken();
@@ -25,7 +24,7 @@ const parseBody = async (response) => {
 };
 
 export const apiRequest = async (path, { method = 'GET', body, auth = false, headers = {} } = {}) => {
-  const response = await fetch(buildUrl(path), {
+  const response = await fetch(apiUrl(path), {
     method,
     headers: {
       ...(auth ? buildAuthHeaders() : { 'Content-Type': 'application/json' }),

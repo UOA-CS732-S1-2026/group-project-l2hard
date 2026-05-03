@@ -4,7 +4,6 @@ import { ArrowLeft } from 'lucide-react';
 import { sendRegisterCode, verifyCodeAndRegister } from '../services/authApi.js';
 
 const cuisineOptions = [
-  { id: 'salad', icon: '🥗', label: 'Salad' },
   { id: 'burger', icon: '🍔', label: 'Burger' },
   { id: 'sandwich', icon: '🥪', label: 'Sandwich' },
   { id: 'pizza', icon: '🍕', label: 'Pizza' },
@@ -29,7 +28,7 @@ const Register = () => {
     password: '',
     confirmPassword: '',
     verificationCode: '',
-    cuisine: 'salad',
+    cuisine: 'noodles',
     distance: '10',
     role: 'user',
     adminSetupCode: '',

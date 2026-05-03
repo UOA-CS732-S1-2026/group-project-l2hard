@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Mic, Send, Smile } from 'lucide-react';
 
-const FOOD_EMOJIS = ['😋', '🤤', '🍔', '🍜', '🍚', '🍗', '🧋', '🥤', '🥗', '🔥', '✨'];
+const FOOD_EMOJIS = ['😋', '🤤', '🍔', '🍜', '🍚', '🍗', '🧋', '🥤', '🔥', '✨'];
 const getSpeechRecognition = () => {
   if (typeof window === 'undefined') return null;
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;

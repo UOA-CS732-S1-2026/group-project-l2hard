@@ -4,6 +4,7 @@ import { History as HistoryIcon, MessageCircle, Trash2 } from 'lucide-react';
 import Navbar from '../component/Navbar';
 import { deleteConversation, getConversations } from '../services/conversationApi.js';
 
+const CONVERSATIONS_UPDATED_EVENT = 'forkcast:conversations-updated';
 const filters = ['All', 'Chat'];
 
 const formatDate = (value) => {
@@ -23,27 +24,34 @@ export default function History() {
     [activeFilter, items]
   );
 
-  useEffect(() => {
-    const loadHistory = async () => {
-      try {
-        setStatus('loading');
-        const result = await getConversations();
-        setItems(result?.data || []);
-        setError('');
-        setStatus('ready');
-      } catch (loadError) {
-        setError(loadError.message || 'Failed to load history.');
-        setStatus('error');
-      }
-    };
+  const loadHistory = async () => {
+    try {
+      setStatus('loading');
+      const result = await getConversations();
+      setItems(result?.data || []);
+      setError('');
+      setStatus('ready');
+    } catch (loadError) {
+      setError(loadError.message || 'Failed to load history.');
+      setStatus('error');
+    }
+  };
 
+  useEffect(() => {
     loadHistory();
   }, []);
 
-  const handleDelete = async (id) => {
+  const handleContinue = (id) => {
+    navigate('/chat', { state: { conversationId: id } });
+  };
+
+  const handleDelete = async (event, id) => {
+    event.stopPropagation();
+
     try {
       await deleteConversation(id);
       setItems((current) => current.filter((item) => item.id !== id));
+      window.dispatchEvent(new Event(CONVERSATIONS_UPDATED_EVENT));
     } catch (deleteError) {
       setError(deleteError.message || 'Failed to delete conversation.');
     }
@@ -93,7 +101,11 @@ export default function History() {
 
           <div className="grid gap-3">
             {visibleHistory.map((item) => (
-              <article key={item.id} className="rounded-3xl border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+              <article
+                key={item.id}
+                onClick={() => handleContinue(item.id)}
+                className="cursor-pointer rounded-3xl border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-orange-200 hover:bg-white/95"
+              >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-black uppercase tracking-widest text-orange-700">{item.type}</span>
@@ -102,9 +114,21 @@ export default function History() {
                     <p className="mt-2 text-xs font-black uppercase tracking-widest text-stone-400">{formatDate(item.updatedAt || item.createdAt)}</p>
                   </div>
 
-                  <button type="button" onClick={() => handleDelete(item.id)} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-4 py-2 text-sm font-black text-red-600 transition hover:bg-red-100">
-                    <Trash2 size={16} /> Delete
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        handleContinue(item.id);
+                      }}
+                      className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-600 px-4 py-2 text-sm font-black text-white transition hover:bg-orange-700"
+                    >
+                      <MessageCircle size={16} /> Continue
+                    </button>
+                    <button type="button" onClick={(event) => handleDelete(event, item.id)} className="inline-flex items-center justify-center gap-2 rounded-2xl border border-red-100 bg-red-50 px-4 py-2 text-sm font-black text-red-600 transition hover:bg-red-100">
+                      <Trash2 size={16} /> Delete
+                    </button>
+                  </div>
                 </div>
               </article>
             ))}

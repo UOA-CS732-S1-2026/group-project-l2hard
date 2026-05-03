@@ -17,7 +17,6 @@ const FOOD_OPTIONS = [
   { id: 'sushi', label: 'Sushi', emoji: '🍣' },
   { id: 'vegan', label: 'Vegan', emoji: '🌱' },
   { id: 'burger', label: 'Burger', emoji: '🍔' },
-  { id: 'salad', label: 'Salad', emoji: '🥗' },
   { id: 'noodles', label: 'Noodles', emoji: '🍜' },
   { id: 'drinks', label: 'Drinks', emoji: '🧋' },
   { id: 'rice', label: 'Rice', emoji: '🍚' },

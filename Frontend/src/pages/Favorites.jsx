@@ -30,8 +30,7 @@ const normalizeFavoriteItem = (item) => {
 
   const lowerSource = String(menuName).toLowerCase();
   let cuisine = 'Other';
-  if (lowerSource.includes('salad')) cuisine = 'Salad';
-  else if (
+  if (
     lowerSource.includes('drink') ||
     lowerSource.includes('coffee') ||
     lowerSource.includes('tea') ||

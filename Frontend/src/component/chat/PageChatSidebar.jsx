@@ -31,7 +31,9 @@ export default function PageChatSidebar({
     if (sessions.length === 0) return;
 
     const confirmed = window.confirm(
-      'Clear all recent chats? This cannot be undone.'
+      loggedIn
+        ? 'Delete all synced chats from your account? This cannot be undone.'
+        : 'Clear all local recent chats? This cannot be undone.'
     );
 
     if (confirmed) {
@@ -54,7 +56,6 @@ export default function PageChatSidebar({
     if (!confirmed) return;
 
     clearAuth();
-    onClearSessions?.();
     navigate('/login');
   };
 
@@ -84,7 +85,7 @@ export default function PageChatSidebar({
             🍜
           </div>
           <span className="font-serif text-3xl font-black tracking-tight text-[#4e342e] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)] [text-shadow:0_2px_0_rgba(255,255,255,0.55),0_5px_10px_rgba(78,52,46,0.28)]">
-            LOG
+            Forkcast
           </span>
         </div>
 
@@ -111,6 +112,11 @@ export default function PageChatSidebar({
             >
               <Trash2 size={13} />
             </button>
+          </div>
+
+
+          <div className="mb-3 rounded-2xl border border-white/60 bg-white/45 px-3 py-2 text-[11px] font-semibold text-stone-500">
+            {loggedIn ? 'Synced to your MongoDB account history.' : 'Local only. Login to save chats.'}
           </div>
 
           <ul className="space-y-1">
@@ -140,7 +146,7 @@ export default function PageChatSidebar({
                   <div className="min-w-0 flex-1">
                     <div className="truncate">{session.title}</div>
                     <div className="mt-0.5 text-[10px] text-stone-400">
-                      {formatChatDateTime(session.updatedAt)}
+                      {session.preview ? `${session.preview.slice(0, 34)}${session.preview.length > 34 ? '...' : ''}` : formatChatDateTime(session.updatedAt)}
                     </div>
                   </div>
                 </button>

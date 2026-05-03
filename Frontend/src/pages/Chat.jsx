@@ -50,7 +50,6 @@ export default function ChatInterface() {
         <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white/65 backdrop-blur-xl md:m-4 md:rounded-[2rem] md:border md:border-white/40 md:shadow-[0_18px_60px_-20px_rgba(93,64,55,0.35)] lg:m-6 lg:rounded-[2.25rem]">
           <div className="pointer-events-none absolute right-4 top-6 hidden select-none flex-col gap-3 text-5xl opacity-10 sm:flex md:right-8 md:top-8 md:text-6xl">
             <span>🥟</span>
-            <span>🥗</span>
             <span>🍕</span>
           </div>
 
