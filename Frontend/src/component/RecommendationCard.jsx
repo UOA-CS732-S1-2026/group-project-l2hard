@@ -85,7 +85,7 @@ export default function RecommendationCard({
               type="button"
               onClick={onDelete}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 bg-white/90 text-rose-500 shadow-md backdrop-blur-sm transition hover:scale-105 hover:bg-rose-50"
-              aria-label={`Remove ${displayDish}`}
+              aria-label={`Remove ${displayDish} from favorites`}
               title="Remove from favorites"
             >
               <Trash2 size={18} />
@@ -102,7 +102,8 @@ export default function RecommendationCard({
                   ? 'bg-rose-500 text-white hover:bg-rose-600'
                   : 'bg-white/90 text-rose-500 hover:scale-105 hover:bg-rose-50'
               } ${isSavingFavorite ? 'cursor-not-allowed opacity-60' : ''}`}
-              aria-label={isFavorite ? `Saved ${displayDish}` : `Save ${displayDish}`}
+              aria-label={isFavorite ? `Remove ${displayDish} from favorites` : `Save ${displayDish} to favorites`}
+              aria-pressed={isFavorite}
               title={isFavorite ? 'Saved' : 'Save to favorites'}
             >
               <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />

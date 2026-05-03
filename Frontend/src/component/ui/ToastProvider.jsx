@@ -29,6 +29,8 @@ export function ToastProvider({ children }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
+            role={toast.tone === 'error' ? 'alert' : 'status'}
+            aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
             className={`pointer-events-auto rounded-2xl border px-4 py-3 text-sm font-bold shadow-xl backdrop-blur-xl ${toneClasses[toast.tone] || toneClasses.info}`}
           >
             {toast.message}

@@ -1,10 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../component/Navbar';
 import QuickDecisionBar from '../component/QuickDecisionBar';
 import RecommendationCard from '../component/RecommendationCard';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
 import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
+import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../services/favoriteApi.js';
+import { isLoggedIn } from '../utils/auth.js';
+import { useToast } from '../hooks/useToast.js';
 import { getBrowserLocation, isValidLocation } from '../utils/location';
 
 const DEFAULT_CATEGORY_OPTIONS = [
@@ -21,6 +24,41 @@ const DEFAULT_DISTANCE_OPTIONS = [
   { value: '25', label: 'Within 25 min' },
   { value: '30', label: 'Within 30 min' },
 ];
+
+const BASE_SORT_OPTIONS = [
+  { value: 'recommended', label: 'Recommended' },
+];
+
+const getPriceSortLabel = (sortMode) => {
+  if (sortMode === 'price_low_high') return '$ ↑';
+  if (sortMode === 'price_high_low') return '$ ↓';
+  return '$ ↕';
+};
+
+const getNextPriceSortMode = (sortMode) => {
+  if (sortMode === 'price_low_high') return 'price_high_low';
+  return 'price_low_high';
+};
+
+const getOfferPrice = (offer) => {
+  const price = Number(offer?.price);
+  return Number.isFinite(price) ? price : Number.POSITIVE_INFINITY;
+};
+
+const sortHomepageOffers = (offers, sortMode) => {
+  const list = [...offers];
+
+
+  if (sortMode === 'price_low_high') {
+    return list.sort((a, b) => getOfferPrice(a) - getOfferPrice(b));
+  }
+
+  if (sortMode === 'price_high_low') {
+    return list.sort((a, b) => getOfferPrice(b) - getOfferPrice(a));
+  }
+
+  return list;
+};
 
 const buildPriceInfo = (offer) => ({
   isCombo: false,
@@ -54,6 +92,7 @@ const normalizeDistanceValue = (rawDistance, fallback = '10') => {
 
 export default function Homepage() {
   const location = useLocation();
+  const navigate = useNavigate();
   const incomingContext = location.state || null;
 
   const [budget, setBudget] = useState(15);
@@ -63,13 +102,89 @@ export default function Homepage() {
   const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
   const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
   const [currentOffers, setCurrentOffers] = useState([]);
+  const [sortMode, setSortMode] = useState('recommended');
   const [userLocation, setUserLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
+  const [savedMenuIds, setSavedMenuIds] = useState([]);
+  const [savingFavoriteIds, setSavingFavoriteIds] = useState([]);
+  const { showToast } = useToast();
 
   const lastAppliedContextRef = useRef('');
+
+
+  const loadSavedMenuIds = async () => {
+    if (!isLoggedIn()) {
+      setSavedMenuIds([]);
+      return;
+    }
+
+    try {
+      const result = await getFavorites();
+      const menuIds = (Array.isArray(result?.data) ? result.data : [])
+        .map((item) => item?.menu?._id)
+        .filter(Boolean)
+        .map(String);
+      setSavedMenuIds([...new Set(menuIds)]);
+    } catch (favoriteError) {
+      console.error('Failed to load homepage favorites:', favoriteError);
+      setSavedMenuIds([]);
+    }
+  };
+
+  useEffect(() => {
+    loadSavedMenuIds();
+  }, []);
+
+  const handleHomepageFavoriteToggle = async (offer) => {
+    if (!isLoggedIn()) {
+      showToast('Please sign in to save favorites.', 'error');
+      navigate('/login');
+      return;
+    }
+
+    const menuId = offer?.menuId || offer?.id;
+    const menuName = offer?.name || '';
+    const restaurantName = offer?.restaurantName || '';
+
+    if (!menuId && !menuName) {
+      showToast('This recommendation does not have enough data to save.', 'error');
+      return;
+    }
+
+    const savingKey = String(menuId || menuName);
+    const alreadySaved = menuId ? savedMenuIds.includes(String(menuId)) : false;
+
+    try {
+      setSavingFavoriteIds((current) => [...current, savingKey]);
+
+      if (alreadySaved && menuId) {
+        await removeFavoriteByMenuId(menuId);
+        setSavedMenuIds((current) => current.filter((id) => id !== String(menuId)));
+        showToast('Removed from favorites.', 'success');
+        return;
+      }
+
+      await addFavoriteByMenuId({ menuId, menuName, restaurantName });
+      if (menuId) {
+        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
+      }
+      showToast('Added to favorites.', 'success');
+    } catch (favoriteError) {
+      const message = favoriteError.message || 'Failed to update favorite.';
+      if (/already/i.test(message) && menuId) {
+        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
+        showToast('Already saved in favorites.', 'success');
+      } else {
+        console.error('Failed to update homepage favorite:', favoriteError);
+        showToast(message, 'error');
+      }
+    } finally {
+      setSavingFavoriteIds((current) => current.filter((id) => id !== savingKey));
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -199,13 +314,19 @@ export default function Homepage() {
     [categoryOptions, category]
   );
 
+  const sortedOffers = useMemo(
+    () => sortHomepageOffers(currentOffers, sortMode),
+    [currentOffers, sortMode]
+  );
+
   return (
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
       <div className="absolute inset-0 z-0 pointer-events-none">
         <img
           src="/menu-bg.png"
           className="absolute inset-0 w-full h-full object-cover opacity-90"
-          alt="bg"
+          alt=""
+          aria-hidden="true"
         />
       </div>
 
@@ -251,37 +372,77 @@ export default function Homepage() {
               </h3>
             </section>
 
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
-              <span className="rounded-full border border-orange-100 bg-white/80 px-3 py-1 shadow-sm">
-                {locationStatus === 'ready'
-                  ? '📍 Using your location for distance'
-                  : locationStatus === 'loading'
-                    ? '📍 Checking your location...'
-                    : '📍 Distance falls back to campus'}
-              </span>
-              {locationStatus !== 'ready' ? (
+            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
+                <span className="rounded-full border border-orange-100 bg-white/85 px-3 py-1 shadow-sm backdrop-blur-sm">
+                  {locationStatus === 'ready'
+                    ? '📍 Using your location for distance'
+                    : locationStatus === 'loading'
+                      ? '📍 Checking your location...'
+                      : '📍 Distance falls back to campus'}
+                </span>
+                {locationStatus !== 'ready' ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setLocationStatus('loading');
+                      const result = await getBrowserLocation();
+                      if (isValidLocation(result.location)) {
+                        setUserLocation(result.location);
+                        setLocationStatus('ready');
+                      } else {
+                        setUserLocation(null);
+                        setLocationStatus('unavailable');
+                      }
+                    }}
+                    className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                  >
+                    Use my location
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-orange-100/90 bg-white/85 p-1.5 shadow-sm backdrop-blur-md">
+                <span className="shrink-0 px-2 text-[11px] font-black uppercase tracking-[0.18em] text-stone-400">
+                  Sort
+                </span>
+                {BASE_SORT_OPTIONS.map((option) => {
+                  const isActive = sortMode === option.value;
+
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setSortMode(option.value)}
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition ${
+                        isActive
+                          ? 'bg-orange-600 text-white shadow-md shadow-orange-200/80'
+                          : 'bg-orange-50/80 text-stone-600 hover:bg-orange-100 hover:text-orange-700'
+                      }`}
+                      aria-pressed={isActive}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  onClick={async () => {
-                    setLocationStatus('loading');
-                    const result = await getBrowserLocation();
-                    if (isValidLocation(result.location)) {
-                      setUserLocation(result.location);
-                      setLocationStatus('ready');
-                    } else {
-                      setUserLocation(null);
-                      setLocationStatus('unavailable');
-                    }
-                  }}
-                  className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                  onClick={() => setSortMode((current) => getNextPriceSortMode(current))}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition ${
+                    sortMode === 'price_low_high' || sortMode === 'price_high_low'
+                      ? 'bg-orange-600 text-white shadow-md shadow-orange-200/80'
+                      : 'bg-orange-50/80 text-stone-600 hover:bg-orange-100 hover:text-orange-700'
+                  }`}
+                  aria-pressed={sortMode === 'price_low_high' || sortMode === 'price_high_low'}
+                  title="Sort by price"
                 >
-                  Use my location
+                  {getPriceSortLabel(sortMode)}
                 </button>
-              ) : null}
+              </div>
             </div>
 
             {error ? (
-              <div className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
+              <div role="alert" className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
                 {error}
               </div>
             ) : null}
@@ -295,9 +456,10 @@ export default function Homepage() {
                   />
                 ))
               ) : currentOffers.length > 0 ? (
-                currentOffers.map((offer) => (
+                sortedOffers.map((offer) => (
                   <RecommendationCard
                     key={offer.id}
+                    id={offer.menuId || offer.id}
                     dish={offer.name}
                     title={offer.name}
                     reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
@@ -313,6 +475,9 @@ export default function Homepage() {
                       distanceLabel: offer.distanceLabel || offer.distance,
                       distanceMinutes: offer.distanceMinutes,
                     }))}
+                    isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
+                    isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
+                    onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
                   />
                 ))
               ) : (

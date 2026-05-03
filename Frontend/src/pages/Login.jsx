@@ -104,7 +104,8 @@ const Login = () => {
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
           src="/menu-bg.png"
-          alt="background"
+          alt=""
+          aria-hidden="true"
           className="w-full h-full object-cover"
         />
       </div>
@@ -113,7 +114,8 @@ const Login = () => {
         <div className="hidden lg:flex lg:w-1/2 relative bg-orange-950 p-12 flex-col justify-between overflow-hidden">
           <img
             src="/menu-bg.png"
-            alt="Login Welcome"
+            alt=""
+            aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover opacity-60"
           />
           <div className="relative z-10 flex items-center gap-3">
@@ -150,14 +152,14 @@ const Login = () => {
             </p>
 
             {errorMessage ? (
-              <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <div role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {errorMessage}
               </div>
             ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-5 lg:space-y-6">
               <div className="relative">
-                <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                <label htmlFor="login-email" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                   Email
                 </label>
                 <div className="relative group">
@@ -166,6 +168,7 @@ const Login = () => {
                     size={20}
                   />
                   <input
+                    id="login-email"
                     type="email"
                     name="email"
                     value={formData.email}
@@ -179,11 +182,12 @@ const Login = () => {
 
               <div className="relative">
                 <div className="flex justify-between items-center mb-2 px-1">
-                  <label className="block text-sm font-bold text-stone-700">
+                  <label htmlFor="login-password" className="block text-sm font-bold text-stone-700">
                     Password
                   </label>
                   <a
                     href="#"
+                    aria-label="Password reset is not available yet"
                     className="text-xs text-orange-600 font-semibold hover:text-orange-700"
                   >
                     Forgot?
@@ -195,6 +199,7 @@ const Login = () => {
                     size={20}
                   />
                   <input
+                    id="login-password"
                     type="password"
                     name="password"
                     value={formData.password}

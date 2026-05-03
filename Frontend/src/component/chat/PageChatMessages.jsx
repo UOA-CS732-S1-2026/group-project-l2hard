@@ -546,6 +546,10 @@ export default function PageChatMessages({
   return (
     <div
       ref={scrollRef}
+      role="log"
+      aria-live="polite"
+      aria-relevant="additions text"
+      aria-label="Chat messages"
       className="custom-scrollbar flex-1 space-y-4 overflow-y-auto p-4 scroll-smooth md:space-y-6 md:p-8"
     >
       {messages.length === 0 ? (
@@ -669,7 +673,7 @@ export default function PageChatMessages({
                       <div className="group mt-4 cursor-pointer overflow-hidden rounded-xl border border-white/60 bg-white shadow-md transition-all hover:scale-[1.02]">
                         <img
                           src={message.image}
-                          alt="Recommendation"
+                          alt={message.recommendation?.name || 'Recommended food'}
                           className="h-40 w-full object-cover opacity-90 transition-opacity group-hover:opacity-100"
                         />
                         {message.recommendation ? (
@@ -696,7 +700,7 @@ export default function PageChatMessages({
                   <img
                     src="https://api.dicebear.com/7.x/avataaars/svg?seed=Alex"
                     className="mt-4 h-8 w-8 shrink-0 rounded-full border-2 border-white shadow-sm md:h-10 md:w-10"
-                    alt="Me"
+                    alt="Your avatar"
                   />
                 )}
               </div>

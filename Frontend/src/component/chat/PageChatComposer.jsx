@@ -136,6 +136,7 @@ export default function PageChatComposer({
           </button>
 
           <input
+            id="chat-input"
             type="text"
             value={inputValue}
             onChange={(event) => onChange(event.target.value)}
@@ -183,7 +184,7 @@ export default function PageChatComposer({
         </div>
 
         {composerError ? (
-          <p className="mt-2 px-3 text-xs font-medium text-orange-700">{composerError}</p>
+          <p role="alert" className="mt-2 px-3 text-xs font-medium text-orange-700">{composerError}</p>
         ) : null}
       </div>
     </div>

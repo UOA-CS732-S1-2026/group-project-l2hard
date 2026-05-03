@@ -181,7 +181,8 @@ const Register = () => {
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
           src="/menu-bg.png"
-          alt="background"
+          alt=""
+          aria-hidden="true"
           className="w-full h-full object-cover"
         />
       </div>
@@ -190,7 +191,8 @@ const Register = () => {
         <div className="hidden lg:flex lg:w-1/2 relative bg-amber-950 p-12 flex-col justify-between overflow-hidden">
           <img
             src="/menu-bg.png"
-            alt="Register Welcome"
+            alt=""
+            aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover opacity-60"
           />
           <div className="relative z-10 flex items-center gap-3">
@@ -227,23 +229,24 @@ const Register = () => {
             </p>
 
             {errorMessage ? (
-              <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {errorMessage}
               </div>
             ) : null}
 
             {successMessage ? (
-              <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+              <div role="status" aria-live="polite" className="mb-5 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
                 {successMessage}
               </div>
             ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-5 lg:space-y-6">
               <div>
-                <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                <label htmlFor="register-username" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                   Username
                 </label>
                 <input
+                    id="register-username"
                   type="text"
                   name="userName"
                   value={formData.userName}
@@ -255,11 +258,12 @@ const Register = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                <label htmlFor="register-email" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                   Email Address
                 </label>
                 <div className="flex gap-2">
                   <input
+                    id="register-email"
                     type="email"
                     name="email"
                     value={formData.email}
@@ -281,10 +285,11 @@ const Register = () => {
 
               {codeSent ? (
                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                  <label htmlFor="register-verification-code" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                     Verification Code
                   </label>
                   <input
+                    id="register-verification-code"
                     type="text"
                     name="verificationCode"
                     value={formData.verificationCode}
@@ -298,10 +303,11 @@ const Register = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                  <label htmlFor="register-password" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                     Password
                   </label>
                   <input
+                    id="register-password"
                     type="password"
                     name="password"
                     value={formData.password}
@@ -312,10 +318,11 @@ const Register = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                  <label htmlFor="register-confirm-password" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                     Confirm Password
                   </label>
                   <input
+                    id="register-confirm-password"
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
@@ -329,10 +336,10 @@ const Register = () => {
 
 
               <div className="rounded-3xl border border-orange-100 bg-white/70 p-4">
-                <label className="block text-sm font-bold text-stone-700 mb-3 px-1">
+                <span id="register-account-type-label" className="block text-sm font-bold text-stone-700 mb-3 px-1">
                   Account Type
-                </label>
-                <div className="grid grid-cols-2 gap-3">
+                </span>
+                <div className="grid grid-cols-2 gap-3" role="group" aria-labelledby="register-account-type-label">
                   {[
                     { value: 'user', label: 'Normal User' },
                     { value: 'admin', label: 'Admin' },
@@ -342,6 +349,7 @@ const Register = () => {
                       type="button"
                       onClick={() => setFormData((prev) => ({ ...prev, role: option.value }))}
                       disabled={isSendingCode || isRegistering}
+                      aria-pressed={formData.role === option.value}
                       className={`rounded-2xl border px-4 py-3 text-sm font-extrabold transition ${
                         formData.role === option.value
                           ? 'border-orange-300 bg-orange-50 text-orange-700'
@@ -354,10 +362,11 @@ const Register = () => {
                 </div>
                 {formData.role === 'admin' ? (
                   <div className="mt-4">
-                    <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                    <label htmlFor="register-admin-setup-code" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                       Admin Setup Code
                     </label>
                     <input
+                      id="register-admin-setup-code"
                       type="password"
                       name="adminSetupCode"
                       value={formData.adminSetupCode}

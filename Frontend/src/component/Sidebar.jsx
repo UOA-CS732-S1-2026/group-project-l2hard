@@ -1,16 +1,18 @@
 import { MessageSquare, PlusCircle } from 'lucide-react';
+import brandIcon from '../assets/forkcast-brand-icon.png';
 
 export default function Sidebar({ sessions, activeSessionId, onSelectSession, onNewChat }) {
   return (
     <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-full">
       <div className="p-4 border-b border-gray-200">
         <h1 className="text-xl font-bold text-orange-600 flex items-center gap-2">
-          <span className="text-2xl">🍴</span> Forkcast
+          <img src={brandIcon} alt="Forkcast logo" className="h-10 w-10 object-contain" />
+          Forkcast
         </h1>
       </div>
-      
+
       <div className="p-4">
-        <button 
+        <button
           onClick={onNewChat}
           className="w-full flex items-center justify-center gap-2 bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg transition-colors font-medium"
         >
@@ -25,8 +27,8 @@ export default function Sidebar({ sessions, activeSessionId, onSelectSession, on
             key={session.id}
             onClick={() => onSelectSession(session.id)}
             className={`w-full text-left px-3 py-3 rounded-lg flex items-start gap-3 transition-colors ${
-              activeSessionId === session.id 
-                ? 'bg-orange-50 text-orange-700' 
+              activeSessionId === session.id
+                ? 'bg-orange-50 text-orange-700'
                 : 'hover:bg-gray-100 text-gray-700'
             }`}
           >

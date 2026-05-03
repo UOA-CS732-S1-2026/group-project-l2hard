@@ -51,10 +51,23 @@ export default function ChatInterface() {
 
   return (
     <div className="fixed inset-0 flex w-full overflow-hidden bg-[#fdf5e6] font-sans text-[#5d4037]">
+      <a
+        href="#chat-main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-2xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-black focus:text-orange-700 focus:shadow-xl"
+      >
+        Skip to chat
+      </a>
+      <a
+        href="#chat-input"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-16 focus:z-[9999] focus:rounded-2xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-black focus:text-orange-700 focus:shadow-xl"
+      >
+        Skip to message input
+      </a>
       <div className="pointer-events-none absolute inset-0 z-0 opacity-80">
         <img
           src="/menu-bg.png"
-          alt="Chat background"
+          alt=""
+          aria-hidden="true"
           className="h-full w-full object-cover"
         />
       </div>
@@ -76,7 +89,7 @@ export default function ChatInterface() {
           sessions={sessions}
         />
 
-        <main className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white/65 backdrop-blur-xl md:m-4 md:rounded-[2rem] md:border md:border-white/40 md:shadow-[0_18px_60px_-20px_rgba(93,64,55,0.35)] lg:m-6 lg:rounded-[2.25rem]">
+        <main id="chat-main" className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-white/65 backdrop-blur-xl md:m-4 md:rounded-[2rem] md:border md:border-white/40 md:shadow-[0_18px_60px_-20px_rgba(93,64,55,0.35)] lg:m-6 lg:rounded-[2.25rem]">
           <div className="pointer-events-none absolute right-4 top-6 hidden select-none flex-col gap-3 text-5xl opacity-10 sm:flex md:right-8 md:top-8 md:text-4xl">
             <span>🥟</span>
             <span>🍕</span>
