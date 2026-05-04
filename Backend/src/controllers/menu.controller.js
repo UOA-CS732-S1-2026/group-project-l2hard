@@ -318,7 +318,11 @@ export const getHomepageOffers = async (req, res) => {
                 .filter(({ offer }) => !selectedCategory || offer.category === selectedCategory)
                 .filter(({ offer }) => {
                     if (!Number.isFinite(maxDistance)) return true;
-                    return offer.distanceMinutes !== null && offer.distanceMinutes <= maxDistance;
+
+                    const distanceMinutes = Number(offer.distanceMinutes);
+                    if (!Number.isFinite(distanceMinutes)) return true;
+
+                    return distanceMinutes <= maxDistance;
                 })
                 .map(({ categorizedMenu, restaurant, offer }) =>
                     scoreHomepageOffer({

@@ -1,4 +1,8 @@
-const toArray = (value) => (Array.isArray(value) ? value : []);
+const toArray = (value) => {
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string' && value.trim()) return [value.trim()];
+  return [];
+};
 
 const normalize = (value = '') =>
   String(value || '')
@@ -33,12 +37,16 @@ const hasAnyTextMatch = (text, values = []) =>
     return term && text.includes(term);
   });
 
-const buildProfileTerms = (profile = {}) => ({
-  cuisines: toArray(profile.preferredCuisine),
-  categories: toArray(profile.favoriteFoodCategories),
-  drinks: toArray(profile.preferredDrinks),
-  dislikes: toArray(profile.dislikedItems),
-});
+const buildProfileTerms = (profile = {}) => {
+  const safeProfile = profile || {};
+
+  return {
+    cuisines: toArray(safeProfile.preferredCuisine),
+    categories: toArray(safeProfile.favoriteFoodCategories),
+    drinks: toArray(safeProfile.preferredDrinks),
+    dislikes: toArray(safeProfile.dislikedItems),
+  };
+};
 
 const getBudgetScore = ({ price, budget }) => {
   const itemPrice = Number(price);

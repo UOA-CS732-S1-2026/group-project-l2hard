@@ -1,4 +1,17 @@
 import { classifyTurnBehavior, shouldIgnorePreviousContext } from './behaviorClassifier.service.js';
+import {
+  detectComboIntent,
+  extractNegativeSlots,
+  matchCuisines,
+  matchDrinks,
+  matchFoodBases,
+  matchModifiers,
+  matchProteins,
+  matchProteinTerms,
+  matchDrinkTerms,
+  matchFoodTerms,
+  normalizeForSlotMatching,
+} from './slotMatcher.service.js';
 
 const STOP_WORDS = new Set([
   'i', 'me', 'my', 'want', 'would', 'like', 'to', 'eat', 'have', 'get', 'give', 'show',
@@ -8,7 +21,7 @@ const STOP_WORDS = new Set([
   'maybe', 'about', 'around', 'wanting', 'looking', 'craving', 'under', 'in', 'total'
 ]);
 
-const DRINK_TYPES = new Set(['bubble_tea', 'smoothie', 'coffee', 'tea', 'drink', 'juice']);
+const DRINK_TYPES = new Set(['bubble_tea', 'smoothie', 'coffee', 'tea', 'drink', 'juice', 'yogurt_drink', 'lassi', 'soda', 'lemonade']);
 const GENERIC_DRINK_TYPES = new Set(['drink']);
 const SIDE_LIKE_TYPES = new Set(['fries', 'dessert', 'bun', 'dumpling', 'corn', 'snack', 'side']);
 const HEAVY_TYPES = new Set(['hotpot', 'buffet', 'burger', 'fries', 'pasta', 'pizza', 'kebab']);
@@ -35,6 +48,10 @@ const TYPE_SYNONYMS = {
   coffee: ['coffee', 'latte', 'flat white', 'espresso', 'cappuccino', 'americano', 'iced coffee'],
   smoothie: ['smoothie', 'smoothies', 'juice blend'],
   juice: ['juice', 'orange juice', 'apple juice'],
+  yogurt_drink: ['yogurt drink', 'yogurt'],
+  lassi: ['lassi', 'mango lassi'],
+  soda: ['soda', 'softdrink', 'soft drink', 'softdrinks', 'soft drinks', 'coke', 'coca cola', 'coca-cola', 'sprite'],
+  lemonade: ['lemonade', 'lemon soda', 'lemon drink'],
   steak: ['steak'],
   kebab: ['kebab', 'skewer', 'skewers'],
   hotpot: ['hotpot', 'hot pot'],
@@ -81,13 +98,35 @@ const tokenize = (value = '') => normalizeText(value).split(/\s+/).filter(Boolea
 const unique = (items = []) => [...new Set(items.filter(Boolean))];
 const humanizeType = (value = '') => String(value || '').replace(/_/g, ' ');
 const canonicalizeType = (value = '') => String(value || '').trim().toLowerCase().replace(/\s+/g, '_');
-const hasComboJoiner = (value = '') => /\b(and|with|plus)\b/i.test(String(value || ''));
 const hasTotalBudgetLanguage = (value = '') => /\b(in total|total|altogether|all up|for both|combined|together)\b/i.test(String(value || ''));
-const hasDrinkWord = (value = '') => /\b(drink|drinks|tea|coffee|smoothie|bubble tea|boba|milk tea|juice|lemon tea)\b/i.test(String(value || ''));
 const includesPhrase = (text = '', phrase = '') => {
   const normalizedText = ` ${normalizeText(text)} `;
   const normalizedPhrase = ` ${normalizeText(phrase)} `;
   return normalizedText.includes(normalizedPhrase);
+};
+
+const BROAD_DISH_TERMS = new Set([
+  'food', 'meal', 'main', 'main dish', 'lunch', 'dinner',
+  'noodle', 'noodles', 'rice', 'rice bowl', 'bowl', 'soup', 'dessert', 'snack',
+  'drink', 'drinks', 'beverage', 'beverages',
+]);
+
+const SPECIFIC_DISH_ALIASES = unique([
+  ...Object.values(TYPE_SYNONYMS).flat(),
+  'ramen', 'udon', 'soba', 'pho', 'vermicelli', 'burger', 'hamburger', 'cheeseburger',
+  'bento', 'sushi', 'maki', 'nigiri', 'pasta', 'carbonara', 'bolognese', 'pizza',
+  'tiramisu', 'fried chicken', 'pork belly', 'bbq pork', 'teriyaki pork', 'teriyaki chicken',
+]).filter((term) => !BROAD_DISH_TERMS.has(normalizeText(term)));
+
+const extractExactDishTerms = (normalizedTextValue = '', menuSlots = {}) => {
+  const foodSurfaceTerms = matchFoodTerms(normalizedTextValue)
+    .filter((term) => !BROAD_DISH_TERMS.has(normalizeText(term)));
+  const synonymSurfaceTerms = SPECIFIC_DISH_ALIASES
+    .filter((alias) => includesPhrase(normalizedTextValue, alias));
+
+  return unique([...foodSurfaceTerms, ...synonymSurfaceTerms])
+    .map((term) => normalizeText(term).replace(/\s+/g, ' '))
+    .filter((term) => term && !(menuSlots.excludedFoods || []).includes(term));
 };
 
 const extractWalkingTimeDetails = (text = '') => {
@@ -190,23 +229,58 @@ const isGenericMessage = (value = '') => {
 
 const isGreetingOnly = (value = '') => ['hi', 'hello', 'hey', 'hi there', 'hello there', 'hey there', 'good morning', 'good afternoon', 'good evening'].includes(normalizeText(value));
 
+const parseMenuSlots = (raw = '') => {
+  const normalized = normalizeForSlotMatching(raw);
+  const excluded = extractNegativeSlots(normalized);
+
+  return {
+    requestedFoods: matchFoodBases(normalized),
+    requestedDrinks: matchDrinks(normalized),
+    requestedProteins: matchProteins(normalized),
+    requestedProteinTerms: matchProteinTerms(normalized),
+    requestedDrinkTerms: matchDrinkTerms(normalized),
+    requestedCuisines: matchCuisines(normalized),
+    requestedModifiers: matchModifiers(normalized),
+    excludedFoods: excluded.foods,
+    excludedDrinks: excluded.drinks,
+    excludedProteins: excluded.proteins,
+    excludedModifiers: excluded.modifiers,
+    isComboRequest: detectComboIntent(normalized),
+  };
+};
+
 const parseSlots = (raw = '', dataset) => {
   const normalized = normalizeText(raw);
   const lexicon = buildTypeLexicon(dataset);
-  const cuisines = detectFromSynonymMap(normalized, CUISINE_SYNONYMS);
-  const modifiers = detectFromSynonymMap(normalized, MODIFIER_SYNONYMS);
+  const menuSlots = parseMenuSlots(raw);
+  const cuisines = unique([...detectFromSynonymMap(normalized, CUISINE_SYNONYMS), ...menuSlots.requestedCuisines]);
+  const modifiers = unique([...detectFromSynonymMap(normalized, MODIFIER_SYNONYMS), ...menuSlots.requestedModifiers]);
   const broadCategories = detectFromSynonymMap(normalized, BROAD_CATEGORY_SYNONYMS);
   const resolvedTypes = detectCanonicalTypes(normalized, lexicon);
-  const requestedFoods = resolvedTypes.filter((type) => !DRINK_TYPES.has(type));
-  const requestedDrinks = resolvedTypes.filter((type) => DRINK_TYPES.has(type));
+  const requestedDrinks = unique([...resolvedTypes.filter((type) => DRINK_TYPES.has(type)), ...menuSlots.requestedDrinks]);
   const proteins = unique([
+    ...menuSlots.requestedProteins,
     /\bbeef\b/i.test(raw) ? 'beef' : null,
     /\bchicken\b/i.test(raw) ? 'chicken' : null,
     /\bpork\b/i.test(raw) ? 'pork' : null,
     /\blamb\b/i.test(raw) ? 'lamb' : null,
     /\btofu\b/i.test(raw) ? 'tofu' : null,
-    /\bsalmon\b/i.test(raw) ? 'salmon' : null,
+    /\bsalmon\b/i.test(raw) ? 'seafood' : null,
+    /\b(seafood|fish|shrimp|prawn|prawns|squid|tuna)\b/i.test(raw) ? 'seafood' : null,
+    /\beggs?\b|\bomelette\b/i.test(raw) ? 'egg' : null,
+    /\bvegan\b/i.test(raw) ? 'vegan' : null,
+  ]).filter((protein) => !menuSlots.excludedProteins.includes(protein));
+  const proteinSet = new Set(proteins);
+  const requestedFoods = unique([
+    ...resolvedTypes.filter((type) => !DRINK_TYPES.has(type) && !proteinSet.has(type)),
+    ...menuSlots.requestedFoods,
   ]);
+
+  const safeRequestedFoods = requestedFoods.filter((food) => !menuSlots.excludedFoods.includes(food));
+  const safeRequestedDrinks = requestedDrinks.filter((drink) => !menuSlots.excludedDrinks.includes(drink));
+  const requestedProteinTerms = menuSlots.requestedProteinTerms;
+  const requestedDrinkTerms = menuSlots.requestedDrinkTerms.filter((term) => normalizeText(term) !== 'drink');
+  const requestedExactDishTerms = extractExactDishTerms(normalized, menuSlots);
 
   if (includesPhrase(normalized, 'light')) modifiers.push('light');
   if (includesPhrase(normalized, 'cheap')) modifiers.push('cheap');
@@ -217,15 +291,25 @@ const parseSlots = (raw = '', dataset) => {
     cuisines,
     modifiers: unique(modifiers),
     broadCategories,
-    resolvedTypes,
-    requestedFoods,
-    requestedDrinks,
+    resolvedTypes: unique([...resolvedTypes, ...safeRequestedFoods, ...safeRequestedDrinks]),
+    requestedFoods: safeRequestedFoods,
+    requestedDrinks: safeRequestedDrinks,
     proteins,
+    requestedProteins: proteins,
+    requestedExactDishTerms,
+    requestedProteinTerms,
+    requestedDrinkTerms,
+    requestedIngredientTerms: unique([...requestedProteinTerms, ...requestedDrinkTerms]),
+    excludedFoods: menuSlots.excludedFoods,
+    excludedDrinks: menuSlots.excludedDrinks,
+    excludedProteins: menuSlots.excludedProteins,
+    excludedModifiers: menuSlots.excludedModifiers,
+    isComboRequest: menuSlots.isComboRequest,
   };
 };
 
-const resolveIntent = ({ requestedFoods = [], requestedDrinks = [], broadCategories = [], cuisines = [], modifiers = [], comboRequested = false, budgetMentioned = false, raw = '' } = {}) => {
-  if (comboRequested && requestedFoods.length && requestedDrinks.length) return 'combo';
+const resolveIntent = ({ requestedFoods = [], requestedDrinks = [], proteins = [], broadCategories = [], cuisines = [], modifiers = [], comboRequested = false, budgetMentioned = false, raw = '' } = {}) => {
+  if (comboRequested && (requestedFoods.length || proteins.length) && requestedDrinks.length) return 'combo';
   if (isGreetingOnly(raw) && !budgetMentioned && !requestedFoods.length && !requestedDrinks.length) return 'greeting';
   if (requestedDrinks.length && !requestedFoods.length) return 'drink';
   if (requestedFoods.length) return 'food';
@@ -308,6 +392,14 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   let requestedFoods = unique([...(contextQuery.requestedFoods || []), ...(baseQuery.requestedFoods || [])]);
   let requestedDrinks = unique([...(contextQuery.requestedDrinks || []), ...(baseQuery.requestedDrinks || [])]);
   let requestedDishTerms = unique([...(contextQuery.requestedDishTerms || []), ...(baseQuery.requestedDishTerms || [])]);
+  const requestedExactDishTerms = unique([...(contextQuery.requestedExactDishTerms || []), ...(baseQuery.requestedExactDishTerms || [])]);
+  const requestedProteinTerms = unique([...(contextQuery.requestedProteinTerms || []), ...(baseQuery.requestedProteinTerms || [])]);
+  const requestedDrinkTerms = unique([...(contextQuery.requestedDrinkTerms || []), ...(baseQuery.requestedDrinkTerms || [])]);
+  const requestedIngredientTerms = unique([...(contextQuery.requestedIngredientTerms || []), ...(baseQuery.requestedIngredientTerms || [])]);
+  const excludedFoods = unique([...(contextQuery.excludedFoods || []), ...(baseQuery.excludedFoods || [])]);
+  const excludedDrinks = unique([...(contextQuery.excludedDrinks || []), ...(baseQuery.excludedDrinks || [])]);
+  const excludedProteins = unique([...(contextQuery.excludedProteins || []), ...(baseQuery.excludedProteins || [])]);
+  const excludedModifiers = unique([...(contextQuery.excludedModifiers || []), ...(baseQuery.excludedModifiers || [])]);
   const removedDrinks = [];
   const addedDrinks = [];
 
@@ -337,7 +429,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const comboRequested = Boolean(
     baseQuery.isComboRequest ||
     contextQuery.isComboRequest ||
-    (requestedFoods.length && (requestedDrinks.length || hasDrinkWord(combinedRaw)))
+    (requestedFoods.length > 0 && requestedDrinks.length > 0)
   );
   const specificRequestedDrinks = requestedDrinks.filter((type) => !GENERIC_DRINK_TYPES.has(type));
   const explicitTotalBudget = budgetDetails?.operator === 'exact_total' || hasTotalBudgetLanguage(combinedRaw);
@@ -346,10 +438,10 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const modifiers = unique([...(contextQuery.modifiers || []), ...(baseQuery.modifiers || [])]);
   const proteins = unique([...(contextQuery.proteins || []), ...(baseQuery.proteins || [])]);
   const broadCategories = unique([...(contextQuery.broadCategories || []), ...(baseQuery.broadCategories || [])]);
-  const intent = resolveIntent({ requestedFoods, requestedDrinks, broadCategories, cuisines, modifiers, comboRequested, budgetMentioned, raw: latestMessage });
+  const intent = resolveIntent({ requestedFoods, requestedDrinks, proteins, broadCategories, cuisines, modifiers, comboRequested, budgetMentioned, raw: latestMessage });
   const needsDrinkTypeForCombo = comboRequested && requestedFoods.length > 0 && specificRequestedDrinks.length === 0;
-  const needsFoodTypeForCombo = comboRequested && requestedDrinks.length > 0 && requestedFoods.length === 0;
-  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || budgetMentioned || comboRequested;
+  const needsFoodTypeForCombo = comboRequested && requestedDrinks.length > 0 && requestedFoods.length === 0 && proteins.length === 0;
+  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
@@ -377,11 +469,20 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     cuisine: cuisines[0] || null,
     modifiers,
     proteins,
+    requestedProteins: proteins,
+    requestedProteinTerms,
+    requestedDrinkTerms,
+    requestedIngredientTerms: unique([...requestedProteinTerms, ...requestedDrinkTerms]),
+    excludedFoods,
+    excludedDrinks,
+    excludedProteins,
+    excludedModifiers,
     broadCategories,
     broadCategory: broadCategories[0] || null,
     dishTypes: requestedFoods,
     requestedFoods,
     requestedDrinks,
+    requestedExactDishTerms,
     requestedDishTerms,
     resolvedFoodType: requestedDishTerms[0] || null,
     resolvedFoodTypes: requestedDishTerms,
@@ -390,6 +491,8 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     needsFoodTypeForCombo,
     wantsFood: intent === 'food' || intent === 'combo',
     wantsDrink: intent === 'drink' || intent === 'combo',
+    isFoodOnlyRequest: requestedFoods.length > 0 && requestedDrinks.length === 0 && !comboRequested,
+    isDrinkOnlyRequest: requestedDrinks.length > 0 && requestedFoods.length === 0 && !comboRequested,
     requiresMainDish: intent === 'food' || (intent === 'combo' && requestedFoods.length > 0),
     shouldRecommend: clarificationMode === null || behaviorType === 'correction_request' || behaviorType === 'exploratory_comparison',
     shouldClarify: clarificationMode !== null && !(behaviorType === 'correction_request' && requestedFoods.length + requestedDrinks.length > 0 && budgetMentioned),
@@ -444,13 +547,14 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   const budget = budgetDetails?.amount ?? null;
   const budgetMentioned = Boolean(budgetDetails && Number.isFinite(Number(budgetDetails.amount)));
   const slots = parseSlots(raw, dataset);
-  const comboRequested = Boolean((hasComboJoiner(raw) && (slots.requestedFoods.length || slots.requestedDrinks.length || slots.broadCategories.includes('drink'))) || (hasDrinkWord(raw) && hasComboJoiner(raw)));
+  const comboRequested = Boolean(slots.isComboRequest || (slots.requestedFoods.length > 0 && slots.requestedDrinks.length > 0));
   const specificRequestedDrinks = slots.requestedDrinks.filter((type) => !GENERIC_DRINK_TYPES.has(type));
   const explicitTotalBudget = budgetDetails?.operator === 'exact_total' || hasTotalBudgetLanguage(raw);
   const budgetScope = explicitTotalBudget || comboRequested ? 'total' : 'item';
   const intent = resolveIntent({
     requestedFoods: slots.requestedFoods,
     requestedDrinks: slots.requestedDrinks,
+    proteins: slots.proteins,
     broadCategories: slots.broadCategories,
     cuisines: slots.cuisines,
     modifiers: slots.modifiers,
@@ -459,8 +563,8 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     raw,
   });
   const needsDrinkTypeForCombo = comboRequested && slots.requestedFoods.length > 0 && specificRequestedDrinks.length === 0;
-  const needsFoodTypeForCombo = comboRequested && slots.requestedDrinks.length > 0 && slots.requestedFoods.length === 0;
-  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || budgetMentioned || comboRequested;
+  const needsFoodTypeForCombo = comboRequested && slots.requestedDrinks.length > 0 && slots.requestedFoods.length === 0 && slots.proteins.length === 0;
+  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
@@ -497,9 +601,18 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     cuisines: slots.cuisines,
     cuisine: slots.cuisines[0] || null,
     proteins: slots.proteins,
+    requestedProteins: slots.proteins,
+    requestedProteinTerms: slots.requestedProteinTerms || [],
+    requestedDrinkTerms: slots.requestedDrinkTerms || [],
+    requestedIngredientTerms: slots.requestedIngredientTerms || [],
+    excludedFoods: slots.excludedFoods,
+    excludedDrinks: slots.excludedDrinks,
+    excludedProteins: slots.excludedProteins,
+    excludedModifiers: slots.excludedModifiers,
     dishTypes: slots.requestedFoods,
     requestedFoods: slots.requestedFoods,
     requestedDrinks: slots.requestedDrinks,
+    requestedExactDishTerms: slots.requestedExactDishTerms || [],
     requestedDishTerms: slots.resolvedTypes,
     resolvedFoodType: slots.resolvedTypes[0] || null,
     resolvedFoodTypes: slots.resolvedTypes,
@@ -512,6 +625,8 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     needsFoodTypeForCombo,
     wantsFood: intent === 'food' || intent === 'combo',
     wantsDrink: intent === 'drink' || intent === 'combo',
+    isFoodOnlyRequest: slots.requestedFoods.length > 0 && slots.requestedDrinks.length === 0 && !comboRequested,
+    isDrinkOnlyRequest: slots.requestedDrinks.length > 0 && slots.requestedFoods.length === 0 && !comboRequested,
     shouldRecommend,
     shouldClarify: !shouldRecommend,
     clarificationMode,

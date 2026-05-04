@@ -25,7 +25,7 @@ const normalizeEntries = (entries = []) => {
   });
 };
 
-export const fuseRetrievalScores = ({ groups = {}, weights = DEFAULT_WEIGHTS } = {}) => {
+export const fuseRetrievalScores = ({ groups = {}, weights = getFusionWeights() } = {}) => {
   const fusedById = new Map();
 
   Object.entries(groups).forEach(([groupName, entries]) => {
@@ -60,4 +60,7 @@ export const fuseRetrievalScores = ({ groups = {}, weights = DEFAULT_WEIGHTS } =
     .sort((left, right) => right.totalScore - left.totalScore);
 };
 
-export const getFusionWeights = () => ({ ...DEFAULT_WEIGHTS });
+export const getFusionWeights = (overrides = {}) => ({
+  ...DEFAULT_WEIGHTS,
+  ...(overrides || {}),
+});

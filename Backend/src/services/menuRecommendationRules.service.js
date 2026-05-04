@@ -1,9 +1,15 @@
 /**
  * This file keeps recommendation safety rules for menu candidates.
  * Main responsibilities:
- * - Block toppings, add-ons, sauces, and extras from meal recommendations.
+ * - Block toppings, add-ons, sauces, containers, and single-side items from meal recommendations.
  * - Provide one shared rule for homepage cards and chat/RAG retrieval.
  */
+
+import {
+  LOW_VALUE_DRINK_TERMS,
+  LOW_VALUE_ITEM_TERMS,
+  SIDE_SNACK_TERMS,
+} from './rag/menuTerms.config.js';
 
 const normalizeRecommendationText = (value = '') =>
   String(value || '')
@@ -11,6 +17,8 @@ const normalizeRecommendationText = (value = '') =>
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+
+const includesAny = (text = '', terms = []) => terms.some((term) => normalizeRecommendationText(text).includes(normalizeRecommendationText(term)));
 
 export const MIN_RECOMMENDATION_PRICE = 5;
 
@@ -24,11 +32,30 @@ const ADDON_PATTERNS = [
   /(^|\s)rice\s+(only|side)(\s|$)/,
 ];
 
-export const isAddonRecommendationItem = (item = {}) => {
+export const isLowValueRecommendationItem = (item = {}) => {
   const price = Number(item.price);
 
   if (Number.isFinite(price) && price <= MIN_RECOMMENDATION_PRICE) return true;
   if (item.isAddon) return true;
+
+  const titleText = normalizeRecommendationText([
+    item.name,
+    item.displayName,
+    item.menuName,
+    item.imageGroupKey,
+    item.image_group_key,
+  ].filter(Boolean).join(' '));
+
+  if (includesAny(titleText, LOW_VALUE_ITEM_TERMS)) return true;
+  if (includesAny(titleText, LOW_VALUE_DRINK_TERMS) && Number.isFinite(price) && price <= MIN_RECOMMENDATION_PRICE) return true;
+
+  return false;
+};
+
+export const isSideSnackItem = (item = {}) => includesAny(item.name || item.menuName || item.displayName || '', SIDE_SNACK_TERMS);
+
+export const isAddonRecommendationItem = (item = {}) => {
+  if (isLowValueRecommendationItem(item)) return true;
 
   const typeText = normalizeRecommendationText([
     item.primaryDishType,
