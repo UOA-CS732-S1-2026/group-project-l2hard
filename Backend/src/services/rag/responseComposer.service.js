@@ -160,15 +160,15 @@ const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNo
 
   if (query.behaviorType === 'exploratory_comparison') {
     return recommendations.length > 1
-      ? 'Here are a few more options to compare. I can sort them by lower price, higher rating, or closer location.'
-      : 'Here is one more option to compare. I can also switch to something different if you want.';
+      ? 'I would start with the first option below, then use the others only if you want to compare price, rating, or walking time.'
+      : 'I would start with the option below. I can also switch to something different if you want.';
   }
   if (isNoMatch) return 'I could not find an exact match yet, but I can still narrow it down with one more detail.';
   if (isCombo && comboCandidate?.matchMeta?.missingRequestedDrink) return `I found a combo that stays within budget, but the drink side uses a fallback because ${humanize(comboCandidate.matchMeta.missingRequestedDrink)} is missing in the data.`;
-  if (isCombo) return 'I found a food and drink combo that fits what you asked for.';
-  if (query.preferenceProfile?.primaryNeed === 'japanese_lunch') return recommendations.length > 1 ? 'I found a few lunch-style options that are the closest fit for your Japanese request.' : 'I found a lunch-style option that is the closest fit for your Japanese request.';
-  if (query.preferenceProfile?.primaryNeed === 'light_food') return recommendations.length > 1 ? 'I found a few lighter options within your budget.' : 'I found a lighter option within your budget.';
-  return recommendations.length > 1 ? 'I found a few options that fit what you asked for.' : 'I found an option that fits what you asked for.';
+  if (isCombo) return 'I would pick the combo below because it fits what you asked for.';
+  if (query.preferenceProfile?.primaryNeed === 'japanese_lunch') return recommendations.length > 1 ? 'I would start with the first lunch-style option below for your Japanese request.' : 'I would pick the lunch-style option below for your Japanese request.';
+  if (query.preferenceProfile?.primaryNeed === 'light_food') return recommendations.length > 1 ? 'I would start with the first lighter option below within your budget.' : 'I would pick the lighter option below within your budget.';
+  return recommendations.length > 1 ? 'I would start with the first option below because it best matches what you asked for.' : 'I would pick the option below because it matches what you asked for.';
 };
 
 const buildRestaurantList = (items = []) =>

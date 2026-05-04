@@ -4,7 +4,6 @@ import { ArrowLeft } from 'lucide-react';
 import { sendRegisterCode, verifyCodeAndRegister } from '../services/authApi.js';
 
 const cuisineOptions = [
-  { id: 'salad', icon: '🥗', label: 'Salad' },
   { id: 'burger', icon: '🍔', label: 'Burger' },
   { id: 'sandwich', icon: '🥪', label: 'Sandwich' },
   { id: 'pizza', icon: '🍕', label: 'Pizza' },
@@ -29,8 +28,10 @@ const Register = () => {
     password: '',
     confirmPassword: '',
     verificationCode: '',
-    cuisine: 'salad',
+    cuisine: 'noodles',
     distance: '10',
+    role: 'user',
+    adminSetupCode: '',
   });
 
   const [isCuisineOpen, setIsCuisineOpen] = useState(false);
@@ -151,7 +152,8 @@ const Register = () => {
         username: formData.userName.trim(),
         password: formData.password,
         avatar: '',
-        role: 'user',
+        role: formData.role,
+        adminSetupCode: formData.adminSetupCode.trim(),
       });
 
       if (result.code === 201 || result.code === 200) {
@@ -178,31 +180,33 @@ const Register = () => {
     <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
-          src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2000"
-          alt="background"
+          src="/menu-bg.png"
+          alt=""
+          aria-hidden="true"
           className="w-full h-full object-cover"
         />
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-3xl lg:rounded-[3rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex flex-col lg:flex-row z-10 border border-white">
+      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-3xl lg:rounded-[2rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex flex-col lg:flex-row z-10 border border-white">
         <div className="hidden lg:flex lg:w-1/2 relative bg-amber-950 p-12 flex-col justify-between overflow-hidden">
           <img
-            src="https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1000"
-            alt="Register Welcome"
+            src="/menu-bg.png"
+            alt=""
+            aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover opacity-60"
           />
           <div className="relative z-10 flex items-center gap-3">
             <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white text-2xl shadow-inner">
               🍜
             </div>
-            <span className="text-3xl font-bold tracking-tight text-white">LOG</span>
+            <span className="text-3xl font-bold tracking-tight text-white">Forkcast</span>
           </div>
           <div className="relative z-10 mb-10">
             <h2 className="text-5xl font-extrabold text-white leading-tight tracking-tight mb-4">
-              Join our <span className="text-orange-400">Culinary</span> Community
+              Create your <span className="text-orange-400">Forkcast</span> account
             </h2>
             <p className="text-white/80 text-lg max-w-md">
-              Discover the best dishes near you and share your food journey.
+              Save preferences and get faster campus food recommendations.
             </p>
           </div>
         </div>
@@ -225,23 +229,24 @@ const Register = () => {
             </p>
 
             {errorMessage ? (
-              <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <div role="alert" className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {errorMessage}
               </div>
             ) : null}
 
             {successMessage ? (
-              <div className="mb-5 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
+              <div role="status" aria-live="polite" className="mb-5 rounded-2xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-700">
                 {successMessage}
               </div>
             ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-5 lg:space-y-6">
               <div>
-                <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                <label htmlFor="register-username" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                   Username
                 </label>
                 <input
+                    id="register-username"
                   type="text"
                   name="userName"
                   value={formData.userName}
@@ -253,11 +258,12 @@ const Register = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                <label htmlFor="register-email" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                   Email Address
                 </label>
                 <div className="flex gap-2">
                   <input
+                    id="register-email"
                     type="email"
                     name="email"
                     value={formData.email}
@@ -279,10 +285,11 @@ const Register = () => {
 
               {codeSent ? (
                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                  <label htmlFor="register-verification-code" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                     Verification Code
                   </label>
                   <input
+                    id="register-verification-code"
                     type="text"
                     name="verificationCode"
                     value={formData.verificationCode}
@@ -296,10 +303,11 @@ const Register = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:gap-4">
                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                  <label htmlFor="register-password" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                     Password
                   </label>
                   <input
+                    id="register-password"
                     type="password"
                     name="password"
                     value={formData.password}
@@ -310,10 +318,11 @@ const Register = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                  <label htmlFor="register-confirm-password" className="block text-sm font-bold text-stone-700 mb-2 px-1">
                     Confirm Password
                   </label>
                   <input
+                    id="register-confirm-password"
                     type="password"
                     name="confirmPassword"
                     value={formData.confirmPassword}
@@ -323,6 +332,55 @@ const Register = () => {
                     className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition text-sm lg:text-base disabled:opacity-70"
                   />
                 </div>
+              </div>
+
+
+              <div className="rounded-3xl border border-orange-100 bg-white/70 p-4">
+                <span id="register-account-type-label" className="block text-sm font-bold text-stone-700 mb-3 px-1">
+                  Account Type
+                </span>
+                <div className="grid grid-cols-2 gap-3" role="group" aria-labelledby="register-account-type-label">
+                  {[
+                    { value: 'user', label: 'Normal User' },
+                    { value: 'admin', label: 'Admin' },
+                  ].map((option) => (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setFormData((prev) => ({ ...prev, role: option.value }))}
+                      disabled={isSendingCode || isRegistering}
+                      aria-pressed={formData.role === option.value}
+                      className={`rounded-2xl border px-4 py-3 text-sm font-extrabold transition ${
+                        formData.role === option.value
+                          ? 'border-orange-300 bg-orange-50 text-orange-700'
+                          : 'border-stone-200 bg-white text-stone-500 hover:bg-stone-50'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+                {formData.role === 'admin' ? (
+                  <div className="mt-4">
+                    <label htmlFor="register-admin-setup-code" className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                      Admin Setup Code
+                    </label>
+                    <input
+                      id="register-admin-setup-code"
+                      type="password"
+                      name="adminSetupCode"
+                      value={formData.adminSetupCode}
+                      onChange={handleChange}
+                      required={formData.role === 'admin'}
+                      disabled={isSendingCode || isRegistering}
+                      placeholder="Enter admin setup code"
+                      className="w-full px-5 lg:px-6 py-3.5 lg:py-4 rounded-full bg-white border border-stone-200 focus:ring-2 focus:ring-orange-300 outline-none transition text-sm lg:text-base disabled:opacity-70"
+                    />
+                    <p className="mt-2 text-xs font-semibold text-stone-500">
+                      Admin access requires a valid setup code.
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               <div className="pt-4 border-t border-stone-200/70">
@@ -412,7 +470,7 @@ const Register = () => {
                 disabled={isRegistering || !codeSent}
                 className="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white py-3.5 lg:py-4 rounded-full font-bold text-base lg:text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 mt-6 lg:mt-8 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)] disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {isRegistering ? 'Creating Account...' : 'Create Account ✨'}
+                {isRegistering ? 'Creating Account...' : 'Create Account'}
               </button>
             </form>
 

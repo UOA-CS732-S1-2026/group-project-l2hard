@@ -1,39 +1,52 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, LogOut } from 'lucide-react';
-import { clearAuth, getStoredUser, isLoggedIn } from '../utils/auth.js';
+import {
+  BookOpen,
+  Clock3,
+  Heart,
+  Home,
+  LayoutDashboard,
+  Lightbulb,
+  LogOut,
+  MessageCircle,
+  Menu,
+  Settings,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext.jsx';
+import brandIcon from '../assets/forkcast-brand-icon.png';
 
-// 保留你原来的 NavItem 风格
-const NavItem = ({ icon, label, active = false, onClick }) => (
-  <div
+const NavItem = ({ Icon, label, active = false, onClick }) => (
+  <button
+    type="button"
     onClick={onClick}
+    aria-current={active ? 'page' : undefined}
     className={`
-      flex items-center gap-3.5 px-4 py-3 rounded-2xl cursor-pointer transition-all duration-300 group
+      flex w-full appearance-none items-center gap-3.5 border-0 bg-transparent px-4 py-3 text-left rounded-2xl cursor-pointer transition-all duration-300 group
       ${active
         ? 'bg-gradient-to-r from-orange-100 to-orange-50 text-orange-800 font-extrabold shadow-[0_4px_15px_-3px_rgba(249,115,22,0.15)] border border-orange-200/60'
         : 'text-stone-500 hover:bg-orange-50/50 hover:text-orange-700 font-semibold border border-transparent'}
     `}
   >
     <span
-      className={`text-xl transition-transform duration-300 ${
+      className={`flex h-6 w-6 items-center justify-center transition-transform duration-300 ${
         active
           ? 'scale-110 drop-shadow-sm'
-          : 'grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100 group-hover:scale-110'
+          : 'opacity-70 group-hover:opacity-100 group-hover:scale-110'
       }`}
     >
-      {icon}
+      <Icon size={20} strokeWidth={active ? 2.8 : 2.3} />
     </span>
     <span className="text-[15px] tracking-tight">{label}</span>
-  </div>
+  </button>
 );
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
-  const user = useMemo(() => getStoredUser(), []);
-  const loggedIn = isLoggedIn();
+  const { user, isAuthenticated: loggedIn, isAdmin, logout } = useAuth();
 
   const goTo = (path) => {
     navigate(path);
@@ -42,7 +55,7 @@ export default function Navbar() {
 
   const handleLogout = (event) => {
     event.stopPropagation();
-    clearAuth();
+    logout();
     setIsMobileMenuOpen(false);
     navigate('/login');
   };
@@ -55,30 +68,39 @@ export default function Navbar() {
   const isFavorites = location.pathname === '/favorites';
   const isHistory = location.pathname === '/history';
   const isOurStory = location.pathname === '/our-story';
+  const isAdminPage = location.pathname.startsWith('/admin');
 
   return (
     <aside className="w-full md:w-64 bg-[#f8f3ea]/95 md:bg-[#f8f3ea]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-orange-100/50 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
       <div className="flex items-center justify-between p-4 md:p-0 md:mb-10">
-        <div
-          className="flex items-center gap-3 md:px-2 cursor-pointer group"
+        <button
+          type="button"
+          className="flex items-center gap-3 md:px-2 cursor-pointer group text-left"
           onClick={() => goTo('/')}
+          aria-label="Go to Forkcast home"
         >
-          <span className="text-3xl md:text-2xl drop-shadow-sm group-hover:scale-105 transition-transform">
-            🍽️
-          </span>
+          <img
+            src={brandIcon}
+            alt="Forkcast logo"
+            className="h-12 w-12 md:h-14 md:w-14 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
+          />
           <div className="flex flex-col">
             <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-br from-orange-600 to-orange-400 tracking-tight leading-none mb-0.5">
               Forkcast
             </h1>
             <p className="text-[10px] font-extrabold text-stone-400 tracking-widest uppercase">
-              Food AI assistant
+              Campus food AI
             </p>
           </div>
-        </div>
+        </button>
 
         <button
+          type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           className="md:hidden p-2 text-stone-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-colors"
+          aria-label="Toggle navigation menu"
+          aria-expanded={isMobileMenuOpen}
+          aria-controls="site-navigation"
         >
           {isMobileMenuOpen ? (
             <X size={24} strokeWidth={2.5} />
@@ -89,6 +111,7 @@ export default function Navbar() {
       </div>
 
       <div
+        id="site-navigation"
         className={`
           ${
             isMobileMenuOpen
@@ -100,25 +123,28 @@ export default function Navbar() {
         `}
       >
         <nav className="flex flex-col gap-1.5 mb-8">
-          <NavItem icon="🏠" label="Home" onClick={() => goTo('/')} active={isHome} />
-          <NavItem icon="💬" label="Chat" onClick={() => goTo('/chat')} active={isChat} />
-          <NavItem icon="📊" label="Dashboard" onClick={() => goTo('/dashboard')} active={isDashboard} />
-          <NavItem icon="📖" label="Our Story" onClick={() => goTo('/our-story')} active={isOurStory} />
-          <NavItem icon="💡" label="Feedback" onClick={() => goTo('/feedback')} active={isFeedback} />
+          <NavItem Icon={Home} label="Home" onClick={() => goTo('/')} active={isHome} />
+          <NavItem Icon={MessageCircle} label="Chat" onClick={() => goTo('/chat')} active={isChat} />
+          <NavItem Icon={LayoutDashboard} label="Dashboard" onClick={() => goTo('/dashboard')} active={isDashboard} />
+          <NavItem Icon={BookOpen} label="Our Story" onClick={() => goTo('/our-story')} active={isOurStory} />
+          <NavItem Icon={Lightbulb} label="Feedback" onClick={() => goTo('/feedback')} active={isFeedback} />
+          {isAdmin ? (
+            <NavItem Icon={ShieldCheck} label="Admin" onClick={() => goTo('/admin')} active={isAdminPage} />
+          ) : null}
         </nav>
 
         <div className="flex items-center gap-3 mb-6 px-3">
           <div className="h-px bg-gradient-to-r from-transparent via-stone-200 to-transparent flex-1"></div>
           <span className="text-[10px] font-black text-stone-400 uppercase tracking-widest bg-stone-50 px-2 py-0.5 rounded-full">
-            Your Kitchen
+            Your Food Hub
           </span>
           <div className="h-px bg-gradient-to-r from-stone-200 via-stone-200 to-transparent flex-1"></div>
         </div>
 
         <nav className="flex flex-col gap-1.5 mb-8 md:mb-0">
-          <NavItem icon="⚙️" label="Preferences" onClick={() => goTo('/preferences')} active={isPreferences} />
-          <NavItem icon="❤️" label="Favorites" onClick={() => goTo('/favorites')} active={isFavorites} />
-          <NavItem icon="🕒" label="History" onClick={() => goTo('/history')} active={isHistory} />
+          <NavItem Icon={Settings} label="Preferences" onClick={() => goTo('/preferences')} active={isPreferences} />
+          <NavItem Icon={Heart} label="Favorites" onClick={() => goTo('/favorites')} active={isFavorites} />
+          <NavItem Icon={Clock3} label="History" onClick={() => goTo('/history')} active={isHistory} />
         </nav>
 
         <div className="mt-auto md:pt-6 border-t border-stone-100/80">
@@ -126,7 +152,7 @@ export default function Navbar() {
             <div className="flex items-center gap-3 p-3 bg-gradient-to-br from-stone-50 to-white rounded-2xl border border-stone-200 transition-all duration-300 group">
               <img
                 src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User'}
-                alt="Avatar"
+                alt={user?.username ? `${user.username} avatar` : 'User avatar'}
                 className="w-11 h-11 rounded-full border-2 border-white bg-amber-100"
               />
 
@@ -150,12 +176,13 @@ export default function Navbar() {
               </button>
             </div>
           ) : (
-            <div
+            <button
+              type="button"
               onClick={() => goTo('/login')}
-              className="flex items-center gap-3 p-3 bg-gradient-to-br from-stone-50 to-white rounded-2xl cursor-pointer hover:shadow-lg hover:shadow-orange-500/10 border border-stone-200 hover:border-orange-300 transition-all duration-300 group"
+              className="flex w-full appearance-none items-center gap-3 border-0 bg-gradient-to-br from-stone-50 to-white p-3 text-left rounded-2xl cursor-pointer hover:shadow-lg hover:shadow-orange-500/10 border border-stone-200 hover:border-orange-300 transition-all duration-300 group"
             >
-              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center text-lg shadow-inner group-hover:scale-105 transition-transform">
-                🏠
+              <div className="w-11 h-11 rounded-full bg-gradient-to-br from-orange-100 to-orange-200 flex items-center justify-center shadow-inner group-hover:scale-105 transition-transform">
+                <Home size={20} strokeWidth={2.5} className="text-orange-700" />
               </div>
 
               <div className="flex flex-col justify-center">
@@ -163,14 +190,14 @@ export default function Navbar() {
                   Sign In
                 </span>
                 <span className="text-[11px] font-semibold text-stone-400 tracking-wide group-hover:text-orange-500 transition-colors">
-                  Access your kitchen
+                  Access your saved picks
                 </span>
               </div>
 
               <span className="ml-auto mr-1 text-stone-300 group-hover:text-orange-500 group-hover:translate-x-1 transition-all duration-300 font-bold">
                 →
               </span>
-            </div>
+            </button>
           )}
         </div>
       </div>

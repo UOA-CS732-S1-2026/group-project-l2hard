@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import { isLoggedIn } from '../utils/auth.js';
+
 import { Link, useNavigate } from 'react-router-dom';
 import { User, Lock, ArrowLeft } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { loginWithPassword, loginWithGoogle } from '../services/authApi.js';
-import { saveAuth } from '../utils/auth.js';
+import { useAuth } from '../context/AuthContext.jsx';
 
 const Login = () => {
   const navigate = useNavigate();
-    useEffect(() =>  {
-    if (isLoggedIn()) {
+  const { isAuthenticated, login } = useAuth();
+
+  useEffect(() => {
+    if (isAuthenticated) {
       navigate('/chat');
     }
-  }, [navigate]);
+  }, [isAuthenticated, navigate]);
 
   const [formData, setFormData] = useState({
     email: '',
@@ -48,7 +50,7 @@ const Login = () => {
       });
 
       if (result.code === 200 && result.data?.token) {
-        saveAuth({
+        login({
           token: result.data.token,
           user: result.data.user,
         });
@@ -75,7 +77,7 @@ const Login = () => {
       });
 
       if (result.code === 200 && result.data?.token) {
-        saveAuth({
+        login({
           token: result.data.token,
           user: result.data.user,
         });
@@ -101,31 +103,33 @@ const Login = () => {
     <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
-          src="https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=2000"
-          alt="background"
+          src="/menu-bg.png"
+          alt=""
+          aria-hidden="true"
           className="w-full h-full object-cover"
         />
       </div>
 
-      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-3xl lg:rounded-[3rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex flex-col lg:flex-row z-10 border border-white">
+      <div className="bg-white/70 backdrop-blur-xl w-full max-w-6xl rounded-3xl lg:rounded-[2rem] shadow-[0_20px_70px_-15px_rgba(141,110,99,0.15)] overflow-hidden flex flex-col lg:flex-row z-10 border border-white">
         <div className="hidden lg:flex lg:w-1/2 relative bg-orange-950 p-12 flex-col justify-between overflow-hidden">
           <img
-            src="https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=1000"
-            alt="Login Welcome"
+            src="/menu-bg.png"
+            alt=""
+            aria-hidden="true"
             className="absolute inset-0 w-full h-full object-cover opacity-60"
           />
           <div className="relative z-10 flex items-center gap-3">
             <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white text-2xl shadow-inner">
               🍜
             </div>
-            <span className="text-3xl font-bold tracking-tight text-white">LOG</span>
+            <span className="text-3xl font-bold tracking-tight text-white">Forkcast</span>
           </div>
           <div className="relative z-10 mb-10">
             <h2 className="text-5xl font-extrabold text-white leading-tight tracking-tight mb-4">
-              Welcome <span className="text-orange-400">Back</span>, Foodie!
+              Welcome <span className="text-orange-400">Back</span>
             </h2>
             <p className="text-white/80 text-lg max-w-md">
-              Your personalized culinary recommendations are waiting.
+              Your saved preferences and food history are ready.
             </p>
           </div>
         </div>
@@ -148,15 +152,15 @@ const Login = () => {
             </p>
 
             {errorMessage ? (
-              <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+              <div role="alert" className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
                 {errorMessage}
               </div>
             ) : null}
 
             <form onSubmit={handleSubmit} className="space-y-5 lg:space-y-6">
               <div className="relative">
-                <label className="block text-sm font-bold text-stone-700 mb-2 px-1">
-                  Username or Email
+                <label htmlFor="login-email" className="block text-sm font-bold text-stone-700 mb-2 px-1">
+                  Email
                 </label>
                 <div className="relative group">
                   <User
@@ -164,7 +168,8 @@ const Login = () => {
                     size={20}
                   />
                   <input
-                    type="text"
+                    id="login-email"
+                    type="email"
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
@@ -177,11 +182,12 @@ const Login = () => {
 
               <div className="relative">
                 <div className="flex justify-between items-center mb-2 px-1">
-                  <label className="block text-sm font-bold text-stone-700">
+                  <label htmlFor="login-password" className="block text-sm font-bold text-stone-700">
                     Password
                   </label>
                   <a
                     href="#"
+                    aria-label="Password reset is not available yet"
                     className="text-xs text-orange-600 font-semibold hover:text-orange-700"
                   >
                     Forgot?
@@ -193,6 +199,7 @@ const Login = () => {
                     size={20}
                   />
                   <input
+                    id="login-password"
                     type="password"
                     name="password"
                     value={formData.password}
@@ -209,7 +216,7 @@ const Login = () => {
                 disabled={isSubmitting}
                 className="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white py-3.5 lg:py-4 rounded-full font-bold text-base lg:text-lg hover:shadow-lg hover:shadow-orange-500/30 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 mt-6 lg:mt-8 shadow-[0_10px_20px_-5px_rgba(249,115,22,0.3)] disabled:cursor-not-allowed disabled:opacity-70"
               >
-                {isSubmitting ? 'Signing In...' : 'Sign In 🚀'}
+                {isSubmitting ? 'Signing In...' : 'Sign In'}
               </button>
 
               <div className="mt-6">

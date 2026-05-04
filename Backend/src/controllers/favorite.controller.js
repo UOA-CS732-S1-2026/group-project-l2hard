@@ -1,48 +1,178 @@
 import mongoose from "mongoose";
 import Favorite from "../models/Favorite.model.js";
+import Menu from "../models/Menu.model.js";
 import Restaurant from "../models/Restaurant.model.js";
+import { attachMenuImage } from "../services/menuImage.service.js";
+import { attachMajorCategory } from "../services/menuCategory.service.js";
 
 const successResponse = (res, data, msg = "success", code = 200) => {
-    res.status(code).json({
-        code,
-        msg,
-        data
-    });
+  res.status(code).json({
+    code,
+    msg,
+    data,
+  });
 };
 
 const errorResponse = (res, msg, code = 400) => {
-    res.status(code).json({
-        code,
-        msg,
-        data: null
-    });
+  res.status(code).json({
+    code,
+    msg,
+    data: null,
+  });
+};
+
+const toPlainMenu = (menu) => {
+  const plainMenu = typeof menu?.toObject === "function" ? menu.toObject() : menu;
+  return attachMajorCategory(attachMenuImage(plainMenu));
 };
 
 const serializeFavorite = (favorite) => ({
-    _id: favorite._id,
-    userId: favorite.userId,
-    restaurantId: favorite.restaurantId,
-    savedAt: favorite.savedAt
+  _id: favorite._id,
+  userId: favorite.userId,
+  menuId: favorite.menuId,
+  savedAt: favorite.savedAt,
 });
 
 const serializeFavoriteListItem = (favorite) => {
-    const restaurant = favorite.restaurantId;
+  const snapshot = favorite.snapshot || {};
 
-    return {
-        _id: favorite._id,
-        savedAt: favorite.savedAt,
-        restaurant: restaurant
-            ? {
-                _id: restaurant._id,
-                name: restaurant.name,
-                rating: restaurant.rating,
-                priceRange: restaurant.priceRange,
-                location: {
-                    distanceFromCampus: restaurant.location?.distanceFromCampus ?? null
-                }
-            }
-            : null
-    };
+  return {
+    _id: favorite._id,
+    savedAt: favorite.savedAt,
+    menu: {
+      _id: favorite.menuId,
+      restaurantId: snapshot.restaurantId || null,
+      name: snapshot.menuName || "Saved menu item",
+      category: snapshot.category || "",
+      majorCategory: snapshot.majorCategory || null,
+      majorCategoryLabel: snapshot.majorCategoryLabel || null,
+      price: snapshot.price ?? null,
+      rating: snapshot.rating ?? null,
+      isAvailable:
+        typeof snapshot.isAvailable === "boolean" ? snapshot.isAvailable : true,
+      imageUrl: snapshot.imageUrl || "",
+      imageGroupKey: snapshot.imageGroupKey || "",
+      restaurant: snapshot.restaurantName
+        ? {
+            _id: snapshot.restaurantId || null,
+            name: snapshot.restaurantName,
+            priceRange: snapshot.priceRange || "",
+            location: {
+              distanceFromCampus: snapshot.distanceFromCampus ?? null,
+            },
+          }
+        : null,
+    },
+  };
+};
+
+const normalizeText = (value = "") => String(value).trim().toLowerCase();
+
+const escapeRegex = (value = "") =>
+  String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const parseDistanceValue = (value) => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+
+  const str = String(value).trim();
+
+  if (!str) return null;
+
+  const kmMatch = str.match(/([\d.]+)\s*km/i);
+  if (kmMatch) {
+    return `${kmMatch[1]} km`;
+  }
+
+  const mMatch = str.match(/([\d.]+)\s*m\b/i);
+  if (mMatch) {
+    return `${mMatch[1]} m`;
+  }
+
+  return str;
+};
+
+const resolveMenu = async ({ menuId, menuName, restaurantName }) => {
+  if (menuId && mongoose.Types.ObjectId.isValid(menuId)) {
+    const directMenu = await Menu.findById(menuId).populate(
+      "restaurantId",
+      "name priceRange location"
+    );
+    if (directMenu) {
+      return directMenu;
+    }
+  }
+
+  if (!menuName) {
+    return null;
+  }
+
+  const candidates = await Menu.find({
+    name: { $regex: new RegExp(`^${escapeRegex(menuName)}$`, "i") },
+  }).populate("restaurantId", "name priceRange location");
+
+  if (!candidates.length) {
+    return null;
+  }
+
+  if (!restaurantName) {
+    return candidates[0];
+  }
+
+  const normalizedRestaurantName = normalizeText(restaurantName);
+
+  const matched = candidates.find(
+    (menu) => normalizeText(menu.restaurantId?.name) === normalizedRestaurantName
+  );
+
+  return matched || candidates[0];
+};
+
+const resolveRestaurantByName = async (restaurantName) => {
+  if (!restaurantName) return null;
+
+  const exact = await Restaurant.findOne({
+    name: { $regex: new RegExp(`^${escapeRegex(restaurantName)}$`, "i") },
+  }).lean();
+
+  if (exact) return exact;
+
+  const loose = await Restaurant.findOne({
+    name: { $regex: new RegExp(escapeRegex(restaurantName), "i") },
+  }).lean();
+
+  return loose || null;
+};
+
+const buildSnapshot = async (menuDoc, fallbackRestaurantName = "") => {
+  const menu = toPlainMenu(menuDoc);
+  let restaurant = menu?.restaurantId || null;
+
+  if (!restaurant && fallbackRestaurantName) {
+    restaurant = await resolveRestaurantByName(fallbackRestaurantName);
+  }
+
+  return {
+    menuName: menu?.name || "",
+    category: menu?.category || "",
+    majorCategory: menu?.majorCategory || "",
+    majorCategoryLabel: menu?.majorCategoryLabel || "",
+    price: menu?.price ?? null,
+    rating: menu?.rating ?? null,
+    isAvailable:
+      typeof menu?.isAvailable === "boolean" ? menu.isAvailable : true,
+    imageUrl: menu?.imageUrl || "",
+    imageGroupKey: menu?.imageGroupKey || "",
+    restaurantId: restaurant?._id || null,
+    restaurantName:
+      restaurant?.name ||
+      fallbackRestaurantName ||
+      "",
+    priceRange: restaurant?.priceRange || "",
+    distanceFromCampus: parseDistanceValue(
+      restaurant?.location?.distanceFromCampus ?? null
+    ),
+  };
 };
 
 /**
@@ -50,75 +180,71 @@ const serializeFavoriteListItem = (favorite) => {
  * POST /api/favorites
  */
 export const addFavorite = async (req, res) => {
-    try {
-        const { restaurantId } = req.body;
-        const userId = req.user._id;
+  try {
+    const { menuId, menuName, restaurantName } = req.body;
+    const userId = req.user._id;
 
-        if (!restaurantId) {
-            return errorResponse(res, "restaurantId is required");
-        }
-
-        if (!mongoose.Types.ObjectId.isValid(restaurantId)) {
-            return errorResponse(res, "Invalid restaurantId format");
-        }
-
-        const restaurant = await Restaurant.findById(restaurantId);
-
-        if (!restaurant) {
-            return errorResponse(res, "Restaurant not found", 404);
-        }
-
-        const existingFavorite = await Favorite.findOne({ userId, restaurantId });
-
-        if (existingFavorite) {
-            return errorResponse(res, "Restaurant is already in favorites", 409);
-        }
-
-        const favorite = await Favorite.create({
-            userId,
-            restaurantId
-        });
-
-        return successResponse(
-            res,
-            serializeFavorite(favorite),
-            "收藏成功"
-        );
-    } catch (error) {
-        if (error.code === 11000) {
-            return errorResponse(res, "Restaurant is already in favorites", 409);
-        }
-
-        return errorResponse(res, error.message, 500);
+    if (!menuId && !menuName) {
+      return errorResponse(res, "menuId or menuName is required");
     }
+
+    const menu = await resolveMenu({ menuId, menuName, restaurantName });
+
+    if (!menu) {
+      return errorResponse(res, "Menu item not found", 404);
+    }
+
+    const existingFavorite = await Favorite.findOne({
+      userId,
+      menuId: menu._id,
+    });
+
+    if (existingFavorite) {
+      return errorResponse(res, "Menu item is already in favorites", 409);
+    }
+
+    const favorite = await Favorite.create({
+      userId,
+      menuId: menu._id,
+      snapshot: await buildSnapshot(menu, restaurantName),
+    });
+
+    return successResponse(res, serializeFavorite(favorite), "收藏成功");
+  } catch (error) {
+    if (error.code === 11000) {
+      return errorResponse(res, "Menu item is already in favorites", 409);
+    }
+
+    return errorResponse(res, error.message, 500);
+  }
 };
 
 /**
  * 取消收藏
- * DELETE /api/favorites/:restaurantId
+ * DELETE /api/favorites/:menuId
  */
 export const removeFavorite = async (req, res) => {
-    try {
-        const { restaurantId } = req.params;
-        const userId = req.user._id;
+  try {
+    const { menuId } = req.params;
+    const userId = req.user._id;
 
-        if (!mongoose.Types.ObjectId.isValid(restaurantId)) {
-            return errorResponse(res, "Invalid restaurantId format");
-        }
-
-        const deletedFavorite = await Favorite.findOneAndDelete({
-            userId,
-            restaurantId
-        });
-
-        if (!deletedFavorite) {
-            return errorResponse(res, "Favorite not found", 404);
-        }
-
-        return successResponse(res, null, "已取消收藏");
-    } catch (error) {
-        return errorResponse(res, error.message, 500);
+    if (!mongoose.Types.ObjectId.isValid(menuId)) {
+      return errorResponse(res, "Invalid menuId format");
     }
+
+    const deletedFavorite = await Favorite.findOneAndDelete({
+      userId,
+      menuId,
+    });
+
+    if (!deletedFavorite) {
+      return errorResponse(res, "Favorite not found", 404);
+    }
+
+    return successResponse(res, null, "已取消收藏");
+  } catch (error) {
+    return errorResponse(res, error.message, 500);
+  }
 };
 
 /**
@@ -126,18 +252,15 @@ export const removeFavorite = async (req, res) => {
  * GET /api/favorites
  */
 export const getMyFavorites = async (req, res) => {
-    try {
-        const userId = req.user._id;
+  try {
+    const userId = req.user._id;
 
-        const favorites = await Favorite.find({ userId })
-            .sort({ savedAt: -1 })
-            .populate("restaurantId", "name rating priceRange location");
+    const favorites = await Favorite.find({ userId }).sort({ savedAt: -1 }).lean();
 
-        return successResponse(
-            res,
-            favorites.map(serializeFavoriteListItem)
-        );
-    } catch (error) {
-        return errorResponse(res, error.message, 500);
-    }
+    const serialized = favorites.map(serializeFavoriteListItem);
+
+    return successResponse(res, serialized);
+  } catch (error) {
+    return errorResponse(res, error.message, 500);
+  }
 };

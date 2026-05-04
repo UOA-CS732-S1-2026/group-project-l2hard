@@ -1,9 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Navbar from '../component/Navbar';
-import Search from '../component/Search';
+import QuickDecisionBar from '../component/QuickDecisionBar';
 import RecommendationCard from '../component/RecommendationCard';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
 import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
+import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../services/favoriteApi.js';
+import { isLoggedIn } from '../utils/auth.js';
+import { useToast } from '../hooks/useToast.js';
 import { getBrowserLocation, isValidLocation } from '../utils/location';
 
 const DEFAULT_CATEGORY_OPTIONS = [
@@ -21,12 +25,49 @@ const DEFAULT_DISTANCE_OPTIONS = [
   { value: '30', label: 'Within 30 min' },
 ];
 
+const BASE_SORT_OPTIONS = [
+  { value: 'recommended', label: 'Recommended' },
+];
+
+const getPriceSortLabel = (sortMode) => {
+  if (sortMode === 'price_low_high') return '$ ↑';
+  if (sortMode === 'price_high_low') return '$ ↓';
+  return '$ ↕';
+};
+
+const getNextPriceSortMode = (sortMode) => {
+  if (sortMode === 'price_low_high') return 'price_high_low';
+  return 'price_low_high';
+};
+
+const getOfferPrice = (offer) => {
+  const price = Number(offer?.price);
+  return Number.isFinite(price) ? price : Number.POSITIVE_INFINITY;
+};
+
+const sortHomepageOffers = (offers, sortMode) => {
+  const list = [...offers];
+
+
+  if (sortMode === 'price_low_high') {
+    return list.sort((a, b) => getOfferPrice(a) - getOfferPrice(b));
+  }
+
+  if (sortMode === 'price_high_low') {
+    return list.sort((a, b) => getOfferPrice(b) - getOfferPrice(a));
+  }
+
+  return list;
+};
+
 const buildPriceInfo = (offer) => ({
   isCombo: false,
   item1Price: null,
   item2Price: null,
   totalPrice: Number(offer.price),
-  displayText: Number.isFinite(Number(offer.price)) ? `$${Number(offer.price).toFixed(2)}` : 'Price unavailable',
+  displayText: Number.isFinite(Number(offer.price))
+    ? `$${Number(offer.price).toFixed(2)}`
+    : 'Price unavailable',
 });
 
 const buildRestaurants = (offer) => {
@@ -43,7 +84,17 @@ const buildRestaurants = (offer) => {
   ];
 };
 
+const normalizeDistanceValue = (rawDistance, fallback = '10') => {
+  const allowed = ['5', '10', '15', '20', '25', '30'];
+  const value = String(rawDistance ?? fallback);
+  return allowed.includes(value) ? value : fallback;
+};
+
 export default function Homepage() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const incomingContext = location.state || null;
+
   const [budget, setBudget] = useState(15);
   const [category, setCategory] = useState('noodles');
   const [distance, setDistance] = useState('10');
@@ -51,11 +102,89 @@ export default function Homepage() {
   const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
   const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
   const [currentOffers, setCurrentOffers] = useState([]);
+  const [sortMode, setSortMode] = useState('recommended');
   const [userLocation, setUserLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
+  const [savedMenuIds, setSavedMenuIds] = useState([]);
+  const [savingFavoriteIds, setSavingFavoriteIds] = useState([]);
+  const { showToast } = useToast();
+
+  const lastAppliedContextRef = useRef('');
+
+
+  const loadSavedMenuIds = async () => {
+    if (!isLoggedIn()) {
+      setSavedMenuIds([]);
+      return;
+    }
+
+    try {
+      const result = await getFavorites();
+      const menuIds = (Array.isArray(result?.data) ? result.data : [])
+        .map((item) => item?.menu?._id)
+        .filter(Boolean)
+        .map(String);
+      setSavedMenuIds([...new Set(menuIds)]);
+    } catch (favoriteError) {
+      console.error('Failed to load homepage favorites:', favoriteError);
+      setSavedMenuIds([]);
+    }
+  };
+
+  useEffect(() => {
+    loadSavedMenuIds();
+  }, []);
+
+  const handleHomepageFavoriteToggle = async (offer) => {
+    if (!isLoggedIn()) {
+      showToast('Please sign in to save favorites.', 'error');
+      navigate('/login');
+      return;
+    }
+
+    const menuId = offer?.menuId || offer?.id;
+    const menuName = offer?.name || '';
+    const restaurantName = offer?.restaurantName || '';
+
+    if (!menuId && !menuName) {
+      showToast('This recommendation does not have enough data to save.', 'error');
+      return;
+    }
+
+    const savingKey = String(menuId || menuName);
+    const alreadySaved = menuId ? savedMenuIds.includes(String(menuId)) : false;
+
+    try {
+      setSavingFavoriteIds((current) => [...current, savingKey]);
+
+      if (alreadySaved && menuId) {
+        await removeFavoriteByMenuId(menuId);
+        setSavedMenuIds((current) => current.filter((id) => id !== String(menuId)));
+        showToast('Removed from favorites.', 'success');
+        return;
+      }
+
+      await addFavoriteByMenuId({ menuId, menuName, restaurantName });
+      if (menuId) {
+        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
+      }
+      showToast('Added to favorites.', 'success');
+    } catch (favoriteError) {
+      const message = favoriteError.message || 'Failed to update favorite.';
+      if (/already/i.test(message) && menuId) {
+        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
+        showToast('Already saved in favorites.', 'success');
+      } else {
+        console.error('Failed to update homepage favorite:', favoriteError);
+        showToast(message, 'error');
+      }
+    } finally {
+      setSavingFavoriteIds((current) => current.filter((id) => id !== savingKey));
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -91,14 +220,19 @@ export default function Homepage() {
 
         if (!isMounted) return;
 
-        const nextCategoryOptions = data?.categoryOptions?.length
+        const rawCategoryOptions = data?.categoryOptions?.length
           ? data.categoryOptions
           : data?.cuisineOptions?.length
             ? data.cuisineOptions
             : DEFAULT_CATEGORY_OPTIONS;
+        const nextCategoryOptions = rawCategoryOptions.filter(
+          (option) => !String(option.id || '').toLowerCase().includes('salad') && !String(option.label || '').toLowerCase().includes('salad')
+        );
 
         setCategoryOptions(nextCategoryOptions);
-        setDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS);
+        setDistanceOptions(
+          data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS
+        );
         setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
 
         if (!nextCategoryOptions.some((option) => option.id === category)) {
@@ -110,7 +244,7 @@ export default function Homepage() {
         }
       } catch (loadError) {
         if (!isMounted) return;
-        setError(loadError.message || 'Failed to load homepage options.');
+        setError('Recommendations are temporarily unavailable. Please check that the backend server is running, then try again.');
       } finally {
         if (isMounted) setIsOptionsLoading(false);
       }
@@ -122,6 +256,28 @@ export default function Homepage() {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (isOptionsLoading || !incomingContext) return;
+
+    const contextKey = JSON.stringify(incomingContext);
+    if (lastAppliedContextRef.current === contextKey) return;
+    lastAppliedContextRef.current = contextKey;
+
+    const nextBudget = Number(incomingContext.budget);
+    const nextDistance = normalizeDistanceValue(incomingContext.distance, distance);
+    const nextCategory = incomingContext.category || incomingContext.cuisine || category;
+
+    if (Number.isFinite(nextBudget)) {
+      setBudget(nextBudget);
+    }
+
+    setDistance(nextDistance);
+
+    if (categoryOptions.some((option) => option.id === nextCategory)) {
+      setCategory(nextCategory);
+    }
+  }, [incomingContext, isOptionsLoading, categoryOptions, category, distance]);
 
   useEffect(() => {
     let isMounted = true;
@@ -138,7 +294,7 @@ export default function Homepage() {
       } catch (loadError) {
         if (!isMounted) return;
         setCurrentOffers([]);
-        setError(loadError.message || 'Failed to load food options.');
+        setError('Recommendations are temporarily unavailable. Please try again in a moment.');
       } finally {
         if (isMounted) setIsOffersLoading(false);
       }
@@ -158,13 +314,19 @@ export default function Homepage() {
     [categoryOptions, category]
   );
 
+  const sortedOffers = useMemo(
+    () => sortHomepageOffers(currentOffers, sortMode),
+    [currentOffers, sortMode]
+  );
+
   return (
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
       <div className="absolute inset-0 z-0 pointer-events-none">
         <img
           src="/menu-bg.png"
           className="absolute inset-0 w-full h-full object-cover opacity-90"
-          alt="bg"
+          alt=""
+          aria-hidden="true"
         />
       </div>
 
@@ -172,53 +334,115 @@ export default function Homepage() {
 
       <main className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 overflow-hidden z-10">
         <div className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
-          <div className="max-w-4xl mx-auto pb-4">
-            <div className="mb-6 md:mb-10">
-              <h2 className="text-xl md:text-2xl font-bold text-stone-800">
-                Hi there! 👋
-              </h2>
-              <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
-                Let&apos;s find your perfect meal around UoA.
+          <div className="max-w-6xl mx-auto pb-4">
+            <section className="mb-8 rounded-[2rem] border border-orange-100/80 bg-white/72 p-6 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-8">
+              <p className="mb-3 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
+                Forkcast around UoA
               </p>
-            </div>
+              <h1 className="max-w-3xl text-4xl font-black leading-tight text-stone-900 md:text-5xl">
+                Find your next meal in seconds.
+              </h1>
+              <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
+                Tell Forkcast your budget, food mood, and walking time. Get grounded recommendations from real menu data.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <a href="/chat" className="rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-orange-700">
+                  Ask Forkcast
+                </a>
+                <a href="#quick-finder" className="rounded-2xl border border-orange-200 bg-orange-50 px-5 py-3 text-sm font-black text-orange-700 transition hover:bg-orange-100">
+                  Try quick decision
+                </a>
+              </div>
+            </section>
 
-            <h1 className="text-3xl md:text-5xl font-serif text-stone-800 italic leading-tight mb-8 md:mb-12">
-              "I have <span className="text-orange-600 font-bold">${budget}</span>
-              <br className="hidden sm:block" />
-              and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
-            </h1>
+            <section id="quick-finder" className="mb-6">
+              <div className="mb-4">
+                <h2 className="text-xl md:text-2xl font-bold text-stone-800">
+                  Quick meal decision 👋
+                </h2>
+                <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
+                  Choose your budget, food mood, and walking time. Forkcast will pick nearby options from real menu data.
+                </p>
+              </div>
 
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
-              <span className="rounded-full border border-orange-100 bg-white/80 px-3 py-1 shadow-sm">
-                {locationStatus === 'ready'
-                  ? '📍 Using your location for distance'
-                  : locationStatus === 'loading'
-                    ? '📍 Checking your location...'
-                    : '📍 Distance falls back to campus'}
-              </span>
-              {locationStatus !== 'ready' ? (
+              <h3 className="text-3xl md:text-4xl text-stone-800 italic leading-tight mb-8 md:mb-10">
+                "I have <span className="text-orange-600 font-bold">${budget}</span>
+                <br className="hidden sm:block" />
+                and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
+              </h3>
+            </section>
+
+            <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
+                <span className="rounded-full border border-orange-100 bg-white/85 px-3 py-1 shadow-sm backdrop-blur-sm">
+                  {locationStatus === 'ready'
+                    ? '📍 Using your location for distance'
+                    : locationStatus === 'loading'
+                      ? '📍 Checking your location...'
+                      : '📍 Distance falls back to campus'}
+                </span>
+                {locationStatus !== 'ready' ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setLocationStatus('loading');
+                      const result = await getBrowserLocation();
+                      if (isValidLocation(result.location)) {
+                        setUserLocation(result.location);
+                        setLocationStatus('ready');
+                      } else {
+                        setUserLocation(null);
+                        setLocationStatus('unavailable');
+                      }
+                    }}
+                    className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                  >
+                    Use my location
+                  </button>
+                ) : null}
+              </div>
+
+              <div className="flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-orange-100/90 bg-white/85 p-1.5 shadow-sm backdrop-blur-md">
+                <span className="shrink-0 px-2 text-[11px] font-black uppercase tracking-[0.18em] text-stone-400">
+                  Sort
+                </span>
+                {BASE_SORT_OPTIONS.map((option) => {
+                  const isActive = sortMode === option.value;
+
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => setSortMode(option.value)}
+                      className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition ${
+                        isActive
+                          ? 'bg-orange-600 text-white shadow-md shadow-orange-200/80'
+                          : 'bg-orange-50/80 text-stone-600 hover:bg-orange-100 hover:text-orange-700'
+                      }`}
+                      aria-pressed={isActive}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
                 <button
                   type="button"
-                  onClick={async () => {
-                    setLocationStatus('loading');
-                    const result = await getBrowserLocation();
-                    if (isValidLocation(result.location)) {
-                      setUserLocation(result.location);
-                      setLocationStatus('ready');
-                    } else {
-                      setUserLocation(null);
-                      setLocationStatus('unavailable');
-                    }
-                  }}
-                  className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                  onClick={() => setSortMode((current) => getNextPriceSortMode(current))}
+                  className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-black transition ${
+                    sortMode === 'price_low_high' || sortMode === 'price_high_low'
+                      ? 'bg-orange-600 text-white shadow-md shadow-orange-200/80'
+                      : 'bg-orange-50/80 text-stone-600 hover:bg-orange-100 hover:text-orange-700'
+                  }`}
+                  aria-pressed={sortMode === 'price_low_high' || sortMode === 'price_high_low'}
+                  title="Sort by price"
                 >
-                  Use my location
+                  {getPriceSortLabel(sortMode)}
                 </button>
-              ) : null}
+              </div>
             </div>
 
             {error ? (
-              <div className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
+              <div role="alert" className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
                 {error}
               </div>
             ) : null}
@@ -226,12 +450,16 @@ export default function Homepage() {
             <div className="flex flex-col gap-6 md:gap-8 relative z-10">
               {isOffersLoading ? (
                 Array.from({ length: 3 }).map((_, index) => (
-                  <div key={index} className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm" />
+                  <div
+                    key={index}
+                    className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm"
+                  />
                 ))
               ) : currentOffers.length > 0 ? (
-                currentOffers.map((offer) => (
+                sortedOffers.map((offer) => (
                   <RecommendationCard
                     key={offer.id}
+                    id={offer.menuId || offer.id}
                     dish={offer.name}
                     title={offer.name}
                     reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
@@ -247,12 +475,15 @@ export default function Homepage() {
                       distanceLabel: offer.distanceLabel || offer.distance,
                       distanceMinutes: offer.distanceMinutes,
                     }))}
+                    isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
+                    isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
+                    onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
                   />
                 ))
               ) : (
                 <div className="text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
                   <span className="text-2xl md:text-3xl block mb-2 md:mb-3">🥺</span>
-                  No matching menu items found. Try increasing your budget or walking time.
+                  No perfect match yet. Try a higher budget, longer walking time, or another food type.
                 </div>
               )}
             </div>
@@ -260,7 +491,7 @@ export default function Homepage() {
         </div>
 
         <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-white/85 backdrop-blur-2xl border-t border-orange-100/80 shadow-[0_-20px_50px_rgba(249,115,22,0.1)] z-50">
-          <Search
+          <QuickDecisionBar
             budget={budget}
             setBudget={setBudget}
             category={category}

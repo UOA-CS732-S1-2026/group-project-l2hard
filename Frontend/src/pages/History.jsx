@@ -1,247 +1,136 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  Clock3,
-  History as HistoryIcon,
-  MessageCircle,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Trash2,
-  Wallet,
-} from 'lucide-react';
-import Navbar from '../component/Navbar';
+import { History as HistoryIcon, MessageCircle, Trash2 } from 'lucide-react';
+import AppShell from '../component/layout/AppShell.jsx';
+import PageHeader from '../component/layout/PageHeader.jsx';
+import ActionButton from '../component/ui/ActionButton.jsx';
+import SurfaceCard from '../component/ui/SurfaceCard.jsx';
+import { deleteConversation, getConversations } from '../services/conversationApi.js';
 
-const historyItems = [
-  {
-    id: 'hist-1',
-    type: 'Search',
-    title: 'Salad under $15',
-    detail: 'Within 10 minutes, focused on lighter lunch options.',
-    time: 'Today, 12:20 PM',
-    budget: 15,
-    cuisine: 'salad',
-    distance: '10',
-  },
-  {
-    id: 'hist-2',
-    type: 'Chat',
-    title: 'Best warm meal before evening class',
-    detail: 'Compared pasta, noodles, and burger options for filling value.',
-    time: 'Yesterday, 5:45 PM',
-    budget: 18,
-    cuisine: 'noodles',
-    distance: '15',
-  },
-  {
-    id: 'hist-3',
-    type: 'Search',
-    title: 'Drinks under $10',
-    detail: 'Quick cafe choices near the library.',
-    time: 'Apr 26, 10:05 AM',
-    budget: 10,
-    cuisine: 'drinks',
-    distance: '5',
-  },
-  {
-    id: 'hist-4',
-    type: 'Chat',
-    title: 'Cheap sushi recommendations',
-    detail: 'Asked Forkcast for portable food with good protein.',
-    time: 'Apr 24, 1:15 PM',
-    budget: 20,
-    cuisine: 'sushi',
-    distance: '10',
-  },
-];
+const CONVERSATIONS_UPDATED_EVENT = 'forkcast:conversations-updated';
+const filters = ['All', 'Chat'];
 
-const filters = ['All', 'Search', 'Chat'];
+const formatDate = (value) => {
+  if (!value) return 'Unknown time';
+  return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+};
 
 export default function History() {
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState('All');
-  const [hiddenIds, setHiddenIds] = useState([]);
+  const [items, setItems] = useState([]);
+  const [status, setStatus] = useState('loading');
+  const [error, setError] = useState('');
 
   const visibleHistory = useMemo(
-    () =>
-      historyItems.filter(
-        (item) =>
-          !hiddenIds.includes(item.id) &&
-          (activeFilter === 'All' || item.type === activeFilter)
-      ),
-    [activeFilter, hiddenIds]
+    () => items.filter((item) => activeFilter === 'All' || item.type === activeFilter),
+    [activeFilter, items]
   );
 
-  const reuseContext = (item) => ({
-    budget: item.budget,
-    cuisine: item.cuisine,
-    distance: item.distance,
-  });
+  const loadHistory = async () => {
+    try {
+      setStatus('loading');
+      const result = await getConversations();
+      setItems(result?.data || []);
+      setError('');
+      setStatus('ready');
+    } catch (loadError) {
+      setError(loadError.message || 'Failed to load history.');
+      setStatus('error');
+    }
+  };
+
+  useEffect(() => {
+    loadHistory();
+  }, []);
+
+  const handleContinue = (id) => {
+    navigate('/chat', { state: { conversationId: id } });
+  };
+
+  const handleDelete = async (event, id) => {
+    event.stopPropagation();
+
+    try {
+      await deleteConversation(id);
+      setItems((current) => current.filter((item) => item.id !== id));
+      window.dispatchEvent(new Event(CONVERSATIONS_UPDATED_EVENT));
+    } catch (deleteError) {
+      setError(deleteError.message || 'Failed to delete conversation.');
+    }
+  };
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] md:flex-row">
-      <div className="pointer-events-none absolute inset-0 z-0">
-        <img src="/menu-bg.png" className="h-full w-full object-cover opacity-90" alt="background" />
+    <AppShell width="content">
+      <PageHeader
+        eyebrow="Your Food Hub"
+        title="History"
+        description="Review past AI food decisions and continue from previous context."
+        action={
+          <ActionButton type="button" onClick={() => navigate('/chat')}>
+            <MessageCircle size={18} /> Open Chat
+          </ActionButton>
+        }
+      />
+
+      <SurfaceCard className="mb-4">
+        <HistoryIcon className="mb-2 text-orange-600" size={22} />
+        <p className="text-2xl font-black text-stone-900">{visibleHistory.length}</p>
+        <p className="text-xs font-black uppercase tracking-widest text-stone-400">Visible Items</p>
+      </SurfaceCard>
+
+      <div className="mb-5 flex gap-2">
+        {filters.map((filter) => (
+          <button
+            key={filter}
+            type="button"
+            onClick={() => setActiveFilter(filter)}
+            className={`rounded-full px-4 py-2 text-sm font-black transition ${activeFilter === filter ? 'bg-orange-600 text-white' : 'bg-white/80 text-stone-600'}`}
+          >
+            {filter}
+          </button>
+        ))}
       </div>
 
-      <Navbar />
+      {error ? <p className="mb-4 rounded-2xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{error}</p> : null}
+      {status === 'loading' ? <p className="rounded-2xl bg-white/80 p-5 font-bold text-stone-600">Loading history...</p> : null}
+      {status !== 'loading' && visibleHistory.length === 0 ? <p className="rounded-2xl bg-white/80 p-5 font-bold text-stone-600">No saved conversations yet.</p> : null}
 
-      <main className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 md:p-8">
-        <section className="mx-auto max-w-5xl pb-10">
-          <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <p className="mb-2 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
-                Your Kitchen
-              </p>
-              <h1 className="font-serif text-4xl font-black tracking-tight text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
-                History
-              </h1>
-              <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-                Review past searches and chat decisions, then restart the same food context when the day gets busy.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => navigate('/chat')}
-              className="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#f9844a] px-5 py-3 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-orange-700 active:scale-95"
-            >
-              <MessageCircle size={18} />
-              Open Chat
-            </button>
-          </div>
-
-          <div className="mb-4 grid gap-3 md:grid-cols-3">
-            <div className="rounded-2xl border border-orange-100/80 bg-white/78 p-4 shadow-sm backdrop-blur-xl">
-              <HistoryIcon className="mb-2 text-orange-600" size={22} />
-              <p className="text-2xl font-black text-stone-900">{visibleHistory.length}</p>
-              <p className="text-xs font-black uppercase tracking-widest text-stone-400">Visible Items</p>
-            </div>
-            <div className="rounded-2xl border border-orange-100/80 bg-white/78 p-4 shadow-sm backdrop-blur-xl">
-              <Search className="mb-2 text-teal-600" size={22} />
-              <p className="text-2xl font-black text-stone-900">
-                {visibleHistory.filter((item) => item.type === 'Search').length}
-              </p>
-              <p className="text-xs font-black uppercase tracking-widest text-stone-400">Searches</p>
-            </div>
-            <div className="rounded-2xl border border-orange-100/80 bg-white/78 p-4 shadow-sm backdrop-blur-xl">
-              <Sparkles className="mb-2 text-amber-500" size={22} />
-              <p className="text-2xl font-black text-stone-900">
-                {visibleHistory.filter((item) => item.type === 'Chat').length}
-              </p>
-              <p className="text-xs font-black uppercase tracking-widest text-stone-400">AI Chats</p>
-            </div>
-          </div>
-
-          <div className="mb-4 flex flex-wrap gap-2">
-            {filters.map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setActiveFilter(filter)}
-                className={`rounded-full border px-4 py-2 text-sm font-black transition active:scale-95 ${
-                  activeFilter === filter
-                    ? 'border-orange-200 bg-orange-100 text-orange-800 shadow-sm'
-                    : 'border-white/70 bg-white/65 text-stone-500 hover:bg-white'
-                }`}
-              >
-                {filter}
-              </button>
-            ))}
-          </div>
-
-          <div className="rounded-[1.5rem] border border-orange-100/80 bg-[#fff9ed]/92 p-4 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-5">
-            {visibleHistory.length ? (
-              <div className="space-y-3">
-                {visibleHistory.map((item) => (
-                  <article
-                    key={item.id}
-                    className="grid gap-4 rounded-2xl border border-white/70 bg-white/68 p-4 shadow-sm transition hover:-translate-y-0.5 hover:bg-white md:grid-cols-[1fr_auto] md:items-center"
-                  >
-                    <div className="flex gap-4">
-                      <div
-                        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${
-                          item.type === 'Chat'
-                            ? 'bg-orange-100 text-orange-700'
-                            : 'bg-teal-50 text-teal-700'
-                        }`}
-                      >
-                        {item.type === 'Chat' ? <MessageCircle size={22} /> : <Search size={22} />}
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-black text-stone-600">
-                            {item.type}
-                          </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-bold text-stone-400">
-                            <Clock3 size={13} />
-                            {item.time}
-                          </span>
-                        </div>
-                        <h2 className="mt-2 text-xl font-black text-stone-950">{item.title}</h2>
-                        <p className="mt-1 text-sm font-semibold leading-6 text-stone-600">{item.detail}</p>
-
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-3 py-1 text-xs font-black text-orange-700">
-                            <Wallet size={13} /> ${item.budget}
-                          </span>
-                          <span className="rounded-full bg-lime-50 px-3 py-1 text-xs font-black text-lime-700">
-                            {item.cuisine}
-                          </span>
-                          <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-black text-teal-700">
-                            {item.distance} min
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="flex gap-2 md:flex-col">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          navigate(item.type === 'Chat' ? '/chat' : '/', {
-                            state: reuseContext(item),
-                          })
-                        }
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#f8961e] px-4 py-2.5 text-sm font-black text-white shadow-md transition hover:-translate-y-0.5 hover:bg-[#f3722c] active:scale-95 md:flex-none"
-                      >
-                        <RotateCcw size={16} />
-                        Reuse
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setHiddenIds((current) => [...current, item.id])}
-                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-2xl border border-stone-100 bg-white/70 px-4 py-2.5 text-sm font-black text-stone-500 transition hover:-translate-y-0.5 hover:text-rose-500 active:scale-95 md:flex-none"
-                      >
-                        <Trash2 size={16} />
-                        Hide
-                      </button>
-                    </div>
-                  </article>
-                ))}
+      <div className="grid gap-3">
+        {visibleHistory.map((item) => (
+          <SurfaceCard
+            key={item.id}
+            as="article"
+            onClick={() => handleContinue(item.id)}
+            className="cursor-pointer transition hover:-translate-y-0.5 hover:border-orange-200 hover:bg-white/95"
+          >
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-black uppercase tracking-widest text-orange-700">{item.type}</span>
+                <h2 className="mt-3 text-xl font-black text-stone-900">{item.title}</h2>
+                <p className="mt-1 text-sm font-semibold text-stone-500">{item.lastMessage || 'No preview available.'}</p>
+                <p className="mt-2 text-xs font-black uppercase tracking-widest text-stone-400">{formatDate(item.updatedAt || item.createdAt)}</p>
               </div>
-            ) : (
-              <div className="p-8 text-center">
-                <HistoryIcon className="mx-auto mb-3 text-orange-500" size={34} />
-                <h2 className="text-2xl font-black text-stone-900">No history in this view</h2>
-                <p className="mt-2 text-sm font-semibold text-stone-500">
-                  Switch filters or start a new search from the homepage.
-                </p>
-                <button
+
+              <div className="flex flex-wrap gap-2">
+                <ActionButton
                   type="button"
-                  onClick={() => navigate('/')}
-                  className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl border border-orange-200 bg-white/70 px-5 py-3 text-sm font-black text-orange-700 transition hover:-translate-y-0.5 hover:bg-orange-50 active:scale-95"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    handleContinue(item.id);
+                  }}
+                  className="px-4 py-2"
                 >
-                  Go Home
-                  <ArrowRight size={17} />
-                </button>
+                  <MessageCircle size={16} /> Continue
+                </ActionButton>
+                <ActionButton type="button" variant="danger" onClick={(event) => handleDelete(event, item.id)} className="px-4 py-2">
+                  <Trash2 size={16} /> Delete
+                </ActionButton>
               </div>
-            )}
-          </div>
-        </section>
-      </main>
-    </div>
+            </div>
+          </SurfaceCard>
+        ))}
+      </div>
+    </AppShell>
   );
 }

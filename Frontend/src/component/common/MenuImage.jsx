@@ -49,7 +49,7 @@ export default function MenuImage({
   return (
     <img
       src={currentSrc}
-      alt={alt || 'Menu item'}
+      alt={alt ?? ''}
       onError={() => {
         setCandidateIndex((current) => {
           const nextIndex = current + 1;

@@ -7,6 +7,9 @@ import restaurantRouter from './restaurant.route.js';
 import menuRouter from './menu.route.js';
 import profileRouter from './profile.route.js';
 import favoriteRouter from './favorite.route.js';
+import adminRoutes from './admin.routes.js';
+import conversationRoutes from './conversation.routes.js';
+import feedbackRoutes from './feedback.routes.js';
 
 const router = express.Router();
 
@@ -30,4 +33,7 @@ router.use('/menus', menuRouter);
 
 router.use('/profile', profileRouter);
 router.use('/favorites', favoriteRouter);
+router.use('/feedback', feedbackRoutes);
+router.use('/conversations', conversationRoutes);
+router.use('/admin', adminRoutes);
 export default router;

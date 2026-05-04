@@ -15,8 +15,19 @@ import {
   connectMemoryDb,
   disconnectMemoryDb,
 } from './helpers/memoryDb.js';
-import { createTestRestaurant, createTestUser } from './helpers/fixtures.js';
+import {
+  createTestMenu,
+  createTestRestaurant,
+  createTestUser,
+} from './helpers/fixtures.js';
 import { authHeader, createTokenForUser } from './helpers/auth.js';
+
+const createRestaurantWithMenu = async (restaurantOverrides = {}, menuOverrides = {}) => {
+  const restaurant = await createTestRestaurant(restaurantOverrides);
+  const menu = await createTestMenu(restaurant._id, menuOverrides);
+
+  return { restaurant, menu };
+};
 
 describe('Favorites API', () => {
   beforeAll(async () => {
@@ -38,22 +49,22 @@ describe('Favorites API', () => {
     expect(response.body.msg).toBe('Missing or invalid authorization header');
   });
 
-  it('should add a restaurant to favorites', async () => {
+  it('should add a menu item to favorites', async () => {
     const user = await createTestUser();
-    const restaurant = await createTestRestaurant();
+    const { menu } = await createRestaurantWithMenu();
     const token = createTokenForUser(user);
 
     const response = await request(app)
       .post('/api/favorites')
       .set(authHeader(token))
-      .send({ restaurantId: restaurant._id });
+      .send({ menuId: menu._id });
 
     expect(response.status).toBe(200);
     expect(response.body.msg).toBe('收藏成功');
-    expect(String(response.body.data.restaurantId)).toBe(String(restaurant._id));
+    expect(String(response.body.data.menuId)).toBe(String(menu._id));
   });
 
-  it('should return 400 when restaurantId is missing', async () => {
+  it('should return 400 when menuId is missing', async () => {
     const user = await createTestUser();
     const token = createTokenForUser(user);
 
@@ -63,60 +74,63 @@ describe('Favorites API', () => {
       .send({});
 
     expect(response.status).toBe(400);
-    expect(response.body.msg).toBe('restaurantId is required');
+    expect(response.body.msg).toBe('menuId is required');
   });
 
-  it('should return 400 when restaurantId format is invalid', async () => {
+  it('should return 400 when menuId format is invalid', async () => {
     const user = await createTestUser();
     const token = createTokenForUser(user);
 
     const response = await request(app)
       .post('/api/favorites')
       .set(authHeader(token))
-      .send({ restaurantId: 'bad-id' });
+      .send({ menuId: 'bad-id' });
 
     expect(response.status).toBe(400);
-    expect(response.body.msg).toBe('Invalid restaurantId format');
+    expect(response.body.msg).toBe('Invalid menuId format');
   });
 
-  it('should return 404 when restaurant does not exist', async () => {
+  it('should return 404 when menu item does not exist', async () => {
     const user = await createTestUser();
     const token = createTokenForUser(user);
-    const missingRestaurantId = new mongoose.Types.ObjectId();
+    const missingMenuId = new mongoose.Types.ObjectId();
 
     const response = await request(app)
       .post('/api/favorites')
       .set(authHeader(token))
-      .send({ restaurantId: missingRestaurantId });
+      .send({ menuId: missingMenuId });
 
     expect(response.status).toBe(404);
-    expect(response.body.msg).toBe('Restaurant not found');
+    expect(response.body.msg).toBe('Menu item not found');
   });
 
-  it('should return 409 when restaurant is already favorited', async () => {
+  it('should return 409 when menu item is already favorited', async () => {
     const user = await createTestUser();
-    const restaurant = await createTestRestaurant();
+    const { menu } = await createRestaurantWithMenu();
     const token = createTokenForUser(user);
 
     await request(app)
       .post('/api/favorites')
       .set(authHeader(token))
-      .send({ restaurantId: restaurant._id });
+      .send({ menuId: menu._id });
 
     const response = await request(app)
       .post('/api/favorites')
       .set(authHeader(token))
-      .send({ restaurantId: restaurant._id });
+      .send({ menuId: menu._id });
 
     expect(response.status).toBe(409);
-    expect(response.body.msg).toBe('Restaurant is already in favorites');
+    expect(response.body.msg).toBe('Menu item is already in favorites');
   });
 
-  it('should return current user favorites with restaurant summary', async () => {
+  it('should return current user favorites with menu and restaurant summary', async () => {
     const user = await createTestUser();
-    const restaurant = await createTestRestaurant({ name: 'Favorite Sushi' });
+    const { restaurant, menu } = await createRestaurantWithMenu(
+      { name: 'Favorite Sushi' },
+      { name: 'Salmon Nigiri', category: 'sushi', price: 9.5 }
+    );
     const token = createTokenForUser(user);
-    await Favorite.create({ userId: user._id, restaurantId: restaurant._id });
+    await Favorite.create({ userId: user._id, menuId: menu._id });
 
     const response = await request(app)
       .get('/api/favorites')
@@ -124,17 +138,52 @@ describe('Favorites API', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data).toHaveLength(1);
-    expect(response.body.data[0].restaurant.name).toBe('Favorite Sushi');
+    expect(response.body.data[0].menu.name).toBe('Salmon Nigiri');
+    expect(response.body.data[0].menu.category).toBe('sushi');
+    expect(response.body.data[0].menu.price).toBe(9.5);
+    expect(response.body.data[0].menu.restaurant.name).toBe('Favorite Sushi');
+    expect(String(response.body.data[0].menu.restaurantId)).toBe(String(restaurant._id));
+  });
+
+  it('should only return favorites for the current user', async () => {
+    const currentUser = await createTestUser({
+      username: 'currentuser',
+      email: 'current@example.com',
+    });
+    const otherUser = await createTestUser({
+      username: 'otheruser',
+      email: 'other@example.com',
+    });
+    const { menu: currentMenu } = await createRestaurantWithMenu(
+      { name: 'Current User Cafe' },
+      { name: 'Current User Bowl' }
+    );
+    const { menu: otherMenu } = await createRestaurantWithMenu(
+      { name: 'Other User Cafe' },
+      { name: 'Other User Bowl' }
+    );
+    const token = createTokenForUser(currentUser);
+
+    await Favorite.create({ userId: currentUser._id, menuId: currentMenu._id });
+    await Favorite.create({ userId: otherUser._id, menuId: otherMenu._id });
+
+    const response = await request(app)
+      .get('/api/favorites')
+      .set(authHeader(token));
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toHaveLength(1);
+    expect(response.body.data[0].menu.name).toBe('Current User Bowl');
   });
 
   it('should remove a favorite', async () => {
     const user = await createTestUser();
-    const restaurant = await createTestRestaurant();
+    const { menu } = await createRestaurantWithMenu();
     const token = createTokenForUser(user);
-    await Favorite.create({ userId: user._id, restaurantId: restaurant._id });
+    await Favorite.create({ userId: user._id, menuId: menu._id });
 
     const response = await request(app)
-      .delete(`/api/favorites/${restaurant._id}`)
+      .delete(`/api/favorites/${menu._id}`)
       .set(authHeader(token));
 
     expect(response.status).toBe(200);
@@ -144,16 +193,53 @@ describe('Favorites API', () => {
     expect(favoriteCount).toBe(0);
   });
 
-  it('should return 404 when removing missing favorite', async () => {
+  it('should return 400 when deleting with an invalid menuId', async () => {
     const user = await createTestUser();
-    const restaurant = await createTestRestaurant();
     const token = createTokenForUser(user);
 
     const response = await request(app)
-      .delete(`/api/favorites/${restaurant._id}`)
+      .delete('/api/favorites/bad-id')
+      .set(authHeader(token));
+
+    expect(response.status).toBe(400);
+    expect(response.body.msg).toBe('Invalid menuId format');
+  });
+
+  it('should return 404 when removing missing favorite', async () => {
+    const user = await createTestUser();
+    const { menu } = await createRestaurantWithMenu();
+    const token = createTokenForUser(user);
+
+    const response = await request(app)
+      .delete(`/api/favorites/${menu._id}`)
       .set(authHeader(token));
 
     expect(response.status).toBe(404);
     expect(response.body.msg).toBe('Favorite not found');
+  });
+
+  it("should not remove another user's favorite", async () => {
+    const owner = await createTestUser({
+      username: 'owneruser',
+      email: 'owner@example.com',
+    });
+    const otherUser = await createTestUser({
+      username: 'otheruser',
+      email: 'other@example.com',
+    });
+    const { menu } = await createRestaurantWithMenu();
+    const otherToken = createTokenForUser(otherUser);
+
+    await Favorite.create({ userId: owner._id, menuId: menu._id });
+
+    const response = await request(app)
+      .delete(`/api/favorites/${menu._id}`)
+      .set(authHeader(otherToken));
+
+    expect(response.status).toBe(404);
+    expect(response.body.msg).toBe('Favorite not found');
+
+    const ownerFavoriteCount = await Favorite.countDocuments({ userId: owner._id });
+    expect(ownerFavoriteCount).toBe(1);
   });
 });

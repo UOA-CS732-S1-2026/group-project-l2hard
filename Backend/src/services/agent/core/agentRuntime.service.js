@@ -108,6 +108,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
     toolsUsed: plan.toolsRequired,
   });
 
+  response.conversationId = memoryResult?.conversationId || null;
   response.aiMeta = buildAiMeta({
     plan,
     trace: finishedTrace,
