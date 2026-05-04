@@ -9,7 +9,7 @@ export default function PageHeader({ eyebrow, title, description, action, childr
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-2xl rounded-2xl bg-white/72 px-3 py-2 text-sm font-semibold leading-6 text-stone-600 shadow-sm ring-1 ring-white/60 backdrop-blur-sm md:text-base">
+          <p className="mt-2 max-w-2xl rounded-xl bg-[#fff7e8]/38 px-2.5 py-1.5 text-sm font-semibold leading-6 text-stone-700 ring-1 ring-white/35 backdrop-blur-[2px] [text-shadow:0_1px_0_rgba(255,255,255,0.85)] md:text-base">
             {description}
           </p>
         ) : null}

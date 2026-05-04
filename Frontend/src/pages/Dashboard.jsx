@@ -30,6 +30,12 @@ const DEFAULT_PROFILE = {
   selectedFoods: ['Noodles', 'Rice', 'Drinks'],
 };
 
+const normalizeDistanceMinutes = (value, fallback = DEFAULT_PROFILE.defaultDistance) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return fallback;
+  return numeric > 60 ? Math.round(numeric / 100) : numeric;
+};
+
 const formatDate = (value) => {
   if (!value) return 'Recently';
   return new Date(value).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
@@ -48,9 +54,12 @@ const normalizeFavorite = (item) => {
   };
 };
 
-const StatCard = ({ icon: Icon, label, value }) => (
-  <div className="rounded-3xl border border-white/55 bg-gradient-to-br from-[#fffaf1]/88 via-white/78 to-[#ffe9d2]/58 p-5 shadow-[0_18px_45px_-34px_rgba(93,64,55,0.55)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-orange-200/70 hover:shadow-[0_22px_55px_-34px_rgba(93,64,55,0.65)]">
-    <div className="flex items-center gap-4">
+const StatCard = ({ icon: Icon, label, value, emoji }) => (
+  <div className="relative overflow-hidden rounded-3xl border border-white/55 bg-gradient-to-br from-[#fffaf1]/88 via-white/78 to-[#ffe9d2]/58 p-5 shadow-[0_18px_45px_-34px_rgba(93,64,55,0.55)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-orange-200/70 hover:shadow-[0_22px_55px_-34px_rgba(93,64,55,0.65)]">
+    <span className="pointer-events-none absolute right-5 top-5 z-20 text-4xl drop-shadow-sm" aria-hidden="true">
+      {emoji}
+    </span>
+    <div className="relative z-10 flex items-center gap-4 pr-12">
       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/70 bg-[#fff3e6]/80 text-orange-600 shadow-inner">
         <Icon size={22} />
       </div>
@@ -62,10 +71,13 @@ const StatCard = ({ icon: Icon, label, value }) => (
   </div>
 );
 
-const InsightCard = ({ title, value }) => (
-  <div className="rounded-3xl border border-white/55 bg-gradient-to-br from-[#fffaf1]/86 via-white/74 to-[#f9ead8]/62 p-5 shadow-[0_18px_45px_-36px_rgba(93,64,55,0.52)] backdrop-blur-xl">
-    <p className="text-[11px] font-black uppercase tracking-[0.24em] text-orange-600/80">{title}</p>
-    <p className="mt-2 text-2xl font-black text-stone-950">{value}</p>
+const InsightCard = ({ title, value, emoji }) => (
+  <div className="relative overflow-hidden rounded-3xl border border-white/55 bg-gradient-to-br from-[#fffaf1]/86 via-white/74 to-[#f9ead8]/62 p-5 shadow-[0_18px_45px_-36px_rgba(93,64,55,0.52)] backdrop-blur-xl">
+    <span className="pointer-events-none absolute bottom-5 right-6 z-20 text-4xl drop-shadow-sm" aria-hidden="true">
+      {emoji}
+    </span>
+    <p className="relative z-10 text-[11px] font-black uppercase tracking-[0.24em] text-orange-600/80">{title}</p>
+    <p className="relative z-10 mt-2 pr-14 text-2xl font-black text-stone-950">{value}</p>
   </div>
 );
 
@@ -111,7 +123,7 @@ export default function Dashboard() {
 
           setProfile({
             defaultBudget: data.defaultBudget || DEFAULT_PROFILE.defaultBudget,
-            defaultDistance: data.defaultDistance || DEFAULT_PROFILE.defaultDistance,
+            defaultDistance: normalizeDistanceMinutes(data.defaultDistance),
             selectedFoods: profileFoods.length ? profileFoods : DEFAULT_PROFILE.selectedFoods,
           });
         }
@@ -150,7 +162,7 @@ export default function Dashboard() {
 
   const recentConversations = conversations.slice(0, 5);
   return (
-    <AppShell width="standard">
+    <AppShell width="standard" className="dashboard-cause-type">
       <PageHeader
         eyebrow="Food Hub"
         title="Dashboard"
@@ -166,16 +178,16 @@ export default function Dashboard() {
           {isLoading ? <p className="mb-4 rounded-2xl bg-white/80 p-4 text-sm font-bold text-stone-600">Loading your food dashboard...</p> : null}
 
           <div className="mb-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard icon={MessageSquareText} label="Chats" value={conversations.length} />
-            <StatCard icon={Heart} label="Favorites" value={favorites.length} />
-            <StatCard icon={Wallet} label="Budget" value={`$${profile.defaultBudget}`} />
-            <StatCard icon={Clock3} label="Walk" value={`${profile.defaultDistance} min`} />
+            <StatCard icon={MessageSquareText} label="Chats" value={conversations.length} emoji="💬" />
+            <StatCard icon={Heart} label="Favorites" value={favorites.length} emoji="🍱" />
+            <StatCard icon={Wallet} label="Budget" value={`$${profile.defaultBudget}`} emoji="💸" />
+            <StatCard icon={Clock3} label="Walk" value={`${profile.defaultDistance} min`} emoji="👟" />
           </div>
 
           <div className="mb-5 grid gap-4 lg:grid-cols-3">
-            <InsightCard title="Budget Style" value="Value-focused" />
-            <InsightCard title="Decision Pattern" value="Quick campus meals" />
-            <InsightCard title="Food Mood" value={foodMood} />
+            <InsightCard title="Budget Style" value="Value-focused" emoji="🥪" />
+            <InsightCard title="Decision Pattern" value="Quick campus meals" emoji="⚡" />
+            <InsightCard title="Food Mood" value={foodMood} emoji="🍜" />
           </div>
 
           <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
@@ -212,6 +224,7 @@ export default function Dashboard() {
                   </button>
                 )) : (
                   <div className="rounded-3xl border border-dashed border-orange-200/75 bg-[#fffdf8]/68 p-6 text-center text-sm font-bold text-stone-500">
+                    <span className="mb-2 block text-4xl" aria-hidden="true">🍽️</span>
                     Start a chat and your decisions will appear here.
                   </div>
                 )}
@@ -228,9 +241,12 @@ export default function Dashboard() {
                       key={prompt}
                       type="button"
                       onClick={() => handleQuickAsk(prompt)}
-                      className="rounded-2xl border border-orange-100/70 bg-[#fff6ea]/72 px-4 py-3 text-left text-sm font-black text-stone-700 shadow-inner transition hover:border-orange-200 hover:bg-[#ffefd9]/86"
+                      className="flex items-center gap-3 rounded-2xl border border-orange-100/70 bg-[#fff6ea]/72 px-4 py-3 text-left text-sm font-black text-stone-700 shadow-inner transition hover:border-orange-200 hover:bg-[#ffefd9]/86"
                     >
-                      {prompt}
+                      <span className="text-xl" aria-hidden="true">
+                        {prompt.includes('Lunch') ? '🥙' : prompt.includes('Drink') ? '🥤' : prompt.includes('Noodles') ? '🍜' : '🔥'}
+                      </span>
+                      <span>{prompt}</span>
                     </button>
                   ))}
                 </div>
