@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import CategoryScroller from './CategoryScroller';
 
 const fallbackDistanceOptions = [
   { value: '5', label: 'Within 5 min' },
@@ -43,15 +44,12 @@ export default function QuickDecisionBar({
 
   const safeDistanceOptions = distanceOptions.length ? distanceOptions : fallbackDistanceOptions;
 
-  const [isCategoryOpen, setIsCategoryOpen] = useState(false);
   const [isDistanceOpen, setIsDistanceOpen] = useState(false);
 
-  const categoryRef = useRef(null);
   const distanceRef = useRef(null);
 
   useEffect(() => {
     function handleClickOutside(event) {
-      if (categoryRef.current && !categoryRef.current.contains(event.target)) setIsCategoryOpen(false);
       if (distanceRef.current && !distanceRef.current.contains(event.target)) setIsDistanceOpen(false);
     }
     document.addEventListener('mousedown', handleClickOutside);
@@ -89,49 +87,11 @@ export default function QuickDecisionBar({
 
   return (
     <div className="w-full max-w-5xl mx-auto bg-white/80 backdrop-blur-2xl border border-white/60 rounded-[1.75rem] lg:rounded-[2.5rem] p-2.5 lg:p-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] grid grid-cols-2 lg:flex lg:flex-row items-center gap-2.5 lg:gap-3 box-border">
-      <div className="relative col-span-1 lg:w-48 min-w-0" ref={categoryRef}>
-        <div
-          onClick={() => setIsCategoryOpen(!isCategoryOpen)}
-          className={`w-full h-12 lg:h-14 px-3 lg:px-6 bg-amber-50 rounded-2xl lg:rounded-full border ${isCategoryOpen ? 'border-amber-300 shadow-inner' : 'border-amber-100'} flex items-center justify-between gap-1 lg:gap-3 cursor-pointer hover:bg-white hover:border-amber-200 transition-all select-none`}
-        >
-          <div className="flex items-center gap-1.5 lg:gap-3 min-w-0">
-            <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm transition-transform duration-300 hover:scale-110">
-              {currentCategory?.icon || '🍽️'}
-            </span>
-            <span className="font-extrabold text-stone-800 capitalize text-[13px] lg:text-sm truncate">
-              {currentCategory?.label || selectedCategory}
-            </span>
-          </div>
-          <span className={`text-[9px] text-amber-600 shrink-0 transition-transform duration-300 ${isCategoryOpen ? 'rotate-180' : ''}`}>
-            ▲
-          </span>
-        </div>
-
-        {isCategoryOpen && (
-          <div className="absolute bottom-[calc(100%+8px)] left-0 w-[220px] lg:w-64 bg-white/95 backdrop-blur-xl border border-stone-100 rounded-[1.25rem] shadow-xl p-2 z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
-            <ul className="flex flex-col gap-1 max-h-72 overflow-y-auto custom-scrollbar pr-1">
-              {safeCategoryOptions.map((item) => (
-                <li
-                  key={item.id}
-                  onClick={() => {
-                    setSelectedCategory(item.id);
-                    setIsCategoryOpen(false);
-                  }}
-                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl cursor-pointer font-bold text-[13px] lg:text-sm transition-all duration-200 ${
-                    selectedCategory === item.id
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'text-stone-600 hover:bg-amber-50 hover:text-amber-600'
-                  }`}
-                >
-                  <span className="text-lg">{item.icon || '🍽️'}</span>
-                  <span className="flex-1">{item.label}</span>
-                  {item.count ? <span className="text-[11px] text-stone-400">{item.count}</span> : null}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      <CategoryScroller
+        options={safeCategoryOptions}
+        selectedValue={selectedCategory}
+        onChange={setSelectedCategory}
+      />
 
       <div className="relative col-span-1 lg:w-56 min-w-0" ref={distanceRef}>
         <div

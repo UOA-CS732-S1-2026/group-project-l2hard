@@ -113,6 +113,14 @@ export default function Homepage() {
   const { showToast } = useToast();
 
   const lastAppliedContextRef = useRef('');
+  const offerScrollerRef = useRef(null);
+
+  const scrollOffers = (direction) => {
+    offerScrollerRef.current?.scrollBy({
+      left: direction * Math.min(window.innerWidth * 0.9, 520),
+      behavior: 'smooth',
+    });
+  };
 
 
   const loadSavedMenuIds = async () => {
@@ -441,47 +449,76 @@ export default function Homepage() {
               </div>
             </div>
 
+            {sortedOffers.length > 1 ? (
+              <div className="mb-3 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollOffers(-1)}
+                  className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-orange-100 bg-white/90 text-lg font-black text-orange-700 shadow-sm transition hover:bg-orange-50 active:scale-95"
+                  aria-label="Scroll recommendations left"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollOffers(1)}
+                  className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-orange-100 bg-white/90 text-lg font-black text-orange-700 shadow-sm transition hover:bg-orange-50 active:scale-95"
+                  aria-label="Scroll recommendations right"
+                >
+                  ›
+                </button>
+              </div>
+            ) : null}
+
             {error ? (
               <div role="alert" className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
                 {error}
               </div>
             ) : null}
 
-            <div className="flex flex-col gap-6 md:gap-8 relative z-10">
+            <div
+              ref={offerScrollerRef}
+              className="relative z-10 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-4 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:gap-6"
+              aria-label="Homepage recommendations"
+            >
               {isOffersLoading ? (
                 Array.from({ length: 3 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm"
+                    className="h-96 min-w-[86vw] animate-pulse snap-start rounded-[28px] bg-white/80 shadow-sm sm:min-w-[430px] lg:min-w-[520px]"
                   />
                 ))
               ) : currentOffers.length > 0 ? (
                 sortedOffers.map((offer) => (
-                  <RecommendationCard
+                  <div
                     key={offer.id}
-                    id={offer.menuId || offer.id}
-                    dish={offer.name}
-                    title={offer.name}
-                    reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
-                    fullReason={offer.suggestion}
-                    priceInfo={buildPriceInfo(offer)}
-                    heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
-                    heroImageKey={offer.imageGroupKey || offer.image_group_key}
-                    body={offer.suggestion}
-                    distanceLabel={offer.distanceLabel || offer.distance}
-                    distanceMinutes={offer.distanceMinutes}
-                    restaurants={buildRestaurants(offer).map((restaurant) => ({
-                      ...restaurant,
-                      distanceLabel: offer.distanceLabel || offer.distance,
-                      distanceMinutes: offer.distanceMinutes,
-                    }))}
-                    isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
-                    isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
-                    onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
-                  />
+                    className="min-w-[86vw] snap-start sm:min-w-[430px] lg:min-w-[520px] xl:min-w-[560px]"
+                  >
+                    <RecommendationCard
+                      id={offer.menuId || offer.id}
+                      dish={offer.name}
+                      title={offer.name}
+                      reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
+                      fullReason={offer.suggestion}
+                      priceInfo={buildPriceInfo(offer)}
+                      heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
+                      heroImageKey={offer.imageGroupKey || offer.image_group_key}
+                      body={offer.suggestion}
+                      distanceLabel={offer.distanceLabel || offer.distance}
+                      distanceMinutes={offer.distanceMinutes}
+                      restaurants={buildRestaurants(offer).map((restaurant) => ({
+                        ...restaurant,
+                        distanceLabel: offer.distanceLabel || offer.distance,
+                        distanceMinutes: offer.distanceMinutes,
+                      }))}
+                      isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
+                      isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
+                      onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
+                    />
+                  </div>
                 ))
               ) : (
-                <div className="text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
+                <div className="min-w-full text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
                   <span className="text-2xl md:text-3xl block mb-2 md:mb-3">🥺</span>
                   No perfect match yet. Try a higher budget, longer walking time, or another food type.
                 </div>
