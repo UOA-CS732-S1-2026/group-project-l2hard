@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Menu, PanelLeft } from 'lucide-react';
+import { Compass, History } from 'lucide-react';
 import PageChatComposer from '../component/chat/PageChatComposer.jsx';
 import PageChatMessages from '../component/chat/PageChatMessages.jsx';
 import PageChatSidebar from '../component/chat/PageChatSidebar.jsx';
@@ -103,7 +103,7 @@ export default function ChatInterface() {
                 aria-label={isSiteSidebarOpen ? 'Hide site navigation' : 'Show site navigation'}
                 title={isSiteSidebarOpen ? 'Hide site navigation' : 'Show site navigation'}
               >
-                <PanelLeft size={22} strokeWidth={2.5} />
+                <Compass size={22} strokeWidth={2.5} />
               </button>
 
               <button
@@ -113,7 +113,7 @@ export default function ChatInterface() {
                 aria-label={isSidebarOpen ? 'Hide recent chats' : 'Show recent chats'}
                 title={isSidebarOpen ? 'Hide recent chats' : 'Show recent chats'}
               >
-                <Menu size={22} strokeWidth={2.5} />
+                <History size={22} strokeWidth={2.5} />
               </button>
 
               <div className="min-w-0">

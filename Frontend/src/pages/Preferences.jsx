@@ -32,6 +32,8 @@ const BUDGET_OPTIONS = [
 
 const DEFAULT_FOODS = ['burger', 'noodles', 'drinks'];
 
+const DISTANCE_OPTIONS = [5, 10, 15, 20, 25, 30];
+
 const clampBudgetToSlider = (value) => {
   const numeric = Number(value);
 
@@ -57,6 +59,17 @@ const sliderToBudgetValue = (slider) => {
   }
 };
 
+
+const normalizeDistanceMinutes = (value) => {
+  const numeric = Number(value);
+
+  if (!Number.isFinite(numeric)) return 10;
+
+  // Backward-compatible support for older metre values saved by the previous UI.
+  const minutes = numeric > 60 ? Math.round(numeric / 100) : Math.round(numeric);
+  return Math.max(5, Math.min(30, minutes));
+};
+
 const getBudgetMeta = (budget) => {
   return BUDGET_OPTIONS.find((item) => item.value === Number(budget)) || BUDGET_OPTIONS[1];
 };
@@ -64,7 +77,7 @@ const getBudgetMeta = (budget) => {
 export default function Preferences() {
   const [selectedFoods, setSelectedFoods] = useState(DEFAULT_FOODS);
   const [budget, setBudget] = useState(2);
-  const [distance, setDistance] = useState(1000);
+  const [distance, setDistance] = useState(10);
   const [isEditing, setIsEditing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
@@ -107,7 +120,7 @@ export default function Preferences() {
         }
 
         if (profile.defaultDistance !== undefined && profile.defaultDistance !== null) {
-          setDistance(Number(profile.defaultDistance));
+          setDistance(normalizeDistanceMinutes(profile.defaultDistance));
         }
 
         setStatusMessage('Preferences loaded successfully.');
@@ -145,15 +158,7 @@ export default function Preferences() {
   };
 
   const handleDistanceChange = (value) => {
-    const numberValue = Number(value);
-
-    if (!Number.isFinite(numberValue)) {
-      setDistance(0);
-      return;
-    }
-
-    const safeValue = Math.max(100, Math.min(50000, numberValue));
-    setDistance(safeValue);
+    setDistance(normalizeDistanceMinutes(value));
   };
 
   const savePreferences = async () => {
@@ -179,7 +184,7 @@ export default function Preferences() {
 
   const resetPreferences = async () => {
     const defaultBudgetValue = 20;
-    const defaultDistanceValue = 1000;
+    const defaultDistanceValue = 10;
 
     setSelectedFoods(DEFAULT_FOODS);
     setBudget(clampBudgetToSlider(defaultBudgetValue));
@@ -282,7 +287,7 @@ export default function Preferences() {
                       <p className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">
                         Walking range
                       </p>
-                      <p className="text-2xl font-black text-stone-900">{distance}m</p>
+                      <p className="text-2xl font-black text-stone-900">{distance} min</p>
                     </div>
                   </div>
                   <p className="text-sm font-semibold text-stone-600">
@@ -414,19 +419,19 @@ export default function Preferences() {
                       <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-4">
                         <input
                           type="number"
-                          min="100"
-                          max="50000"
-                          step="100"
+                          min="5"
+                          max="30"
+                          step="1"
                           value={distance}
                           onChange={(event) => handleDistanceChange(event.target.value)}
                           className="min-w-0 flex-1 bg-transparent text-2xl font-black text-stone-900 outline-none"
                         />
-                        <span className="text-lg font-bold text-stone-500">m</span>
+                        <span className="text-lg font-bold text-stone-500">min</span>
                         <MapPin size={20} className="text-orange-500" />
                       </div>
 
                       <div className="flex flex-wrap gap-3">
-                        {[500, 1000, 2000, 5000].map((value) => (
+                        {DISTANCE_OPTIONS.map((value) => (
                           <button
                             key={value}
                             type="button"
@@ -437,13 +442,13 @@ export default function Preferences() {
                                 : 'border border-stone-200 bg-white text-stone-600 hover:border-orange-200 hover:text-orange-700'
                             }`}
                           >
-                            {value}m
+                            {value} min
                           </button>
                         ))}
                       </div>
 
                       <p className="text-sm font-medium text-stone-500">
-                        Recommended range: 500m – 2000m. Maximum allowed: 50000m.
+                        Recommended range: 5 – 20 minutes. Maximum allowed: 30 minutes.
                       </p>
                     </div>
                   </div>
@@ -516,7 +521,7 @@ export default function Preferences() {
                           {budgetMeta.label} ({budgetMeta.range})
                         </li>
                         <li>
-                          <span className="font-bold text-stone-800">Distance:</span> {distance}m
+                          <span className="font-bold text-stone-800">Distance:</span> {distance} min
                         </li>
                       </ul>
                     </div>

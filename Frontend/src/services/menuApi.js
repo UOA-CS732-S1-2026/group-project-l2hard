@@ -29,6 +29,7 @@ export const getHomepageOffers = ({ category, cuisine, budget, distance, userLoc
       distance,
       lat: Number.isFinite(Number(userLocation?.lat)) ? userLocation.lat : undefined,
       lng: Number.isFinite(Number(userLocation?.lng)) ? userLocation.lng : undefined,
-    })}`
+    })}`,
+    { auth: true }
   );
 };

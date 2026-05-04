@@ -3,7 +3,7 @@ import { getFusionWeights, fuseRetrievalScores } from './fusion.service.js';
 import { ensureRagIndex, getRagIndexState, readPersistedRagStatus } from './ragIndex.service.js';
 import { parseConversationQuery } from './queryParser.service.js';
 import { attachDistanceInfo, getDistanceRankingScore } from '../location.service.js';
-import { isAddonRecommendationItem } from '../menuRecommendationRules.service.js';
+import { MIN_RECOMMENDATION_PRICE, isAddonRecommendationItem } from '../menuRecommendationRules.service.js';
 
 const tokenize = (value = '') =>
   String(value || '')
@@ -24,6 +24,23 @@ const LIGHT_NEGATIVE_TERMS = ['hotpot', 'buffet', 'burger', 'fries', 'pasta', 'k
 const JAPANESE_MEAL_TYPES = ['sushi', 'bento', 'rice', 'noodle', 'noodles', 'soup'];
 const JAPANESE_NEGATIVE_TERMS = ['burger', 'bao', 'bun', 'corn', 'dessert', 'fries'];
 const STEAK_FALLBACK_TERMS = ['steak', 'beef', 'grill'];
+
+const toArray = (value) => (Array.isArray(value) ? value : []);
+
+const profilePreferenceScore = (text = '', preferenceProfile = {}) => {
+  let score = 0;
+  const cuisines = toArray(preferenceProfile.preferredCuisine);
+  const categories = toArray(preferenceProfile.favoriteFoodCategories);
+  const drinks = toArray(preferenceProfile.preferredDrinks);
+  const dislikes = toArray(preferenceProfile.dislikedItems);
+
+  cuisines.forEach((term) => { if (text.includes(normalizeText(term))) score += 2.5; });
+  categories.forEach((term) => { if (text.includes(normalizeText(term))) score += 2.5; });
+  drinks.forEach((term) => { if (text.includes(normalizeText(term))) score += 1.5; });
+  dislikes.forEach((term) => { if (text.includes(normalizeText(term))) score -= 8; });
+
+  return score;
+};
 
 const keywordScore = (content = '', keywords = []) => {
   if (!keywords.length) return 0;
@@ -97,7 +114,7 @@ const isComboMealCandidate = (candidate = {}) => {
 const hasValidCandidatePrice = (candidate = {}) => {
   if (candidate.price === null || candidate.price === undefined || candidate.price === '') return true;
   const price = Number(candidate.price);
-  return Number.isFinite(price) && price >= 0;
+  return Number.isFinite(price) && price > MIN_RECOMMENDATION_PRICE;
 };
 
 const dedupeCandidates = (candidates = []) => {
@@ -194,6 +211,7 @@ const semanticScore = (document, query) => {
   });
 
   score += cuisineMatchScore(metadata, query);
+  score += profilePreferenceScore(text, query.preferenceProfile);
 
   if (query.preferenceProfile?.primaryNeed === 'light_food') {
     if (LIGHT_POSITIVE_TERMS.some((term) => text.includes(term))) score += 4;
@@ -272,6 +290,7 @@ const scoreFoodCandidate = (candidate = {}, query = {}) => {
     if (/(burger|bun|dumpling|salad|tea|fries|drink|dessert|snack)/.test(text)) score -= 9;
   }
 
+  score += profilePreferenceScore(text, query.preferenceProfile);
   score += priceBonus(candidate.price, query.budget);
   return score;
 };
@@ -294,6 +313,7 @@ const scoreDrinkCandidate = (candidate = {}, query = {}) => {
     if (text.includes('bubble tea') || text.includes('boba')) score -= 10;
   }
 
+  score += profilePreferenceScore(text, query.preferenceProfile);
   score += priceBonus(candidate.price, query.budget, { isCheapDrink: true });
   return score;
 };
@@ -505,8 +525,18 @@ const selectByStage = (allMenuDocuments, query) => {
   return { docs: [], stage: 'none', stageQuery: query };
 };
 
-export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false, userLocation = null } = {}) => {
-  const query = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
+export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false, userLocation = null, preferenceProfile = null } = {}) => {
+  const parsedQuery = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
+  const mergedPreferenceProfile = {
+    ...(parsedQuery.preferenceProfile || {}),
+    ...(preferenceProfile || {}),
+  };
+  const profileBudget = Number(mergedPreferenceProfile.defaultBudget);
+  const query = {
+    ...parsedQuery,
+    budget: parsedQuery.budget ?? (Number.isFinite(profileBudget) && profileBudget > 0 ? profileBudget : parsedQuery.budget),
+    preferenceProfile: mergedPreferenceProfile,
+  };
   const allowProvisionalRecommendation =
     query.shouldClarify &&
     query.clarificationMode === 'missing_drink_type' &&

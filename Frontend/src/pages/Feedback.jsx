@@ -11,7 +11,14 @@ const feedbackTypes = [
   { id: 'idea', label: 'New Idea', icon: Lightbulb },
 ];
 
-const quickIdeas = ['More vegetarian filters', 'Show waiting time', 'Save meal combos', 'Compare nearby prices'];
+const quickIdeas = ['Too expensive', 'Too far away', 'Wrong food type', 'Show more like this', 'More vegetarian filters', 'Save meal combos'];
+
+const recommendationSignals = [
+  'The first recommendation was useful',
+  'The options did not match my craving',
+  'The price filter felt wrong',
+  'The walking distance felt wrong',
+];
 
 export default function Feedback() {
   const [rating, setRating] = useState(4);
@@ -68,12 +75,15 @@ export default function Feedback() {
                 Short, specific feedback helps the recommendation flow become more useful for students.
               </p>
 
-              <div className="mt-5 grid gap-2">
+              <div className="mt-5">
+                <p className="mb-2 text-xs font-black uppercase tracking-[0.16em] text-orange-600">Quick tags</p>
+                <div className="grid gap-2">
                 {quickIdeas.map((idea) => (
                   <button key={idea} type="button" onClick={() => addQuickIdea(idea)} className="rounded-2xl border border-white/70 bg-white/65 px-4 py-3 text-left text-sm font-black text-stone-700 shadow-sm transition hover:bg-white">
                     {idea}
                   </button>
                 ))}
+                </div>
               </div>
             </aside>
 
@@ -101,6 +111,24 @@ export default function Feedback() {
                   );
                 })}
               </div>
+
+              {type === 'recommendation' ? (
+                <div className="mb-5 rounded-2xl border border-orange-100 bg-orange-50/60 p-4">
+                  <p className="mb-3 text-xs font-black uppercase tracking-widest text-orange-600">Recommendation signal</p>
+                  <div className="flex flex-wrap gap-2">
+                    {recommendationSignals.map((signal) => (
+                      <button
+                        key={signal}
+                        type="button"
+                        onClick={() => addQuickIdea(signal)}
+                        className="rounded-full border border-white/80 bg-white px-3 py-2 text-xs font-black text-stone-600 transition hover:border-orange-200 hover:text-orange-700"
+                      >
+                        {signal}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
 
               <label className="block">
                 <span className="mb-3 block text-xs font-black uppercase tracking-widest text-orange-600">Your Message</span>

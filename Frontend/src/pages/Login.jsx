@@ -185,13 +185,12 @@ const Login = () => {
                   <label htmlFor="login-password" className="block text-sm font-bold text-stone-700">
                     Password
                   </label>
-                  <a
-                    href="#"
-                    aria-label="Password reset is not available yet"
+                  <Link
+                    to="/forgot-password"
                     className="text-xs text-orange-600 font-semibold hover:text-orange-700"
                   >
                     Forgot?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative group">
                   <Lock

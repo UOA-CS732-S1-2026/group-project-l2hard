@@ -31,7 +31,7 @@ const buildAiMeta = ({ plan, trace, providerUsed = false, groundingResult, memor
   recommendationCount: response?.recommendations?.length || 0,
 });
 
-export const runForkcastAgent = async ({ messages = [], dataset, debug = false, userLocation = null, userId = null, sessionId = null, providerOverride = null } = {}) => {
+export const runForkcastAgent = async ({ messages = [], dataset, debug = false, userLocation = null, preferenceProfile = null, userId = null, sessionId = null, providerOverride = null } = {}) => {
   const plan = createPlan({ messages });
   const validation = validatePlan(plan);
   const trace = createAgentTrace({ plan });
@@ -73,6 +73,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
       returnEvalArtifacts: true,
       providerOverride,
       userLocation,
+      preferenceProfile,
     });
     evalArtifacts = response.eval || null;
     delete response.eval;

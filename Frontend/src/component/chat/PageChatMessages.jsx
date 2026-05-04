@@ -654,6 +654,8 @@ export default function PageChatMessages({
                                   title={card.title}
                                   isSavingFavorite={savingFavoriteIds.includes(savingKey)}
                                   onFavoriteToggle={() => handleSaveFavorite(card)}
+                                  showFeedbackButtons
+                                  feedbackPage="chat"
                                 />
                               );
                             })}

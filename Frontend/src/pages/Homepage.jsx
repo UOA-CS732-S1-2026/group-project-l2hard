@@ -550,6 +550,8 @@ export default function Homepage() {
                       isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
                       isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
                       onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
+                      showFeedbackButtons
+                      feedbackPage="homepage"
                     />
                   </div>
                 ))

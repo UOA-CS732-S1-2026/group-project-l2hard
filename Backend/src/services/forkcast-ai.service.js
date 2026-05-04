@@ -246,6 +246,7 @@ export const getStructuredChatReply = async ({
   returnEvalArtifacts = false,
   providerOverride = null,
   userLocation = null,
+  preferenceProfile = null,
 } = {}) => {
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
@@ -256,6 +257,7 @@ export const getStructuredChatReply = async ({
     messages,
     debug,
     userLocation,
+    preferenceProfile,
   });
 
   let llmOutput = null;
