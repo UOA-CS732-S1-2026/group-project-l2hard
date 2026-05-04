@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../hooks/useAuth.js';
 import brandIcon from '../assets/forkcast-brand-icon.png';
 
 const NavItem = ({ Icon, label, active = false, onClick }) => (

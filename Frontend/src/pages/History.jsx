@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { History as HistoryIcon, MessageCircle, Trash2 } from 'lucide-react';
 import AppShell from '../component/layout/AppShell.jsx';
@@ -27,9 +27,8 @@ export default function History() {
     [activeFilter, items]
   );
 
-  const loadHistory = async () => {
+  const loadHistory = useCallback(async () => {
     try {
-      setStatus('loading');
       const result = await getConversations();
       setItems(result?.data || []);
       setError('');
@@ -38,11 +37,11 @@ export default function History() {
       setError(loadError.message || 'Failed to load history.');
       setStatus('error');
     }
-  };
+  }, []);
 
   useEffect(() => {
-    loadHistory();
-  }, []);
+    void loadHistory();
+  }, [loadHistory]);
 
   const handleContinue = (id) => {
     navigate('/chat', { state: { conversationId: id } });

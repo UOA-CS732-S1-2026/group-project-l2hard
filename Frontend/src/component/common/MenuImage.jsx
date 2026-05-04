@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { FOOD_CARD_BACKGROUND_SRC } from '../../constants/foodCard.js';
 
 const IMAGE_EXTENSIONS = ['webp', 'png', 'jpg', 'jpeg'];
@@ -38,12 +38,9 @@ export default function MenuImage({
     () => buildImageCandidates({ imageGroupKey, src }),
     [imageGroupKey, src]
   );
-  const [candidateIndex, setCandidateIndex] = useState(0);
-
-  useEffect(() => {
-    setCandidateIndex(0);
-  }, [candidates]);
-
+  const candidateKey = candidates.join('|');
+  const [fallbackState, setFallbackState] = useState({ key: candidateKey, index: 0 });
+  const candidateIndex = fallbackState.key === candidateKey ? fallbackState.index : 0;
   const currentSrc = candidates[candidateIndex] || fallbackSrc;
 
   return (
@@ -51,9 +48,13 @@ export default function MenuImage({
       src={currentSrc}
       alt={alt ?? ''}
       onError={() => {
-        setCandidateIndex((current) => {
-          const nextIndex = current + 1;
-          return nextIndex < candidates.length ? nextIndex : current;
+        setFallbackState((current) => {
+          const currentIndex = current.key === candidateKey ? current.index : 0;
+          const nextIndex = currentIndex + 1;
+          return {
+            key: candidateKey,
+            index: nextIndex < candidates.length ? nextIndex : currentIndex,
+          };
         });
       }}
       className={className}

@@ -14,31 +14,23 @@ import { useAssistantReply, getPendingReplyLabel } from '../features/chat/hooks/
 import { CONVERSATIONS_UPDATED_EVENT, useMongoConversations } from '../features/chat/hooks/useMongoConversations.js';
 import { useUserLocation } from '../features/chat/hooks/useUserLocation.js';
 
-const useInitialChatSessions = (loggedIn) => {
-  const initialSessionsRef = useRef(null);
+const EMPTY_MESSAGES = [];
 
-  if (!initialSessionsRef.current) {
-    initialSessionsRef.current = loggedIn ? [] : loadLocalSessions();
-  }
-
-  return initialSessionsRef.current;
-};
+const loadInitialSessions = (loggedIn) => (loggedIn ? [] : loadLocalSessions());
 
 export const useChatPage = (searchContext) => {
   const loggedIn = isLoggedIn();
-  const initialSessions = useInitialChatSessions(loggedIn);
   const appliedSearchRef = useRef(null);
   const autoRequestedSessionRef = useRef(new Set());
   const scrollRef = useRef(null);
-  const emptyMessagesRef = useRef([]);
   const userLocation = useUserLocation();
 
   const [inputValue, setInputValue] = useState('');
-  const [sessions, setSessions] = useState(initialSessions);
-  const [activeSessionId, setActiveSessionId] = useState(initialSessions[0]?.id ?? null);
+  const [sessions, setSessions] = useState(() => loadInitialSessions(loggedIn));
+  const [activeSessionId, setActiveSessionId] = useState(() => loadInitialSessions(loggedIn)[0]?.id ?? null);
 
   const activeSession = sessions.find((session) => session.id === activeSessionId) || null;
-  const currentMessages = useMemo(() => activeSession?.messages ?? emptyMessagesRef.current, [activeSession]);
+  const currentMessages = useMemo(() => activeSession?.messages ?? EMPTY_MESSAGES, [activeSession]);
 
   const updateSessionMessages = useCallback(
     (sessionId, nextMessages, overrides = {}) => {
