@@ -5,7 +5,7 @@ export default function Sidebar({ sessions, activeSessionId, onSelectSession, on
   return (
     <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-full">
       <div className="p-4 border-b border-gray-200">
-        <h1 className="text-xl font-bold text-orange-600 flex items-center gap-2">
+        <h1 className="font-brand text-xl font-bold text-orange-600 flex items-center gap-2">
           <img src={brandIcon} alt="Forkcast logo" className="h-10 w-10 object-contain" />
           Forkcast
         </h1>

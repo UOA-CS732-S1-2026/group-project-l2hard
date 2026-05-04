@@ -5,7 +5,7 @@ export default function PageHeader({ eyebrow, title, description, action, childr
         {eyebrow ? (
           <p className="mb-2 text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">{eyebrow}</p>
         ) : null}
-        <h1 className="text-4xl font-black tracking-tight text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
+        <h1 className="font-brand text-4xl font-black text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
           {title}
         </h1>
         {description ? (

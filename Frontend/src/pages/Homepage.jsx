@@ -321,36 +321,38 @@ export default function Homepage() {
 
   return (
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <img
-          src="/menu-bg.png"
-          className="absolute inset-0 w-full h-full object-cover opacity-90"
-          alt=""
-          aria-hidden="true"
-        />
-      </div>
-
       <Navbar />
 
       <main className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 overflow-hidden z-10">
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <img
+            src="/menu-bg.png"
+            className="absolute inset-0 w-full h-full object-cover object-[center_top] opacity-95"
+            alt=""
+            aria-hidden="true"
+          />
+        </div>
         <div className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
           <div className="max-w-6xl mx-auto pb-4">
-            <section className="mb-8 rounded-[2rem] border border-orange-100/80 bg-white/72 p-6 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-8">
-              <p className="mb-3 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
-                Forkcast around UoA
+            <section className="mb-8 rounded-[2rem] border border-white/20 bg-white/18 p-6 shadow-[0_18px_55px_-42px_rgba(120,80,30,0.35)] backdrop-blur-[2px] md:p-8">
+              <p className="mb-5 text-xs font-black uppercase tracking-[0.28em] text-[#bf4a2a] md:text-sm">
+                Forkcast &middot; UoA Campus
               </p>
-              <h1 className="max-w-3xl text-4xl font-black leading-tight text-stone-900 md:text-5xl">
-                Find your next meal in seconds.
+              <h1 className="max-w-3xl font-serif text-6xl font-black leading-[0.96] text-[#351207] md:text-8xl">
+                <span className="block">Find your</span>
+                <span className="block">next meal</span>
+                <span className="block italic text-[#c44a28]">in seconds.</span>
               </h1>
-              <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-                Tell Forkcast your budget, food mood, and walking time. Get grounded recommendations from real menu data.
+              <p className="mt-8 max-w-2xl text-base font-bold leading-8 text-[#6f3d26] md:text-xl">
+                Budget &middot; food mood &middot; walking time. Real options from real<br className="hidden sm:block" />
+                menus, right now.
               </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <a href="/chat" className="rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-orange-700">
+              <div className="mt-8 flex flex-wrap items-center gap-5">
+                <a href="/chat" className="rounded-full bg-[#c44a28] px-9 py-4 text-base font-black text-white shadow-md transition hover:bg-[#a83c21]">
                   Ask Forkcast
                 </a>
-                <a href="#quick-finder" className="rounded-2xl border border-orange-200 bg-orange-50 px-5 py-3 text-sm font-black text-orange-700 transition hover:bg-orange-100">
-                  Try quick decision
+                <a href="#quick-finder" className="border-b-2 border-[#dd7a33] text-base font-black text-[#dd7a33] transition hover:text-[#bf4a2a] md:text-lg">
+                  Quick decision &rarr;
                 </a>
               </div>
             </section>
@@ -490,7 +492,7 @@ export default function Homepage() {
           </div>
         </div>
 
-        <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-white/85 backdrop-blur-2xl border-t border-orange-100/80 shadow-[0_-20px_50px_rgba(249,115,22,0.1)] z-50">
+        <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-[#fff7e7]/58 backdrop-blur-[3px] border-t border-[#d8a062]/28 shadow-[0_-18px_48px_-36px_rgba(111,61,38,0.45)] z-50">
           <QuickDecisionBar
             budget={budget}
             setBudget={setBudget}
