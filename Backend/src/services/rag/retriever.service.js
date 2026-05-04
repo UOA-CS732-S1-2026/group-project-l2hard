@@ -3,6 +3,7 @@ import { getFusionWeights, fuseRetrievalScores } from './fusion.service.js';
 import { ensureRagIndex, getRagIndexState, readPersistedRagStatus } from './ragIndex.service.js';
 import { parseConversationQuery } from './queryParser.service.js';
 import { attachDistanceInfo, getDistanceRankingScore } from '../location.service.js';
+import { isAddonRecommendationItem } from '../menuRecommendationRules.service.js';
 
 const tokenize = (value = '') =>
   String(value || '')
@@ -533,7 +534,11 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
 
   const ragIndex = await ensureRagIndex({ dataset });
   const allDocuments = ragIndex.docs || [];
-  const allMenuDocuments = allDocuments.filter((document) => document.type === 'menu_item');
+  const allMenuDocuments = allDocuments.filter((document) => document.type === 'menu_item' && !isAddonRecommendationItem({
+    ...(document.source || {}),
+    ...(document.metadata || {}),
+    menuName: document.metadata?.menuName,
+  }));
   const restaurantDocuments = allDocuments.filter((document) => document.type === 'restaurant');
   const retrievalQuery = allowProvisionalRecommendation
     ? {
@@ -613,7 +618,8 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
           )
         : null;
     })
-    .filter(Boolean);
+    .filter(Boolean)
+    .filter((candidate) => !isAddonRecommendationItem(candidate));
 
   let candidatePool = [...enrichedCandidates];
   if (query.intent === 'combo') {
@@ -649,6 +655,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   else topMenuCandidates = rerankedFoodCandidates;
 
   topMenuCandidates = dedupeCandidates(topMenuCandidates)
+    .filter((item) => !isAddonRecommendationItem(item))
     .filter(hasValidCandidatePrice)
     .slice(0, 5);
 
