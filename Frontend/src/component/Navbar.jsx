@@ -71,7 +71,7 @@ export default function Navbar() {
   const isAdminPage = location.pathname.startsWith('/admin');
 
   return (
-    <aside className="w-full md:w-64 bg-[#f8f3ea]/95 md:bg-[#f8f3ea]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-orange-100/50 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
+    <aside className="w-full md:w-64 bg-[#fff7e7] md:bg-[#fff7e7] border-b md:border-b-0 md:border-r border-[#d8a062]/28 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
       <div className="flex items-center justify-between p-4 md:p-0 md:mb-10">
         <button
           type="button"
@@ -85,7 +85,7 @@ export default function Navbar() {
             className="h-12 w-12 md:h-14 md:w-14 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
           />
           <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-br from-orange-600 to-orange-400 tracking-tight leading-none mb-0.5">
+            <h1 className="font-brand text-2xl font-black text-transparent bg-clip-text bg-gradient-to-br from-orange-600 to-orange-400 tracking-tight leading-none mb-0.5">
               Forkcast
             </h1>
             <p className="text-[10px] font-extrabold text-stone-400 tracking-widest uppercase">
