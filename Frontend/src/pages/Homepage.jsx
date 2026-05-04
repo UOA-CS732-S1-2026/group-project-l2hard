@@ -529,12 +529,18 @@ export default function Homepage() {
               aria-label="Homepage recommendations"
             >
               {isOffersLoading ? (
-                Array.from({ length: 3 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-96 min-w-[82vw] animate-pulse snap-start rounded-[28px] bg-white/80 shadow-sm sm:min-w-[430px] lg:min-w-[520px]"
+                <div
+                  role="status"
+                  aria-label="Loading homepage recommendations"
+                  className="flex h-96 min-w-[82vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[430px] lg:min-w-[520px]"
+                >
+                  <img
+                    src="/loading_image.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="h-20 w-20 animate-spin object-contain opacity-80"
                   />
-                ))
+                </div>
               ) : currentOffers.length > 0 ? (
                 sortedOffers.map((offer) => (
                   <div
