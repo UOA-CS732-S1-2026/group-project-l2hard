@@ -12,6 +12,8 @@ const CODE_EXPIRES_MS = 5 * 60 * 1000;
 // 使用进程内存临时保存验证码
 const verificationStore = new Map();
 
+const buildVerificationKey = (purpose, email) => `${purpose}:${normalizeEmail(email)}`;
+
 // 统一成功响应格式
 const successResponse = (res, data, msg = "success", code = 200) => {
   res.status(code).json({
@@ -81,7 +83,7 @@ const serializeUser = (user) => ({
 });
 
 // 发送邮箱验证码邮件
-const sendVerificationEmail = async (email, code) => {
+const sendVerificationEmail = async (email, code, purpose = 'verify') => {
   // 开发模式下直接跳过真实邮件发送
   if (isEmailBypassed()) {
     console.log(`[DEV_BYPASS_EMAIL] Skip sending email to ${email}`);
@@ -96,8 +98,10 @@ const sendVerificationEmail = async (email, code) => {
   const { data, error } = await resend.emails.send({
     from,
     to: email,
-    subject: "Your verification code",
-    text: `Your verification code is ${code}. It expires in 5 minutes.`,
+    subject: purpose === 'reset' ? 'Your Forkcast password reset code' : 'Your verification code',
+    text: purpose === 'reset'
+      ? `Your Forkcast password reset code is ${code}. It expires in 5 minutes.`
+      : `Your verification code is ${code}. It expires in 5 minutes.`,
   });
 
   if (error) {
@@ -176,7 +180,7 @@ export const sendVerificationCode = async (req, res) => {
 
     const code = createVerificationCode();
 
-    verificationStore.set(email, {
+    verificationStore.set(buildVerificationKey('register', email), {
       code,
       expiresAt: Date.now() + CODE_EXPIRES_MS,
     });
@@ -184,7 +188,7 @@ export const sendVerificationCode = async (req, res) => {
     try {
       await sendVerificationEmail(email, code);
     } catch (error) {
-      verificationStore.delete(email);
+      verificationStore.delete(buildVerificationKey('register', email));
       throw error;
     }
 
@@ -229,14 +233,15 @@ export const verifyCodeAndRegister = async (req, res) => {
       );
     }
 
-    const verification = verificationStore.get(email);
+    const verificationKey = buildVerificationKey('register', email);
+    const verification = verificationStore.get(verificationKey);
 
     if (!verification) {
       return errorResponse(res, "Verification code not found", 404);
     }
 
     if (verification.expiresAt < Date.now()) {
-      verificationStore.delete(email);
+      verificationStore.delete(verificationKey);
       return errorResponse(res, "Verification code has expired", 410);
     }
 
@@ -249,7 +254,7 @@ export const verifyCodeAndRegister = async (req, res) => {
     });
 
     if (existingUser) {
-      verificationStore.delete(email);
+      verificationStore.delete(verificationKey);
 
       if (existingUser.email === email) {
         return errorResponse(res, "Email is already registered", 409);
@@ -271,7 +276,7 @@ export const verifyCodeAndRegister = async (req, res) => {
       role: userRole,
     });
 
-    verificationStore.delete(email);
+    verificationStore.delete(verificationKey);
 
     return successResponse(
       res,
@@ -282,6 +287,112 @@ export const verifyCodeAndRegister = async (req, res) => {
       "Registration successful",
       201
     );
+  } catch (error) {
+    return errorResponse(res, error.message, error.statusCode || 500);
+  }
+};
+
+/**
+ * Send password reset code.
+ * POST /api/auth/forgot-password/send-code
+ */
+export const sendPasswordResetCode = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+
+    if (!email || !EMAIL_REGEX.test(email)) {
+      return errorResponse(res, "Valid email is required");
+    }
+
+    const user = await User.findOne({ email }).select('+password');
+    if (!user || !user.password) {
+      return errorResponse(res, "No password login account was found for this email", 404);
+    }
+
+    const code = createVerificationCode();
+    const verificationKey = buildVerificationKey('reset', email);
+
+    verificationStore.set(verificationKey, {
+      code,
+      expiresAt: Date.now() + CODE_EXPIRES_MS,
+    });
+
+    try {
+      await sendVerificationEmail(email, code, 'reset');
+    } catch (error) {
+      verificationStore.delete(verificationKey);
+      throw error;
+    }
+
+    console.log(
+      `[${new Date().toISOString()}] Password reset code generated - Email: ${email}, Code: ${code}`
+    );
+
+    return successResponse(
+      res,
+      {
+        email,
+        expiresIn: CODE_EXPIRES_MS / 1000,
+        emailBypassed: isEmailBypassed(),
+      },
+      isEmailBypassed()
+        ? "Password reset code generated in development mode"
+        : "Password reset code sent"
+    );
+  } catch (error) {
+    return errorResponse(res, error.message, error.statusCode || 500);
+  }
+};
+
+/**
+ * Verify password reset code and save the new password.
+ * POST /api/auth/forgot-password/reset
+ */
+export const resetPasswordWithCode = async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const code = String(req.body.code || '').trim();
+    const newPassword = String(req.body.newPassword || '');
+
+    if (!email || !EMAIL_REGEX.test(email)) {
+      return errorResponse(res, "Valid email is required");
+    }
+
+    if (!code || !newPassword) {
+      return errorResponse(res, "Email, code and new password are required");
+    }
+
+    if (newPassword.length < 6) {
+      return errorResponse(res, "Password must be at least 6 characters");
+    }
+
+    const verificationKey = buildVerificationKey('reset', email);
+    const verification = verificationStore.get(verificationKey);
+
+    if (!verification) {
+      return errorResponse(res, "Password reset code not found", 404);
+    }
+
+    if (verification.expiresAt < Date.now()) {
+      verificationStore.delete(verificationKey);
+      return errorResponse(res, "Password reset code has expired", 410);
+    }
+
+    if (verification.code !== code) {
+      return errorResponse(res, "Invalid password reset code", 401);
+    }
+
+    const user = await User.findOne({ email }).select('+password');
+    if (!user || !user.password) {
+      verificationStore.delete(verificationKey);
+      return errorResponse(res, "No password login account was found for this email", 404);
+    }
+
+    user.password = newPassword;
+    await user.save();
+    verificationStore.delete(verificationKey);
+
+    return successResponse(res, { email }, "Password reset successful");
   } catch (error) {
     return errorResponse(res, error.message, error.statusCode || 500);
   }

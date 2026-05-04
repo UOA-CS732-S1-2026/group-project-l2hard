@@ -18,13 +18,26 @@ const errorResponse = (res, msg, code = 400) => {
     });
 };
 
+const normalizeDistanceMinutes = (value) => {
+    const numeric = Number(value);
+
+    if (!Number.isFinite(numeric)) {
+        return null;
+    }
+
+    // Older UI versions stored metres, such as 500 / 1000 / 2000.
+    // Convert those legacy values into a walking-minute range so profile, homepage, chat, and dashboard use one unit.
+    const minutes = numeric > 60 ? Math.round(numeric / 100) : Math.round(numeric);
+    return Math.max(5, Math.min(30, minutes));
+};
+
 // 只返回前端真正需要的资料字段，避免把整个 mongoose 文档直接暴露出去。
 const serializeProfile = (profile) => ({
     _id: profile._id,
     userId: profile.userId,
     preferredCuisine: profile.preferredCuisine,
     defaultBudget: profile.defaultBudget,
-    defaultDistance: profile.defaultDistance,
+    defaultDistance: normalizeDistanceMinutes(profile.defaultDistance) ?? 10,
     favoriteFoodCategories: profile.favoriteFoodCategories
 });
 
@@ -122,7 +135,13 @@ export const updateProfile = async (req, res) => {
         }
 
         if (defaultDistance !== undefined) {
-            profile.defaultDistance = defaultDistance;
+            const normalizedDistance = normalizeDistanceMinutes(defaultDistance);
+
+            if (normalizedDistance === null) {
+                return errorResponse(res, "defaultDistance must be a number");
+            }
+
+            profile.defaultDistance = normalizedDistance;
         }
 
         // 统一在最后 save，一次性提交本次修改。

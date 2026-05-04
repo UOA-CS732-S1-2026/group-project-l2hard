@@ -1,10 +1,12 @@
 import mongoose from 'mongoose';
 import Menu from '../models/Menu.model.js';
 import Restaurant from '../models/Restaurant.model.js';
+import UserProfile from '../models/UserProfile.model.js';
 import { attachMenuImage } from '../services/menuImage.service.js';
 import { MAJOR_CATEGORY_DEFINITIONS, attachMajorCategory, getMajorCategoryDefinition } from '../services/menuCategory.service.js';
-import { isAddonRecommendationItem } from '../services/menuRecommendationRules.service.js';
+import { MIN_RECOMMENDATION_PRICE, isAddonRecommendationItem } from '../services/menuRecommendationRules.service.js';
 import { attachDistanceInfo, parseUserLocationFromRequest } from '../services/location.service.js';
+import { scoreHomepageOffer, sortScoredHomepageOffers } from '../services/recommendation/contentBasedRecommendation.service.js';
 
 
 const toPlainMenu = (menu) => {
@@ -15,6 +17,11 @@ const toPlainMenu = (menu) => {
 const getRestaurantIdValue = (menu = {}) => {
     const value = menu.restaurantId?._id || menu.restaurantId;
     return value ? String(value) : null;
+};
+
+const getProfileForRequest = async (req) => {
+    if (!req.user?._id) return null;
+    return UserProfile.findOne({ userId: req.user._id }).lean();
 };
 
 const buildRestaurantMap = async () => {
@@ -244,7 +251,7 @@ export const getHomepageOptions = async (req, res) => {
             categoryOptions,
             cuisineOptions: categoryOptions,
             budget: {
-                min: Math.max(1, Math.floor(Math.min(...prices, 5))),
+                min: Math.max(MIN_RECOMMENDATION_PRICE + 1, Math.floor(Math.min(...prices, MIN_RECOMMENDATION_PRICE + 1))),
                 max: Math.max(30, Math.ceil(Math.max(...prices, 100))),
                 default: 15,
             },
@@ -284,42 +291,51 @@ export const getHomepageOffers = async (req, res) => {
             });
         }
 
-        const [menus, restaurantById] = await Promise.all([
+        const [menus, restaurantById, profile] = await Promise.all([
             Menu.find({
                 isAvailable: true,
-                price: { $lte: Number.isFinite(maxPrice) ? maxPrice : 15 },
+                price: {
+                    $gt: MIN_RECOMMENDATION_PRICE,
+                    $lte: Number.isFinite(maxPrice) ? maxPrice : 15,
+                },
             })
                 .sort({ rating: -1, price: 1 })
                 .limit(700)
                 .lean(),
             buildRestaurantMap(),
+            getProfileForRequest(req),
         ]);
 
-        const offers = menus
-            .map((menu) => {
-                const categorizedMenu = toPlainMenu(menu);
-                const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
-                return formatHomepageOffer(categorizedMenu, restaurant, userLocation);
-            })
-            .filter((offer) => !isAddonRecommendationItem(offer))
-            .filter((offer) => !selectedCategory || offer.category === selectedCategory)
-            .filter((offer) => {
-                if (!Number.isFinite(maxDistance)) return true;
-                return offer.distanceMinutes !== null && offer.distanceMinutes <= maxDistance;
-            })
-            .sort((a, b) => {
-                const imageDiff = Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
-                if (imageDiff !== 0) return imageDiff;
+        const offers = sortScoredHomepageOffers(
+            menus
+                .map((menu) => {
+                    const categorizedMenu = toPlainMenu(menu);
+                    const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
+                    const offer = formatHomepageOffer(categorizedMenu, restaurant, userLocation);
+                    return { categorizedMenu, restaurant, offer };
+                })
+                .filter(({ categorizedMenu, offer }) => !isAddonRecommendationItem({ ...categorizedMenu, ...offer }))
+                .filter(({ offer }) => !selectedCategory || offer.category === selectedCategory)
+                .filter(({ offer }) => {
+                    if (!Number.isFinite(maxDistance)) return true;
 
-                const distanceDiff = (a.distanceMinutes ?? 999) - (b.distanceMinutes ?? 999);
-                if (distanceDiff !== 0) return distanceDiff;
+                    const distanceMinutes = Number(offer.distanceMinutes);
+                    if (!Number.isFinite(distanceMinutes)) return true;
 
-                const ratingDiff = (b.rating || 0) - (a.rating || 0);
-                if (ratingDiff !== 0) return ratingDiff;
-
-                return a.price - b.price;
-            })
-            .slice(0, 6);
+                    return distanceMinutes <= maxDistance;
+                })
+                .map(({ categorizedMenu, restaurant, offer }) =>
+                    scoreHomepageOffer({
+                        menu: categorizedMenu,
+                        restaurant,
+                        offer,
+                        profile,
+                        selectedCategory,
+                        budget: maxPrice,
+                        distance: maxDistance,
+                    })
+                )
+        ).slice(0, 6);
 
         res.status(200).json({
             message: 'Homepage offers fetched successfully',

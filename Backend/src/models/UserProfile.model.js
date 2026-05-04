@@ -23,7 +23,7 @@ const userProfileSchema = new Schema(
         },
         defaultDistance: {
             type: Number,
-            default: 1,
+            default: 10,
             min: 0
         },
         favoriteFoodCategories: [

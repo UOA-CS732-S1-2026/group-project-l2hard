@@ -13,6 +13,7 @@ const getRequestedTerms = (query = {}) => [
   ...toArray(query.requestedFoods),
   ...toArray(query.requestedDrinks),
   ...toArray(query.requestedDishTerms),
+  ...toArray(query.proteins),
 ].filter(Boolean);
 
 const getCandidateText = (candidate = {}) => normalize([
@@ -47,11 +48,13 @@ const buildReasonCoverage = (candidate = {}, query = {}) => {
   const requestedFoods = toArray(query.requestedFoods).map(humanize);
   const requestedDrinks = toArray(query.requestedDrinks).map(humanize);
   const cuisines = toArray(query.cuisines).map(humanize);
+  const proteins = toArray(query.proteins || query.requestedProteins).map(humanize);
   const coverage = {
     coversBudget: query.budget == null ? true : Number.isFinite(Number(candidate.price)),
     coversFood: requestedFoods.length ? requestedFoods.some((term) => text.includes(term)) : true,
     coversDrink: requestedDrinks.length ? requestedDrinks.some((term) => text.includes(term) || (term === 'lemon tea' && text.includes('tea'))) : true,
     coversCuisine: cuisines.length ? cuisines.some((term) => text.includes(term)) : true,
+    coversProtein: proteins.length ? proteins.some((term) => text.includes(term)) : true,
     coversCorrection: query.correctedEntities?.removedDrinkTypes?.length ? !text.includes('bubble tea') : true,
     coversLight: query.preferenceProfile?.primaryNeed === 'light_food' ? /(salad|wrap|soup|tea|smoothie|fresh)/.test(text) : true,
     coversMainDish: query.requiresMainDish ? !/(dessert|fries|bun|corn|drink)/.test(text) : true,
@@ -73,8 +76,11 @@ const buildSingleReason = (candidate = {}, query = {}) => {
   const matchedFood = toArray(query.requestedFoods).map(humanize).find((term) => text.includes(term));
   const matchedDrink = toArray(query.requestedDrinks).map(humanize).find((term) => text.includes(term) || (term === 'lemon tea' && text.includes('tea')));
   const matchedCuisine = toArray(query.cuisines).map(humanize).find((term) => text.includes(term));
+  const matchedProtein = toArray(query.proteins || query.requestedProteins).map(humanize).find((term) => text.includes(term));
 
-  if (matchedFood) parts.push(`It matches your ${matchedFood} request directly`);
+  if (matchedFood && matchedProtein) parts.push(`It matches your ${matchedProtein} ${matchedFood} request directly`);
+  else if (matchedFood) parts.push(`It matches your ${matchedFood} request directly`);
+  else if (matchedProtein) parts.push(`It matches your ${matchedProtein} request directly`);
   if (matchedDrink) {
     if (matchedDrink === 'lemon tea' && !text.includes('lemon tea') && text.includes('tea')) {
       parts.push('It is the closest tea-style fallback I found for lemon tea');
@@ -277,6 +283,37 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
   };
 };
 
+
+const uniqueHumanized = (items = []) => [...new Set(toArray(items).map(humanize).filter(Boolean))];
+
+const removeGenericOverlaps = (specificItems = [], genericItems = []) => {
+  const specific = uniqueHumanized(specificItems);
+  return uniqueHumanized(genericItems).filter((item) =>
+    !specific.some((specificItem) => specificItem.includes(item) || item.includes(specificItem))
+  );
+};
+
+const buildUserNeedLabel = (query = {}) => {
+  const proteinTerms = uniqueHumanized(query.requestedProteinTerms);
+  const drinkTerms = uniqueHumanized(query.requestedDrinkTerms).filter((item) => item !== 'drink');
+  const proteins = proteinTerms.length
+    ? proteinTerms
+    : uniqueHumanized(query.proteins || query.requestedProteins);
+  const foods = removeGenericOverlaps([...proteinTerms, ...drinkTerms], query.requestedFoods);
+  const drinks = drinkTerms.length
+    ? drinkTerms
+    : uniqueHumanized(query.requestedDrinks).filter((item) => item !== 'drink');
+  const modifiers = uniqueHumanized(query.modifiers);
+  const foodLabel = [...proteins, ...foods].join(' ').trim();
+  const drinkLabel = drinks.join(' or ').trim();
+
+  if (foodLabel && drinkLabel) return `${foodLabel} and ${drinkLabel}`.trim();
+  if (foodLabel) return foodLabel;
+  if (drinkLabel) return drinkLabel;
+  if (modifiers.length) return modifiers.join(' or ');
+  return '';
+};
+
 const formatOptions = (options = []) => options.filter(Boolean).slice(0, 5).join(', ');
 const getDrinkOptions = (query = {}) =>
   (query?.lexiconSummary?.commonDrinkTypes || [])
@@ -293,6 +330,7 @@ const buildClarificationResponse = (query = {}) => {
   const optionsText = formatOptions(query.clarificationOptions || []);
   const resolvedFoodText = (query.requestedFoods || []).map(humanize).join(' and ');
   const resolvedDrinkText = (query.requestedDrinks || []).map(humanize).join(' and ');
+  const needLabel = buildUserNeedLabel(query);
 
   if (query.clarificationMode === 'greeting') {
     return {
@@ -305,7 +343,7 @@ const buildClarificationResponse = (query = {}) => {
   if (query.clarificationMode === 'missing_budget') {
     const budgetQuestion = optionsText ? `What budget are you aiming for? You can say ${optionsText}.` : 'What budget are you aiming for, like under $10, under $15, or under $20?';
     return {
-      reply_text: `Got it${resolvedFoodText ? `, you want ${resolvedFoodText}` : ''}. ${budgetQuestion}`.trim(),
+      reply_text: `Got it${needLabel ? `, you want ${needLabel}` : ''}. ${budgetQuestion}`.trim(),
       recommendations: [],
       follow_up_question: budgetQuestion,
     };
@@ -314,7 +352,7 @@ const buildClarificationResponse = (query = {}) => {
   if (query.clarificationMode === 'missing_drink_type') {
     const drinkOptionsText = formatOptions(getDrinkOptions(query));
     return {
-      reply_text: `Got it, you want ${resolvedFoodText || 'food'} and a drink.` + (query.budgetMentioned ? ` I also picked up your ${formatPrice(query.budget)} ${query.budgetScope === 'total' ? 'total budget' : 'budget'}.` : ''),
+      reply_text: `Got it, you want ${needLabel || resolvedFoodText || 'food'} and a drink.` + (query.budgetMentioned ? ` I also picked up your ${formatPrice(query.budget)} ${query.budgetScope === 'total' ? 'total budget' : 'budget'}.` : ''),
       recommendations: [],
       follow_up_question: drinkOptionsText ? `What drink do you want with it? You can say ${drinkOptionsText}.` : 'What drink do you want with it, like lemon tea, coffee, or bubble tea?',
     };

@@ -1,6 +1,8 @@
 import React from 'react';
 import { Heart, ExternalLink, MapPin, Trash2 } from 'lucide-react';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard.js';
+import { submitFeedback } from '../services/feedbackApi.js';
+import { useToast } from '../hooks/useToast.js';
 import MenuImage from './common/MenuImage.jsx';
 
 const renderReasonTags = (tags) => {
@@ -83,10 +85,31 @@ export default function RecommendationCard({
   onFavoriteToggle,
   onDelete,
   showDeleteButton = false,
+  showFeedbackButtons = false,
+  feedbackPage = 'recommendation_card',
 }) {
+  const { showToast } = useToast();
   const displayDish = dish || title || 'Recommendation';
   const cardPriceText = getCardPriceText(priceInfo);
   const walkingTimeLabel = getWalkingTimeLabel(distanceLabel, distanceMinutes);
+
+  const handleRecommendationFeedback = async ({ helpful }) => {
+    try {
+      await submitFeedback({
+        type: 'recommendation',
+        rating: helpful ? 5 : 2,
+        message: helpful
+          ? `Good recommendation match: ${displayDish}`
+          : `Not a good recommendation match: ${displayDish}`,
+        page: feedbackPage,
+        relatedMenuId: id,
+      });
+      showToast(helpful ? 'Thanks, Forkcast will learn from that.' : 'Got it, we will tune recommendations.', 'success');
+    } catch (error) {
+      console.error('Failed to submit recommendation feedback:', error);
+      showToast(error.message || 'Failed to submit feedback.', 'error');
+    }
+  };
 
   return (
     <article className="group overflow-hidden rounded-[28px] border border-stone-100/80 bg-white shadow-[0_8px_32px_rgba(93,64,55,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_48px_rgba(93,64,55,0.15)]">
@@ -188,6 +211,26 @@ export default function RecommendationCard({
             <p className="text-[13px] font-medium leading-6 text-stone-600">
               {body}
             </p>
+          </div>
+        ) : null}
+
+        {showFeedbackButtons ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-3">
+            <span className="text-xs font-black uppercase tracking-[0.16em] text-orange-700">Was this useful?</span>
+            <button
+              type="button"
+              onClick={() => handleRecommendationFeedback({ helpful: true })}
+              className="rounded-full border border-lime-200 bg-white px-3 py-1.5 text-xs font-black text-lime-700 transition hover:bg-lime-50"
+            >
+              👍 Good match
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRecommendationFeedback({ helpful: false })}
+              className="rounded-full border border-stone-200 bg-white px-3 py-1.5 text-xs font-black text-stone-600 transition hover:bg-stone-50"
+            >
+              👎 Not for me
+            </button>
           </div>
         ) : null}
 

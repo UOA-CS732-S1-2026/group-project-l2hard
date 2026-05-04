@@ -31,17 +31,6 @@ const BUDGET_OPTIONS = [
 ];
 
 const DEFAULT_FOODS = ['burger', 'noodles', 'drinks'];
-const DEFAULT_DISTANCE_MINUTES = 10;
-const DISTANCE_MINUTE_PRESETS = [5, 10, 15, 20, 30];
-
-const normalizeDistanceMinutes = (value, fallback = DEFAULT_DISTANCE_MINUTES) => {
-  const numeric = Number(value);
-
-  if (!Number.isFinite(numeric) || numeric <= 0) return fallback;
-
-  const minuteValue = numeric > 60 ? Math.round(numeric / 100) : numeric;
-  return Math.max(1, Math.min(60, minuteValue));
-};
 
 const clampBudgetToSlider = (value) => {
   const numeric = Number(value);
@@ -68,6 +57,17 @@ const sliderToBudgetValue = (slider) => {
   }
 };
 
+
+const normalizeDistanceMinutes = (value) => {
+  const numeric = Number(value);
+
+  if (!Number.isFinite(numeric)) return 10;
+
+  // Backward-compatible support for older metre values saved by the previous UI.
+  const minutes = numeric > 60 ? Math.round(numeric / 100) : Math.round(numeric);
+  return Math.max(5, Math.min(30, minutes));
+};
+
 const getBudgetMeta = (budget) => {
   return BUDGET_OPTIONS.find((item) => item.value === Number(budget)) || BUDGET_OPTIONS[1];
 };
@@ -75,7 +75,7 @@ const getBudgetMeta = (budget) => {
 export default function Preferences() {
   const [selectedFoods, setSelectedFoods] = useState(DEFAULT_FOODS);
   const [budget, setBudget] = useState(2);
-  const [distance, setDistance] = useState(DEFAULT_DISTANCE_MINUTES);
+  const [distance, setDistance] = useState(1000);
   const [isEditing, setIsEditing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
@@ -163,7 +163,7 @@ export default function Preferences() {
       return;
     }
 
-    const safeValue = normalizeDistanceMinutes(numberValue, 1);
+    const safeValue = Math.max(100, Math.min(50000, numberValue));
     setDistance(safeValue);
   };
 
@@ -190,7 +190,7 @@ export default function Preferences() {
 
   const resetPreferences = async () => {
     const defaultBudgetValue = 20;
-    const defaultDistanceValue = DEFAULT_DISTANCE_MINUTES;
+    const defaultDistanceValue = 1000;
 
     setSelectedFoods(DEFAULT_FOODS);
     setBudget(clampBudgetToSlider(defaultBudgetValue));
@@ -425,9 +425,9 @@ export default function Preferences() {
                       <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-4">
                         <input
                           type="number"
-                          min="1"
-                          max="60"
-                          step="1"
+                          min="100"
+                          max="50000"
+                          step="100"
                           value={distance}
                           onChange={(event) => handleDistanceChange(event.target.value)}
                           className="min-w-0 flex-1 bg-transparent text-2xl font-black text-stone-900 outline-none"
@@ -437,7 +437,7 @@ export default function Preferences() {
                       </div>
 
                       <div className="flex flex-wrap gap-3">
-                        {DISTANCE_MINUTE_PRESETS.map((value) => (
+                        {[500, 1000, 2000, 5000].map((value) => (
                           <button
                             key={value}
                             type="button"
@@ -454,7 +454,7 @@ export default function Preferences() {
                       </div>
 
                       <p className="text-sm font-medium text-stone-500">
-                        Recommended walking time: 5 min - 30 min. Maximum allowed: 60 min.
+                        Recommended range: 5min – 15min. Maximum allowed: 30min.
                       </p>
                     </div>
                   </div>
