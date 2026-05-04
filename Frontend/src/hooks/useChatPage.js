@@ -22,6 +22,17 @@ const CONVERSATIONS_UPDATED_EVENT = 'forkcast:conversations-updated';
 
 const createId = () => crypto.randomUUID();
 
+const normalizeDistanceMinutes = (value, fallback = 10) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return fallback;
+  return numeric > 60 ? Math.round(numeric / 100) : numeric;
+};
+
+const normalizeDistanceLabel = (label, value) => {
+  if (label && /\bmin\b/i.test(String(label))) return String(label);
+  return `Within ${normalizeDistanceMinutes(value)} min`;
+};
+
 const normalizeMessage = (message) => ({
   id: message.id ?? message._id ?? createId(),
   role: message.role ?? (message.senderType === 'assistant' || message.type === 'ai' ? 'model' : 'user'),
@@ -87,8 +98,9 @@ const buildSearchPrompt = (searchContext) => {
   const cuisineLabel =
     searchContext?.cuisineLabel || searchContext?.category || searchContext?.cuisine || 'food';
   const distanceLabel =
-    searchContext?.distanceLabel ||
-    (searchContext?.distance ? `Within ${searchContext.distance} min` : 'Within 10 min');
+    searchContext?.distance || searchContext?.distanceLabel
+      ? normalizeDistanceLabel(searchContext?.distanceLabel, searchContext?.distance)
+      : 'Within 10 min';
 
   return `I have $${budget} and want ${cuisineLabel}. Please recommend something within ${String(
     distanceLabel
