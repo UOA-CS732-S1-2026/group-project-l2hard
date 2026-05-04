@@ -529,7 +529,7 @@ export default function Preferences() {
                           {budgetMeta.label} ({budgetMeta.range})
                         </li>
                         <li>
-                          <span className="font-bold text-stone-800">Distance:</span> {distance} min
+                          <span className="font-bold text-stone-800">Walking time:</span> {distance} min
                         </li>
                       </ul>
                     </div>
