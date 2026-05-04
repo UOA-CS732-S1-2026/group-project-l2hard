@@ -22,6 +22,19 @@ import {
 import { isLoggedIn } from '../utils/auth.js';
 import { useToast } from '../hooks/useToast.js';
 
+const formatWalkingTime = (value) => {
+  const rawValue = String(value ?? '').toLowerCase();
+  const numeric = Number.parseFloat(rawValue.replace(/[^\d.]/g, ''));
+  if (!Number.isFinite(numeric) || numeric <= 0) return '';
+
+  const minutes = rawValue.includes('km')
+    ? Math.round((numeric * 1000) / 100)
+    : numeric > 60
+      ? Math.round(numeric / 100)
+      : Math.round(numeric);
+  return `${Math.max(1, minutes)} min walk`;
+};
+
 const normalizeFavoriteItem = (item) => {
   const menu = item?.menu || null;
   const restaurant = menu?.restaurant || null;
@@ -30,6 +43,7 @@ const normalizeFavoriteItem = (item) => {
   const menuId = menu?._id || null;
   const restaurantName = restaurant?.name || '';
   const distanceFromCampus = restaurant?.location?.distanceFromCampus ?? null;
+  const walkingTimeLabel = formatWalkingTime(distanceFromCampus);
 
   const lowerSource = String(menuName).toLowerCase();
   let cuisine = 'Other';
@@ -51,9 +65,7 @@ const normalizeFavoriteItem = (item) => {
     restaurantName ? `Restaurant: ${restaurantName}` : null,
     menu?.price != null ? `Price: $${Number(menu.price).toFixed(2)}` : null,
     menu?.rating != null ? `Rating: ${menu.rating}` : null,
-    distanceFromCampus != null
-      ? `Distance from campus: ${distanceFromCampus}`
-      : null,
+    walkingTimeLabel ? `Walking time: ${walkingTimeLabel}` : null,
   ].filter(Boolean);
 
   return {
@@ -86,16 +98,12 @@ const normalizeFavoriteItem = (item) => {
             name: restaurantName,
             mapUrl: '#',
             type: 'restaurant',
-            distanceLabel:
-              distanceFromCampus != null
-                ? `${distanceFromCampus} from campus`
-                : null,
+            distanceLabel: walkingTimeLabel || null,
           },
         ]
       : [],
     restaurantName: restaurantName || 'Campus food spot',
-    distanceLabel:
-      distanceFromCampus != null ? `${distanceFromCampus} from campus` : '',
+    distanceLabel: walkingTimeLabel,
     cuisine,
     savedAt: item?.savedAt || null,
     rating: menu?.rating ?? null,

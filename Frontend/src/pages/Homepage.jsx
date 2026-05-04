@@ -89,9 +89,20 @@ const buildRestaurants = (offer) => {
 
 const normalizeDistanceValue = (rawDistance, fallback = '10') => {
   const allowed = ['5', '10', '15', '20', '25', '30'];
-  const value = String(rawDistance ?? fallback);
+  const numeric = Number(rawDistance);
+  const normalizedValue =
+    Number.isFinite(numeric) && numeric > 60 ? String(Math.round(numeric / 100)) : String(rawDistance ?? fallback);
+  const value = normalizedValue;
   return allowed.includes(value) ? value : fallback;
 };
+
+const normalizeDistanceOptions = (options = DEFAULT_DISTANCE_OPTIONS) =>
+  options
+    .map((option) => {
+      const value = normalizeDistanceValue(option.value, '');
+      return value ? { value, label: `Within ${value} min` } : null;
+    })
+    .filter(Boolean);
 
 export default function Homepage() {
   const location = useLocation();
@@ -279,9 +290,7 @@ export default function Homepage() {
         );
 
         setCategoryOptions(nextCategoryOptions);
-        setDistanceOptions(
-          data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS
-        );
+        setDistanceOptions(normalizeDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS));
         setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
 
         if (!nextCategoryOptions.some((option) => option.id === category)) {
@@ -521,14 +530,14 @@ export default function Homepage() {
                 Array.from({ length: 3 }).map((_, index) => (
                   <div
                     key={index}
-                    className="h-96 min-w-[86vw] animate-pulse snap-start rounded-[28px] bg-white/80 shadow-sm sm:min-w-[430px] lg:min-w-[520px]"
+                    className="h-96 min-w-[82vw] animate-pulse snap-start rounded-[28px] bg-white/80 shadow-sm sm:min-w-[430px] lg:min-w-[520px]"
                   />
                 ))
               ) : currentOffers.length > 0 ? (
                 sortedOffers.map((offer) => (
                   <div
                     key={offer.id}
-                    className="min-w-[86vw] snap-start sm:min-w-[430px] lg:min-w-[520px] xl:min-w-[560px]"
+                    className="min-w-[82vw] snap-start sm:min-w-[430px] lg:min-w-[520px] xl:min-w-[560px]"
                   >
                     <RecommendationCard
                       id={offer.menuId || offer.id}

@@ -32,8 +32,6 @@ const BUDGET_OPTIONS = [
 
 const DEFAULT_FOODS = ['burger', 'noodles', 'drinks'];
 
-const DISTANCE_OPTIONS = [5, 10, 15, 20, 25, 30];
-
 const clampBudgetToSlider = (value) => {
   const numeric = Number(value);
 
@@ -77,7 +75,7 @@ const getBudgetMeta = (budget) => {
 export default function Preferences() {
   const [selectedFoods, setSelectedFoods] = useState(DEFAULT_FOODS);
   const [budget, setBudget] = useState(2);
-  const [distance, setDistance] = useState(10);
+  const [distance, setDistance] = useState(1000);
   const [isEditing, setIsEditing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
@@ -158,7 +156,15 @@ export default function Preferences() {
   };
 
   const handleDistanceChange = (value) => {
-    setDistance(normalizeDistanceMinutes(value));
+    const numberValue = Number(value);
+
+    if (!Number.isFinite(numberValue)) {
+      setDistance(0);
+      return;
+    }
+
+    const safeValue = Math.max(100, Math.min(50000, numberValue));
+    setDistance(safeValue);
   };
 
   const savePreferences = async () => {
@@ -184,7 +190,7 @@ export default function Preferences() {
 
   const resetPreferences = async () => {
     const defaultBudgetValue = 20;
-    const defaultDistanceValue = 10;
+    const defaultDistanceValue = 1000;
 
     setSelectedFoods(DEFAULT_FOODS);
     setBudget(clampBudgetToSlider(defaultBudgetValue));
@@ -215,7 +221,7 @@ export default function Preferences() {
       <PageHeader
         eyebrow="Your Food Hub"
         title="Food Preferences"
-        description="Set your default food interests, budget range, and search distance so Forkcast can personalize suggestions before you start chatting."
+        description="Set your default food interests, budget range, and walking time so Forkcast can personalize suggestions before you start chatting."
         action={statusMessage ? (
           <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-white/80 px-4 py-3 text-sm font-bold text-orange-700 shadow-sm backdrop-blur-sm">
             <Sparkles size={16} />
@@ -285,13 +291,13 @@ export default function Preferences() {
                     </div>
                     <div>
                       <p className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">
-                        Walking range
+                        Walking time
                       </p>
                       <p className="text-2xl font-black text-stone-900">{distance} min</p>
                     </div>
                   </div>
                   <p className="text-sm font-semibold text-stone-600">
-                    Nearby recommendations use your saved walking range.
+                    Nearby recommendations use your saved walking time.
                   </p>
                 </div>
               </div>
@@ -409,9 +415,9 @@ export default function Preferences() {
 
                   <div className="rounded-[2rem] border border-orange-100 bg-white/82 p-6 shadow-[0_20px_60px_-35px_rgba(120,80,30,0.4)] backdrop-blur-sm">
                     <div className="mb-5">
-                      <h2 className="text-2xl font-black text-stone-900">Walking Range</h2>
+                      <h2 className="text-2xl font-black text-stone-900">Walking Time</h2>
                       <p className="mt-1 text-sm font-medium text-stone-500">
-                        Set the default range for nearby food recommendations.
+                        Set the default walking time for nearby food recommendations.
                       </p>
                     </div>
 
@@ -419,9 +425,9 @@ export default function Preferences() {
                       <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-4">
                         <input
                           type="number"
-                          min="5"
-                          max="30"
-                          step="1"
+                          min="100"
+                          max="50000"
+                          step="100"
                           value={distance}
                           onChange={(event) => handleDistanceChange(event.target.value)}
                           className="min-w-0 flex-1 bg-transparent text-2xl font-black text-stone-900 outline-none"
@@ -431,7 +437,7 @@ export default function Preferences() {
                       </div>
 
                       <div className="flex flex-wrap gap-3">
-                        {DISTANCE_OPTIONS.map((value) => (
+                        {[500, 1000, 2000, 5000].map((value) => (
                           <button
                             key={value}
                             type="button"
@@ -448,7 +454,7 @@ export default function Preferences() {
                       </div>
 
                       <p className="text-sm font-medium text-stone-500">
-                        Recommended range: 5 – 20 minutes. Maximum allowed: 30 minutes.
+                        Recommended range: 500m – 2000m. Maximum allowed: 50000m.
                       </p>
                     </div>
                   </div>

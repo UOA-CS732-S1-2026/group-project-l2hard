@@ -36,7 +36,7 @@ const values = [
 
 export default function OurStory() {
   return (
-    <AppShell width="content" className="pb-20">
+    <AppShell width="content" className="story-cause-type pb-20">
       <div className="mb-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
         <PageHeader
           eyebrow="Behind Forkcast"

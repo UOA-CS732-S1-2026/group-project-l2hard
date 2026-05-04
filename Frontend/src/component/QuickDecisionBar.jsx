@@ -11,10 +11,21 @@ const fallbackDistanceOptions = [
   { value: '30', label: 'Within 30 min' },
 ];
 
+const normalizeDistanceMinutes = (value, fallback = 10) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric <= 0) return fallback;
+  return numeric > 60 ? Math.round(numeric / 100) : numeric;
+};
+
+const normalizeDistanceLabel = (label, value) => {
+  if (label && /\bmin\b/i.test(String(label))) return String(label);
+  return `Within ${normalizeDistanceMinutes(value)} min`;
+};
+
 const buildDecisionPrompt = ({ budget, categoryLabel, distanceLabel, distanceValue }) => {
   const safeBudget = Number(budget) || 15;
   const safeCategoryLabel = categoryLabel || 'food';
-  const safeDistanceLabel = distanceLabel || `Within ${distanceValue || 10} min`;
+  const safeDistanceLabel = normalizeDistanceLabel(distanceLabel, distanceValue);
 
   return `I have $${safeBudget}, want ${safeCategoryLabel}, and can walk ${safeDistanceLabel.toLowerCase()}. Pick a nearby meal for me.`;
 };

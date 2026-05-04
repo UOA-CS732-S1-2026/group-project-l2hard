@@ -48,6 +48,25 @@ const getCardPriceText = (priceInfo) => {
   return formatPrice(priceInfo.totalPrice) || priceInfo.displayText || 'Price unavailable';
 };
 
+const getWalkingTimeLabel = (distanceLabel, distanceMinutes) => {
+  const minutes = Number(distanceMinutes);
+  if (Number.isFinite(minutes) && minutes > 0) {
+    return `${Math.round(minutes)} min walk`;
+  }
+
+  if (!distanceLabel) return '';
+
+  const rawLabel = String(distanceLabel);
+  const cleanedLabel = rawLabel
+    .replace(/\s*[·•]\s*[\d.]+\s*k?m\b/gi, '')
+    .replace(/\b[\d.]+\s*k?m\b/gi, '')
+    .trim();
+
+  return /\bmin\b/i.test(cleanedLabel) || !/\b[\d.]+\s*k?m\b/i.test(rawLabel)
+    ? cleanedLabel
+    : '';
+};
+
 export default function RecommendationCard({
   id,
   dish,
@@ -60,6 +79,7 @@ export default function RecommendationCard({
   restaurants,
   title,
   distanceLabel,
+  distanceMinutes,
   isFavorite = false,
   isSavingFavorite = false,
   onFavoriteToggle,
@@ -71,6 +91,7 @@ export default function RecommendationCard({
   const { showToast } = useToast();
   const displayDish = dish || title || 'Recommendation';
   const cardPriceText = getCardPriceText(priceInfo);
+  const walkingTimeLabel = getWalkingTimeLabel(distanceLabel, distanceMinutes);
 
   const handleRecommendationFeedback = async ({ helpful }) => {
     try {
@@ -153,9 +174,9 @@ export default function RecommendationCard({
             </p>
           ) : null}
 
-          {distanceLabel ? (
+          {walkingTimeLabel ? (
             <div className="inline-flex w-fit items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 text-xs font-bold text-orange-700 shadow-sm backdrop-blur-sm">
-              📍 {distanceLabel}
+              📍 {walkingTimeLabel}
             </div>
           ) : null}
 
@@ -225,9 +246,9 @@ export default function RecommendationCard({
                     <MapPin size={15} className="shrink-0 text-orange-500" />
                     <span className="truncate">{restaurant.name}</span>
                   </div>
-                  {restaurant.distanceLabel ? (
+                  {getWalkingTimeLabel(restaurant.distanceLabel, restaurant.distanceMinutes) ? (
                     <p className="mt-1 text-xs font-semibold text-stone-500">
-                      {restaurant.distanceLabel}
+                      {getWalkingTimeLabel(restaurant.distanceLabel, restaurant.distanceMinutes)}
                     </p>
                   ) : null}
                 </div>
