@@ -3,6 +3,7 @@ import Menu from '../models/Menu.model.js';
 import Restaurant from '../models/Restaurant.model.js';
 import { attachMenuImage } from '../services/menuImage.service.js';
 import { MAJOR_CATEGORY_DEFINITIONS, attachMajorCategory, getMajorCategoryDefinition } from '../services/menuCategory.service.js';
+import { isAddonRecommendationItem } from '../services/menuRecommendationRules.service.js';
 import { attachDistanceInfo, parseUserLocationFromRequest } from '../services/location.service.js';
 
 
@@ -210,12 +211,12 @@ export const searchMenus = async (req, res) => {
 export const getHomepageOptions = async (req, res) => {
     try {
         const menus = await Menu.find({ isAvailable: true })
-            .select('name category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price')
+            .select('name displayName category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price imageGroupKey image_group_key isAddon isSide isMainDish')
             .lean();
 
         const countByCategory = new Map();
 
-        menus.forEach((menu) => {
+        menus.filter((menu) => !isAddonRecommendationItem(menu)).forEach((menu) => {
             const withCategory = attachMajorCategory(menu);
             countByCategory.set(
                 withCategory.majorCategory,
@@ -234,6 +235,7 @@ export const getHomepageOptions = async (req, res) => {
             .sort((a, b) => b.count - a.count);
 
         const prices = menus
+            .filter((menu) => !isAddonRecommendationItem(menu))
             .map((menu) => Number(menu.price))
             .filter((price) => Number.isFinite(price));
 
@@ -299,22 +301,23 @@ export const getHomepageOffers = async (req, res) => {
                 const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
                 return formatHomepageOffer(categorizedMenu, restaurant, userLocation);
             })
+            .filter((offer) => !isAddonRecommendationItem(offer))
             .filter((offer) => !selectedCategory || offer.category === selectedCategory)
             .filter((offer) => {
                 if (!Number.isFinite(maxDistance)) return true;
                 return offer.distanceMinutes !== null && offer.distanceMinutes <= maxDistance;
             })
             .sort((a, b) => {
+                const imageDiff = Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
+                if (imageDiff !== 0) return imageDiff;
+
                 const distanceDiff = (a.distanceMinutes ?? 999) - (b.distanceMinutes ?? 999);
                 if (distanceDiff !== 0) return distanceDiff;
 
                 const ratingDiff = (b.rating || 0) - (a.rating || 0);
                 if (ratingDiff !== 0) return ratingDiff;
 
-                const priceDiff = a.price - b.price;
-                if (priceDiff !== 0) return priceDiff;
-
-                return Number(Boolean(b.imageUrl)) - Number(Boolean(a.imageUrl));
+                return a.price - b.price;
             })
             .slice(0, 6);
 
