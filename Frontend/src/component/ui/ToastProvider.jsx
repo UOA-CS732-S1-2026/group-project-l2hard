@@ -1,6 +1,5 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
-
-const ToastContext = createContext(null);
+import React, { useCallback, useMemo, useState } from 'react';
+import { ToastContext } from './toastContext.js';
 
 const toneClasses = {
   success: 'border-green-200 bg-green-50 text-green-800',
@@ -40,13 +39,3 @@ export function ToastProvider({ children }) {
     </ToastContext.Provider>
   );
 }
-
-export const useToast = () => {
-  const context = useContext(ToastContext);
-
-  if (!context) {
-    throw new Error('useToast must be used inside ToastProvider');
-  }
-
-  return context;
-};

@@ -293,14 +293,16 @@ export default function Homepage() {
         setDistanceOptions(normalizeDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS));
         setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
 
-        if (!nextCategoryOptions.some((option) => option.id === category)) {
-          setCategory(nextCategoryOptions[0]?.id || 'noodles');
-        }
+        setCategory((currentCategory) =>
+          nextCategoryOptions.some((option) => option.id === currentCategory)
+            ? currentCategory
+            : nextCategoryOptions[0]?.id || 'noodles'
+        );
 
         if (data?.budget?.default) {
           setBudget(data.budget.default);
         }
-      } catch (loadError) {
+      } catch {
         if (!isMounted) return;
         setError('Recommendations are temporarily unavailable. Please check that the backend server is running, then try again.');
       } finally {
@@ -349,7 +351,7 @@ export default function Homepage() {
 
         setCurrentOffers(data?.offers || []);
         setError('');
-      } catch (loadError) {
+      } catch {
         if (!isMounted) return;
         setCurrentOffers([]);
         setError('Recommendations are temporarily unavailable. Please try again in a moment.');
