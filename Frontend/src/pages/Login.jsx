@@ -100,7 +100,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-body relative overflow-hidden">
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
           src="/menu-bg.png"

@@ -50,7 +50,7 @@ export default function ChatInterface() {
   } = useChatPage(searchContext);
 
   return (
-    <div className="fixed inset-0 flex w-full overflow-hidden bg-[#fdf5e6] font-sans text-[#5d4037]">
+    <div className="fixed inset-0 flex w-full overflow-hidden bg-[#fdf5e6] font-body text-[#5d4037]">
       <a
         href="#chat-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-2xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-black focus:text-orange-700 focus:shadow-xl"

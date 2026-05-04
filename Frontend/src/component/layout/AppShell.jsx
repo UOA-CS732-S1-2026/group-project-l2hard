@@ -10,7 +10,7 @@ export default function AppShell({ children, width = 'standard', className = '' 
   const maxWidth = widthMap[width] || width;
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] font-sans md:flex-row">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-[#fdf5e6] font-body md:flex-row">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-2xl focus:bg-white focus:px-4 focus:py-3 focus:text-sm focus:font-black focus:text-orange-700 focus:shadow-xl"

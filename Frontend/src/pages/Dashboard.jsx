@@ -18,11 +18,10 @@ import { getFavorites } from '../services/favoriteApi.js';
 import { getProfile } from '../services/profileApi.js';
 
 const QUICK_ASKS = [
-  'Recommend lunch under my usual budget.',
-  'Find a drink under $8 near campus.',
-  'I want noodles within 10 minutes.',
-  'Recommend something warm and filling.',
-  'Surprise me with a budget-friendly combo.',
+  'Lunch under my budget',
+  'Drink under $8',
+  'Noodles nearby',
+  'Warm and filling',
 ];
 
 const DEFAULT_PROFILE = {
@@ -49,22 +48,24 @@ const normalizeFavorite = (item) => {
   };
 };
 
-const StatCard = ({ icon: Icon, label, value, note }) => (
-  <div className="rounded-[1.75rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
-    <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
-      <Icon size={22} />
+const StatCard = ({ icon: Icon, label, value }) => (
+  <div className="rounded-3xl border border-white/55 bg-gradient-to-br from-[#fffaf1]/88 via-white/78 to-[#ffe9d2]/58 p-5 shadow-[0_18px_45px_-34px_rgba(93,64,55,0.55)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-orange-200/70 hover:shadow-[0_22px_55px_-34px_rgba(93,64,55,0.65)]">
+    <div className="flex items-center gap-4">
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/70 bg-[#fff3e6]/80 text-orange-600 shadow-inner">
+        <Icon size={22} />
+      </div>
+      <div className="min-w-0">
+        <p className="text-3xl font-black tracking-tight text-stone-950">{value}</p>
+        <p className="mt-0.5 text-[11px] font-black uppercase tracking-[0.2em] text-stone-400">{label}</p>
+      </div>
     </div>
-    <p className="text-3xl font-black tracking-tight text-stone-950">{value}</p>
-    <p className="mt-1 text-xs font-black uppercase tracking-[0.22em] text-stone-400">{label}</p>
-    {note ? <p className="mt-3 text-sm font-semibold leading-5 text-stone-500">{note}</p> : null}
   </div>
 );
 
-const InsightCard = ({ title, value, text }) => (
-  <div className="rounded-3xl border border-orange-100/80 bg-white/78 p-5 shadow-sm backdrop-blur-xl">
-    <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">{title}</p>
+const InsightCard = ({ title, value }) => (
+  <div className="rounded-3xl border border-white/55 bg-gradient-to-br from-[#fffaf1]/86 via-white/74 to-[#f9ead8]/62 p-5 shadow-[0_18px_45px_-36px_rgba(93,64,55,0.52)] backdrop-blur-xl">
+    <p className="text-[11px] font-black uppercase tracking-[0.24em] text-orange-600/80">{title}</p>
     <p className="mt-2 text-2xl font-black text-stone-950">{value}</p>
-    <p className="mt-2 text-sm font-semibold leading-6 text-stone-500">{text}</p>
   </div>
 );
 
@@ -131,13 +132,6 @@ export default function Dashboard() {
     };
   }, []);
 
-  const averageFavoritePrice = useMemo(() => {
-    const prices = favorites.map((item) => item.price).filter((price) => typeof price === 'number');
-    if (!prices.length) return `$${profile.defaultBudget}`;
-    const average = prices.reduce((sum, price) => sum + price, 0) / prices.length;
-    return `$${average.toFixed(2)}`;
-  }, [favorites, profile.defaultBudget]);
-
   const foodMood = useMemo(() => {
     const foods = profile.selectedFoods?.length ? profile.selectedFoods : DEFAULT_PROFILE.selectedFoods;
     return foods.slice(0, 3).join(', ');
@@ -158,9 +152,9 @@ export default function Dashboard() {
   return (
     <AppShell width="standard">
       <PageHeader
-        eyebrow="Personal Food Hub"
-        title="Your Forkcast Dashboard"
-        description="A quick look at your food decisions, saved picks, and AI meal habits around UoA."
+        eyebrow="Food Hub"
+        title="Dashboard"
+        description="Your saved picks, habits, and quick meal shortcuts."
         action={
           <ActionButton type="button" onClick={() => navigate('/chat')}>
             <Bot size={18} /> Ask Forkcast
@@ -172,24 +166,24 @@ export default function Dashboard() {
           {isLoading ? <p className="mb-4 rounded-2xl bg-white/80 p-4 text-sm font-bold text-stone-600">Loading your food dashboard...</p> : null}
 
           <div className="mb-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            <StatCard icon={MessageSquareText} label="Total Chats" value={conversations.length} note="Synced from MongoDB history." />
-            <StatCard icon={Heart} label="Saved Favorites" value={favorites.length} note="Food picks you saved for later." />
-            <StatCard icon={Wallet} label="Average Budget" value={`$${profile.defaultBudget}`} note={`Favorite average: ${averageFavoritePrice}`} />
-            <StatCard icon={Clock3} label="Usual Walk" value={`${profile.defaultDistance} min`} note="Default campus walking range." />
+            <StatCard icon={MessageSquareText} label="Chats" value={conversations.length} />
+            <StatCard icon={Heart} label="Favorites" value={favorites.length} />
+            <StatCard icon={Wallet} label="Budget" value={`$${profile.defaultBudget}`} />
+            <StatCard icon={Clock3} label="Walk" value={`${profile.defaultDistance} min`} />
           </div>
 
           <div className="mb-5 grid gap-4 lg:grid-cols-3">
-            <InsightCard title="Budget Style" value="Value-focused" text="You usually prefer practical food decisions that keep price and walking time under control." />
-            <InsightCard title="Decision Pattern" value="Quick campus meals" text="Your profile looks best matched with fast meals, drinks, and simple options between classes." />
-            <InsightCard title="Food Mood" value={foodMood} text="This is a lightweight profile preview based on your saved preferences and recent Forkcast use." />
+            <InsightCard title="Budget Style" value="Value-focused" />
+            <InsightCard title="Decision Pattern" value="Quick campus meals" />
+            <InsightCard title="Food Mood" value={foodMood} />
           </div>
 
           <div className="grid gap-5 xl:grid-cols-[1.2fr_0.8fr]">
-            <section className="rounded-[2rem] border border-orange-100/80 bg-[#fff9ed]/92 p-5 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl">
+            <section className="rounded-[2rem] border border-white/55 bg-gradient-to-br from-[#fff8ed]/90 via-white/78 to-[#f6e6d3]/70 p-5 shadow-[0_24px_70px_-38px_rgba(93,64,55,0.62)] backdrop-blur-xl">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">Recent Decisions</p>
-                  <h2 className="mt-1 text-2xl font-black text-stone-950">Continue where you stopped</h2>
+                  <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">Recent</p>
+                  <h2 className="mt-1 text-2xl font-black text-stone-950">Pick up again</h2>
                 </div>
                 <button type="button" onClick={() => navigate('/history')} className="text-sm font-black text-orange-700 hover:text-orange-900">
                   View all
@@ -202,10 +196,10 @@ export default function Dashboard() {
                     key={item.id}
                     type="button"
                     onClick={() => navigate('/chat', { state: { conversationId: item.id } })}
-                    className="w-full rounded-3xl border border-orange-100 bg-white/78 p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-200 hover:bg-white"
+                    className="w-full rounded-3xl border border-white/65 bg-[#fffdf8]/70 p-4 text-left shadow-[0_14px_35px_-30px_rgba(93,64,55,0.7)] transition hover:-translate-y-0.5 hover:border-orange-200/80 hover:bg-white/86"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/70 bg-[#fff3e6]/80 text-orange-600">
                         <History size={20} />
                       </div>
                       <div className="min-w-0 flex-1">
@@ -217,24 +211,24 @@ export default function Dashboard() {
                     </div>
                   </button>
                 )) : (
-                  <div className="rounded-3xl border border-dashed border-orange-200 bg-white/70 p-6 text-center text-sm font-bold text-stone-500">
-                    No synced conversations yet. Start a chat and your decisions will appear here.
+                  <div className="rounded-3xl border border-dashed border-orange-200/75 bg-[#fffdf8]/68 p-6 text-center text-sm font-bold text-stone-500">
+                    Start a chat and your decisions will appear here.
                   </div>
                 )}
               </div>
             </section>
 
             <aside className="space-y-5">
-              <section className="rounded-[2rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+              <section className="rounded-[2rem] border border-white/55 bg-gradient-to-br from-[#fffaf1]/88 via-white/76 to-[#ffe9d2]/58 p-5 shadow-[0_18px_45px_-34px_rgba(93,64,55,0.55)] backdrop-blur-xl">
                 <p className="text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">Quick Ask</p>
-                <h2 className="mt-1 text-2xl font-black text-stone-950">Skip the thinking part</h2>
+                <h2 className="mt-1 text-2xl font-black text-stone-950">Ask faster</h2>
                 <div className="mt-4 grid gap-2">
                   {QUICK_ASKS.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
                       onClick={() => handleQuickAsk(prompt)}
-                      className="rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-3 text-left text-sm font-black text-stone-700 transition hover:bg-orange-100"
+                      className="rounded-2xl border border-orange-100/70 bg-[#fff6ea]/72 px-4 py-3 text-left text-sm font-black text-stone-700 shadow-inner transition hover:border-orange-200 hover:bg-[#ffefd9]/86"
                     >
                       {prompt}
                     </button>
@@ -242,13 +236,13 @@ export default function Dashboard() {
                 </div>
               </section>
 
-              <section className="rounded-[2rem] border border-orange-100/80 bg-white/82 p-5 shadow-sm backdrop-blur-xl">
+              <section className="rounded-[2rem] border border-white/55 bg-gradient-to-br from-[#fffaf1]/88 via-white/76 to-[#f7e8d7]/62 p-5 shadow-[0_18px_45px_-34px_rgba(93,64,55,0.55)] backdrop-blur-xl">
                 <div className="mb-4 flex items-center gap-2">
                   <Sparkles size={18} className="text-orange-600" />
-                  <h2 className="text-2xl font-black text-stone-950">Preference Snapshot</h2>
+                  <h2 className="text-2xl font-black text-stone-950">Preferences</h2>
                 </div>
                 <p className="text-sm font-semibold leading-6 text-stone-500">
-                  Budget ${profile.defaultBudget}, within {profile.defaultDistance} minutes, usually around {foodMood}.
+                  ${profile.defaultBudget} · {profile.defaultDistance} min · {foodMood}
                 </p>
                 <button type="button" onClick={() => navigate('/preferences')} className="mt-4 rounded-2xl bg-stone-900 px-4 py-2 text-sm font-black text-white transition hover:bg-stone-700">
                   Edit Preferences
