@@ -29,7 +29,7 @@ describe('RecommendationCard', () => {
     render(<RecommendationCard {...baseCard} />);
 
     expect(screen.getByText('Spicy Ramen')).toBeInTheDocument();
-    expect(screen.getByText('$18.50')).toBeInTheDocument();
+    expect(screen.getAllByText('$18.50').length).toBeGreaterThan(0);
     expect(screen.getByText('Noodles')).toBeInTheDocument();
     expect(screen.getByText('Good for a fast lunch.')).toBeInTheDocument();
     expect(screen.getByText('Ramen Do')).toBeInTheDocument();

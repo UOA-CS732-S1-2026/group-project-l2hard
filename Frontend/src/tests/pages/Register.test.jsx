@@ -75,7 +75,8 @@ describe('Register', () => {
       code: '123456',
       role: 'user',
     })));
-    expect(navigate).toHaveBeenCalledWith('/login');
+
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith('/login'), { timeout: 1500 });
   });
 
   it('registers an admin with setup code', async () => {

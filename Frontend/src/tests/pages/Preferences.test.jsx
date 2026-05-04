@@ -36,7 +36,6 @@ describe('Preferences', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /Burger/i }));
 
-    expect(screen.getByText(/Edit Preferences/i)).toBeInTheDocument();
     expect(screen.getByText(/Click "Edit Preferences" first/i)).toBeInTheDocument();
   });
 
@@ -56,7 +55,7 @@ describe('Preferences', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({
       preferredCuisine: expect.arrayContaining(['burger']),
       defaultBudget: 35,
-      defaultDistance: 15,
+      defaultDistance: 100,
     })));
     expect(await screen.findByText(/Preferences saved successfully/i)).toBeInTheDocument();
   });

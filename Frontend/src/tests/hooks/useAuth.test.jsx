@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { AuthProvider } from '../../context/AuthContext.jsx';
@@ -69,6 +69,7 @@ describe('AuthProvider and useAuth', () => {
     getCurrentUser.mockRejectedValue(new Error('401'));
 
     renderAuth();
+    await userEvent.click(screen.getByRole('button', { name: 'refresh' }));
 
     await waitFor(() => expect(screen.getByTestId('authenticated')).toHaveTextContent('false'));
     expect(localStorage.getItem('token')).toBe(null);
@@ -80,7 +81,9 @@ describe('AuthProvider and useAuth', () => {
 
     localStorage.setItem('token', 'event-token');
     localStorage.setItem('user', JSON.stringify({ email: 'event@test.com' }));
-    window.dispatchEvent(new Event('forkcast-auth-change'));
+    act(() => {
+      window.dispatchEvent(new Event('forkcast-auth-change'));
+    });
 
     await waitFor(() => expect(screen.getByTestId('email')).toHaveTextContent('event@test.com'));
   });

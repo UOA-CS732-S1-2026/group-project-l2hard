@@ -40,7 +40,9 @@ export default function History() {
   }, []);
 
   useEffect(() => {
-    void loadHistory();
+    queueMicrotask(() => {
+      void loadHistory();
+    });
   }, [loadHistory]);
 
   const handleContinue = (id) => {

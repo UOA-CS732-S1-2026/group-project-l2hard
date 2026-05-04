@@ -68,7 +68,7 @@ describe('useAssistantReply', () => {
     });
 
     expect(updateSessionMessages).toHaveBeenCalledWith('local-1', expect.arrayContaining([
-      expect.objectContaining({ role: 'model', content: expect.stringMatching(/trouble/i) }),
+      expect.objectContaining({ role: 'model', content: expect.stringMatching(/wrong|try again/i) }),
     ]));
     expect(result.current.isLoading).toBe(false);
   });

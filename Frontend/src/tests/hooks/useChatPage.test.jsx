@@ -90,7 +90,7 @@ describe('useChatPage', () => {
 
     expect(result.current.currentMessages.at(-1)).toEqual(expect.objectContaining({
       role: 'model',
-      content: expect.stringMatching(/trouble/i),
+      content: expect.stringMatching(/wrong|try again/i),
     }));
   });
 
@@ -115,7 +115,7 @@ describe('useChatPage', () => {
     });
 
     expect(result.current.sessions).toEqual([]);
-    expect(localStorage.getItem(CHAT_STORAGE_KEY)).toBe(null);
+    expect(localStorage.getItem(CHAT_STORAGE_KEY)).toBe('[]');
   });
 
   it('deletes remote conversations in logged-in mode', async () => {

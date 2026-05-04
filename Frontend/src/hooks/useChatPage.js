@@ -103,35 +103,37 @@ export const useChatPage = (searchContext) => {
     if (appliedSearchRef.current === sourceKey) return;
     appliedSearchRef.current = sourceKey;
 
-    let targetSessionId = null;
-    let targetMessages = null;
-    let targetTitle = DEFAULT_CHAT_TITLE;
-
-    setSessions((previousSessions) => {
-      const existingSession = previousSessions.find((session) => session.sourceKey === sourceKey);
-      if (existingSession) {
-        targetSessionId = existingSession.id;
-        targetMessages = existingSession.messages;
-        targetTitle = existingSession.title;
-        setActiveSessionId(existingSession.id);
-        return previousSessions;
-      }
-
-      const searchSession = createSearchSession(searchContext, sourceKey, loggedIn);
-      targetSessionId = searchSession.id;
-      targetMessages = searchSession.messages;
-      targetTitle = searchSession.title;
-      setActiveSessionId(searchSession.id);
-      return [searchSession, ...previousSessions.filter((session) => session.id !== searchSession.id)];
-    });
-
     queueMicrotask(() => {
-      if (!targetSessionId || !targetMessages || autoRequestedSessionRef.current.has(targetSessionId)) return;
+      let targetSessionId = null;
+      let targetMessages = null;
+      let targetTitle = DEFAULT_CHAT_TITLE;
 
-      autoRequestedSessionRef.current.add(targetSessionId);
-      if (targetMessages.some((message) => message.role === 'model')) return;
+      setSessions((previousSessions) => {
+        const existingSession = previousSessions.find((session) => session.sourceKey === sourceKey);
+        if (existingSession) {
+          targetSessionId = existingSession.id;
+          targetMessages = existingSession.messages;
+          targetTitle = existingSession.title;
+          setActiveSessionId(existingSession.id);
+          return previousSessions;
+        }
 
-      runAssistantReply({ sessionId: targetSessionId, baseMessages: targetMessages, existingTitle: targetTitle });
+        const searchSession = createSearchSession(searchContext, sourceKey, loggedIn);
+        targetSessionId = searchSession.id;
+        targetMessages = searchSession.messages;
+        targetTitle = searchSession.title;
+        setActiveSessionId(searchSession.id);
+        return [searchSession, ...previousSessions.filter((session) => session.id !== searchSession.id)];
+      });
+
+      queueMicrotask(() => {
+        if (!targetSessionId || !targetMessages || autoRequestedSessionRef.current.has(targetSessionId)) return;
+
+        autoRequestedSessionRef.current.add(targetSessionId);
+        if (targetMessages.some((message) => message.role === 'model')) return;
+
+        runAssistantReply({ sessionId: targetSessionId, baseMessages: targetMessages, existingTitle: targetTitle });
+      });
     });
   }, [loggedIn, runAssistantReply, searchContext, userLocation]);
 

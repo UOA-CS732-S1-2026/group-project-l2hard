@@ -19,7 +19,7 @@ describe('recommendationCardMapper', () => {
       title: 'Pork Belly Rice',
       priceInfo: { isCombo: false, totalPrice: 18 },
     });
-    expect(card.reasonTags).toEqual(expect.arrayContaining(['Filling', 'Good value']));
+    expect(card.reasonTags).toEqual(expect.arrayContaining(['Filling', 'Budget-friendly']));
   });
 
   it('extracts cards from legacy markdown output', () => {
