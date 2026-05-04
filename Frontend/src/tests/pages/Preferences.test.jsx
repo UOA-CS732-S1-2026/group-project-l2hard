@@ -55,7 +55,7 @@ describe('Preferences', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({
       preferredCuisine: expect.arrayContaining(['burger']),
       defaultBudget: 35,
-      defaultDistance: 100,
+      defaultDistance: 15,
     })));
     expect(await screen.findByText(/Preferences saved successfully/i)).toBeInTheDocument();
   });
@@ -71,7 +71,7 @@ describe('Preferences', () => {
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({
       preferredCuisine: ['burger', 'noodles', 'drinks'],
       defaultBudget: 20,
-      defaultDistance: 1000,
+      defaultDistance: 10,
     })));
     expect(screen.getByText(/Preferences reset to default/i)).toBeInTheDocument();
   });
