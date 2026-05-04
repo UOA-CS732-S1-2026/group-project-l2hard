@@ -454,7 +454,7 @@ export default function Preferences() {
                       </div>
 
                       <p className="text-sm font-medium text-stone-500">
-                        Recommended range: 500m – 2000m. Maximum allowed: 50000m.
+                        Recommended range: 5min – 15min. Maximum allowed: 30min.
                       </p>
                     </div>
                   </div>
