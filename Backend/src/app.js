@@ -20,6 +20,11 @@ const allowedOrigins = [
 
 const app = express();
 
+app.use((req, res, next) => {
+    res.setHeader('Permissions-Policy', 'geolocation=(self)');
+    next();
+});
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cors({

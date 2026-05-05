@@ -8,7 +8,7 @@ import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
 import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../services/favoriteApi.js';
 import { isLoggedIn } from '../utils/auth.js';
 import { useToast } from '../hooks/useToast.js';
-import { getBrowserLocation, isValidLocation } from '../utils/location';
+import { getBrowserLocation, isValidLocation, saveBrowserLocation } from '../utils/location';
 
 const DEFAULT_CATEGORY_OPTIONS = [
   { id: 'noodles', icon: '🍜', label: 'Noodles', count: 0 },
@@ -119,6 +119,7 @@ export default function Homepage() {
   const [sortMode, setSortMode] = useState('recommended');
   const [userLocation, setUserLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
+  const [locationError, setLocationError] = useState('');
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
@@ -246,29 +247,24 @@ export default function Homepage() {
     }
   };
 
-  useEffect(() => {
-    let isMounted = true;
+  const requestUserLocation = async () => {
+    setLocationStatus('loading');
+    setLocationError('');
 
-    const loadUserLocation = async () => {
-      setLocationStatus('loading');
-      const result = await getBrowserLocation();
-      if (!isMounted) return;
+    const result = await getBrowserLocation();
 
-      if (isValidLocation(result.location)) {
-        setUserLocation(result.location);
-        setLocationStatus('ready');
-      } else {
-        setUserLocation(null);
-        setLocationStatus('unavailable');
-      }
-    };
+    if (isValidLocation(result.location)) {
+      setUserLocation(result.location);
+      saveBrowserLocation(result.location);
+      setLocationStatus('ready');
+      setLocationError('');
+      return;
+    }
 
-    loadUserLocation();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    setUserLocation(null);
+    setLocationStatus('unavailable');
+    setLocationError(result.error || 'Location is unavailable. Distance will fall back to campus.');
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -393,7 +389,7 @@ export default function Homepage() {
             aria-hidden="true"
           />
         </div>
-        <div ref={pageScrollerRef} className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
+        <div ref={pageScrollerRef} className="mobile-scroll-y flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
           <div className="max-w-6xl mx-auto pb-4">
             <section className="mb-5 rounded-[2rem] border border-white/35 bg-white/38 p-5 shadow-[0_18px_55px_-42px_rgba(120,80,30,0.35)] backdrop-blur-[3px] sm:mb-8 sm:p-6 md:p-8">
               <p className="mb-3 text-[11px] font-black uppercase tracking-[0.22em] text-[#bf4a2a] sm:mb-5 sm:text-xs sm:tracking-[0.28em] md:text-sm">
@@ -439,25 +435,21 @@ export default function Homepage() {
                 {locationStatus !== 'ready' ? (
                   <button
                     type="button"
-                    onClick={async () => {
-                      setLocationStatus('loading');
-                      const result = await getBrowserLocation();
-                      if (isValidLocation(result.location)) {
-                        setUserLocation(result.location);
-                        setLocationStatus('ready');
-                      } else {
-                        setUserLocation(null);
-                        setLocationStatus('unavailable');
-                      }
-                    }}
-                    className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                    onClick={requestUserLocation}
+                    disabled={locationStatus === 'loading'}
+                    className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Use my location
+                    {locationStatus === 'loading' ? 'Checking...' : 'Use my location'}
                   </button>
+                ) : null}
+                {locationError ? (
+                  <span className="basis-full rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800 sm:basis-auto">
+                    {locationError}
+                  </span>
                 ) : null}
               </div>
 
-              <div className="flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-orange-100/90 bg-white/85 p-1.5 shadow-sm backdrop-blur-md">
+              <div className="mobile-scroll-x flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-orange-100/90 bg-white/85 p-1.5 shadow-sm backdrop-blur-sm md:backdrop-blur-md">
                 <span className="shrink-0 px-2 text-[11px] font-black uppercase tracking-[0.18em] text-stone-400">
                   Sort
                 </span>
@@ -525,7 +517,7 @@ export default function Homepage() {
 
             <div
               ref={offerScrollerRef}
-              className="relative z-10 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-4 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:gap-6"
+              className="mobile-scroll-x relative z-10 flex snap-x snap-proximity gap-5 overflow-x-auto pb-4 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:snap-mandatory md:scroll-smooth md:gap-6"
               aria-label="Homepage recommendations"
             >
               {isOffersLoading ? (
@@ -582,7 +574,7 @@ export default function Homepage() {
           </div>
         </div>
 
-        <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-[#fff7e7]/58 backdrop-blur-[3px] border-t border-[#d8a062]/28 shadow-[0_-18px_48px_-36px_rgba(111,61,38,0.45)] z-50">
+        <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-[#fff7e7]/70 md:bg-[#fff7e7]/58 backdrop-blur-[2px] md:backdrop-blur-[3px] border-t border-[#d8a062]/28 shadow-sm md:shadow-[0_-18px_48px_-36px_rgba(111,61,38,0.45)] z-50">
           <QuickDecisionBar
             budget={budget}
             setBudget={setBudget}

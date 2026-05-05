@@ -31,7 +31,7 @@ export default function ChatSiteSidebarDrawer({ isOpen, onClose }) {
         </button>
 
         <div className="h-full [&>aside]:h-full [&>aside]:w-full [&>aside]:rounded-r-[1.75rem] [&>aside]:border-r-0 [&>aside]:shadow-none md:[&>aside]:w-full">
-          <Navbar />
+          <Navbar forceExpanded onNavigate={onClose} />
         </div>
       </div>
     </>
