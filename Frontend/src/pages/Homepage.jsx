@@ -420,9 +420,10 @@ export default function Homepage() {
 
             <section id="quick-finder" className="mb-6">
 
-              <h3 className="mb-8 font-script text-3xl font-black italic leading-tight text-[#351207] [text-shadow:1.8px_0_0_currentColor] md:mb-10 md:text-4xl">
-                <span className="block">"I have <span className="mx-1 inline-block text-orange-600 font-bold">${budget}</span></span>
-                <span className="block">and want <span className="mx-1 inline-block text-orange-600 font-bold">{categoryLabel}</span>."</span>
+              <h3 className="font-script text-3xl md:text-4xl font-black text-[#351207] italic leading-tight mb-8 md:mb-10 [text-shadow:1.8px_0_0_currentColor]">
+                "I have <span className="mx-1 inline-block text-orange-600 font-bold">${budget}</span>
+                <br />
+                <span className="sm:inline">and want <span className="mx-1 inline-block text-orange-600 font-bold">{categoryLabel}</span>."</span>
               </h3>
             </section>
 
