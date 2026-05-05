@@ -79,5 +79,5 @@ export const getConciseRecommendationBody = ({
 
   if (!details) return '';
 
-  return [`Good match for ${inferNeedLabel({ displayDish, reasonTags })} near\u00a0UOA`, details].join('\n');
+  return [`Good match for ${inferNeedLabel({ displayDish, reasonTags })} near UOA`, details].join('\n');
 };

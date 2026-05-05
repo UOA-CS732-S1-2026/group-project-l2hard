@@ -58,7 +58,7 @@ export default function RecommendationCard({
   };
 
   return (
-    <article className="group h-full overflow-hidden rounded-[28px] border border-stone-100/80 bg-white shadow-[0_8px_32px_rgba(93,64,55,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_48px_rgba(93,64,55,0.15)]">
+    <article className="group overflow-hidden rounded-[28px] border border-stone-100/80 bg-white shadow-[0_8px_32px_rgba(93,64,55,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_48px_rgba(93,64,55,0.15)]">
       <RecommendationCardHero
         displayDish={displayDish}
         reasonTags={reasonTags}
