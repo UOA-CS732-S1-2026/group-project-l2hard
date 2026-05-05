@@ -417,9 +417,9 @@ export default function Homepage() {
             <section id="quick-finder" className="mb-6">
 
               <h3 className="font-script text-3xl md:text-4xl font-black text-[#351207] italic leading-tight mb-8 md:mb-10 [text-shadow:1.8px_0_0_currentColor]">
-                "I have <span className="text-orange-600 font-bold">${budget}</span>
-                <br className="hidden sm:block" />
-                and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
+                "I have <span className="mx-1 inline-block text-orange-600 font-bold">${budget}</span>
+                <br />
+                <span className="sm:inline">and want <span className="mx-1 inline-block text-orange-600 font-bold">{categoryLabel}</span>."</span>
               </h3>
             </section>
 
@@ -517,14 +517,20 @@ export default function Homepage() {
 
             <div
               ref={offerScrollerRef}
-              className="mobile-scroll-x relative z-10 flex snap-x snap-proximity gap-5 overflow-x-auto pb-4 touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:snap-mandatory md:scroll-smooth md:gap-6"
+              className="relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pr-[28vw] touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 sm:pr-[24vw] md:gap-6 md:pr-[20vw] lg:pr-0"
               aria-label="Homepage recommendations"
             >
+              {sortedOffers.length > 1 && !isOffersLoading ? (
+                <div className="pointer-events-none sticky right-3 top-8 z-20 order-last hidden h-10 shrink-0 items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/95 px-3 text-xs font-black text-orange-700 shadow-md backdrop-blur-sm sm:flex lg:hidden">
+                  Swipe
+                  <span aria-hidden="true">→</span>
+                </div>
+              ) : null}
               {isOffersLoading ? (
                 <div
                   role="status"
                   aria-label="Loading homepage recommendations"
-                  className="flex h-96 min-w-[82vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[360px] md:min-w-[380px] lg:min-w-[480px] xl:min-w-[540px]"
+                  className="flex h-96 min-w-[70vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
                 >
                   <img
                     src="/loading_image.png"
@@ -537,7 +543,7 @@ export default function Homepage() {
                 sortedOffers.map((offer) => (
                   <div
                     key={offer.id}
-                    className="min-w-[82vw] snap-start sm:min-w-[360px] md:min-w-[380px] lg:min-w-[480px] xl:min-w-[540px]"
+                    className="min-w-[70vw] snap-start sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
                   >
                     <RecommendationCard
                       id={offer.menuId || offer.id}
