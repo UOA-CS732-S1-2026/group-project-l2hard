@@ -7,6 +7,7 @@ import { useToast } from '../hooks/useToast.js';
 import RecommendationCardHero from './recommendation/RecommendationCardHero.jsx';
 import RecommendationFeedbackButtons from './recommendation/RecommendationFeedbackButtons.jsx';
 import RestaurantMapLinks from './recommendation/RestaurantMapLinks.jsx';
+import { getConciseRecommendationBody } from './recommendation/recommendationDisplay.js';
 
 export default function RecommendationCard({
   id,
@@ -31,6 +32,14 @@ export default function RecommendationCard({
 }) {
   const { showToast } = useToast();
   const displayDish = dish || title || 'Recommendation';
+  const displayBody = getConciseRecommendationBody({
+    displayDish,
+    reasonTags,
+    priceInfo,
+    distanceLabel,
+    distanceMinutes,
+    restaurants,
+  }) || body;
 
   const handleRecommendationFeedback = async ({ helpful }) => {
     try {
@@ -68,9 +77,9 @@ export default function RecommendationCard({
       />
 
       <div className="space-y-4 border-t border-stone-100/60 bg-linear-to-b from-white to-stone-50/50 p-6">
-        {body ? (
+        {displayBody ? (
           <div className="rounded-2xl border border-stone-100/80 bg-stone-50/70 px-4 py-3">
-            <p className="text-[13px] font-medium leading-6 text-stone-600">{body}</p>
+            <p className="whitespace-pre-line text-[13px] font-medium leading-6 text-stone-600">{displayBody}</p>
           </div>
         ) : null}
 

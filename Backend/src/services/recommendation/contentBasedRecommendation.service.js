@@ -126,6 +126,36 @@ const getScoreLabel = (score) => {
   return 'Available match';
 };
 
+const getRecommendationNeedLabel = (menu = {}, offer = {}) => {
+  const label =
+    menu.primaryDishType ||
+    menu.normalizedCategory ||
+    menu.majorCategoryLabel ||
+    offer.categoryLabel ||
+    offer.type ||
+    menu.category ||
+    'food';
+
+  return String(label).replace(/_/g, ' ').toLowerCase();
+};
+
+const getDistanceParts = (distanceLabel = '') => {
+  const rawLabel = String(distanceLabel || '');
+  return {
+    walk: rawLabel.match(/\b\d+\s*min\s*walk\b/i)?.[0] || '',
+    km: rawLabel.match(/\b\d+(?:\.\d+)?\s*km\b/i)?.[0] || '',
+  };
+};
+
+const buildConciseSuggestion = ({ menu, offer }) => {
+  const needLabel = getRecommendationNeedLabel(menu, offer);
+  const distanceParts = getDistanceParts(offer.distanceLabel);
+  const priceText = Number.isFinite(Number(offer.price)) ? `$${Number(offer.price).toFixed(2)}` : '';
+  const details = [distanceParts.walk, distanceParts.km, priceText || 'Price unavailable'].filter(Boolean).join(' · ');
+
+  return [`Good match for ${needLabel} near UOA`, details].filter(Boolean).join('\n');
+};
+
 export const scoreHomepageOffer = ({ menu, restaurant, offer, profile = null, selectedCategory = null, budget = 15, distance = 30 }) => {
   const scoreBreakdown = {
     content: formatScore(getContentScore({ menu, restaurant, selectedCategory })),
@@ -152,7 +182,7 @@ export const scoreHomepageOffer = ({ menu, restaurant, offer, profile = null, se
     scoreLabel: getScoreLabel(score),
     scoreBreakdown,
     reasonTags: buildReasonTags({ menu, restaurant, offer, scoreBreakdown, selectedCategory }),
-    suggestion: `${getScoreLabel(score)} for ${offer.restaurantName}. ${offer.distanceLabel ? `${offer.distanceLabel}. ` : ''}${Number.isFinite(Number(offer.price)) ? `$${Number(offer.price).toFixed(2)} from current menu data.` : 'Price is unavailable.'}`,
+    suggestion: buildConciseSuggestion({ menu, offer }),
   };
 };
 
