@@ -40,6 +40,7 @@ export default function RecommendationCard({
     distanceMinutes,
     restaurants,
   }) || body;
+  const displayBodyLines = displayBody ? String(displayBody).split('\n') : [];
 
   const handleRecommendationFeedback = async ({ helpful }) => {
     try {
@@ -58,7 +59,7 @@ export default function RecommendationCard({
   };
 
   return (
-    <article className="group overflow-hidden rounded-[28px] border border-stone-100/80 bg-white shadow-[0_8px_32px_rgba(93,64,55,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_48px_rgba(93,64,55,0.15)]">
+    <article className="group h-full overflow-hidden rounded-[28px] border border-stone-100/80 bg-white shadow-[0_8px_32px_rgba(93,64,55,0.08)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_16px_48px_rgba(93,64,55,0.15)]">
       <RecommendationCardHero
         displayDish={displayDish}
         reasonTags={reasonTags}
@@ -76,10 +77,17 @@ export default function RecommendationCard({
         showDeleteButton={showDeleteButton}
       />
 
-      <div className="space-y-4 border-t border-stone-100/60 bg-linear-to-b from-white to-stone-50/50 p-6">
-        {displayBody ? (
-          <div className="rounded-2xl border border-stone-100/80 bg-stone-50/70 px-4 py-3">
-            <p className="whitespace-pre-line text-[13px] font-medium leading-6 text-stone-600">{displayBody}</p>
+      <div className="space-y-4 border-t border-stone-100/60 bg-linear-to-b from-white to-stone-50/50 p-4 sm:p-6">
+        {displayBodyLines.length ? (
+          <div className="rounded-2xl border border-stone-100/80 bg-stone-50/70 px-3 py-3 sm:px-4">
+            <p className="text-xs font-medium leading-6 text-stone-600 sm:text-[13px]">
+              <span className="block whitespace-nowrap">{displayBodyLines[0]}</span>
+              {displayBodyLines.slice(1).map((line) => (
+                <span key={line} className="block">
+                  {line}
+                </span>
+              ))}
+            </p>
           </div>
         ) : null}
 
