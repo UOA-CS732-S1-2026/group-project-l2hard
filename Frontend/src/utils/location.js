@@ -7,8 +7,27 @@ const GEOLOCATION_ERROR_MESSAGES = {
   3: 'Location request timed out. Try again when the signal is stronger.',
 };
 
+const INSECURE_CONTEXT_LOCATION_ERROR =
+  'Location cannot run from this local HTTP address. Open Forkcast over HTTPS, or use localhost on the same device.';
+
+const isInsecureBrowserContext = () =>
+  typeof window !== 'undefined' &&
+  window.isSecureContext === false &&
+  window.location?.protocol !== 'https:' &&
+  window.location?.hostname !== 'localhost' &&
+  window.location?.hostname !== '127.0.0.1';
+
 export const getBrowserLocation = () =>
   new Promise((resolve) => {
+    if (isInsecureBrowserContext()) {
+      resolve({
+        location: null,
+        error: INSECURE_CONTEXT_LOCATION_ERROR,
+        code: 'INSECURE_CONTEXT',
+      });
+      return;
+    }
+
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
       resolve({
         location: null,
