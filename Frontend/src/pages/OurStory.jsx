@@ -1,157 +1,142 @@
 import React from 'react';
-import { Brain, Sparkles, Target, Users, Utensils, Wallet } from 'lucide-react';
+import { Brain, Clock3, Target, Utensils, WalletCards } from 'lucide-react';
 import AppShell from '../component/layout/AppShell.jsx';
-import PageHeader from '../component/layout/PageHeader.jsx';
 
-const storyCards = [
+const featureBlocks = [
   {
     icon: Target,
+    eyebrow: '01',
     title: 'The Problem',
-    text: 'UoA students often struggle to choose meals during short breaks while balancing budget, taste, and the ticking clock between lectures. ',
+    detail: 'Students make food decisions under budget, time, and lecture pressure.',
+    accent: 'text-rose-500',
   },
   {
     icon: Brain,
-    title: 'The "Forkcast" Idea',
-    text: 'A play on "forecast". Weather predicts the sky, and Forkcast predicts practical meals for campus life. ',
+    eyebrow: '02',
+    title: 'The Idea',
+    detail: 'Fork + Forecast. A campus food assistant that predicts practical picks.',
+    accent: 'text-fuchsia-500',
   },
   {
-    icon: Wallet,
+    icon: WalletCards,
+    eyebrow: '03',
     title: 'Smart Budgeting',
-    text: 'Beyond simple lists, we suggest "package combinations" to help you maximize every dollar of your budget, even across different merchants. ',
+    detail: 'Price-aware recommendations that keep the whole meal realistic.',
+    accent: 'text-sky-500',
+  },
+  {
+    icon: Clock3,
+    eyebrow: '04',
+    title: 'Time-to-Eat',
+    detail: 'Walking time, distance, and menu data made easy to compare.',
+    accent: 'text-stone-700',
   },
 ];
 
-const processSteps = [
-  { step: 'Project Planning', detail: 'Identifying UoA dining pain points and defining team roles.' },
-  { step: 'Prototype Design', detail: 'Architecting the dual-path UI: AI Chat vs. Quick Decision input. ' },
-  { step: 'Core Development', detail: 'Building the recommendation engine and "Time-to-Eat" sorting. ' },
-  { step: 'Refinement', detail: 'Polishing user profiles, favorites, and management portal. ' },
+const timeline = [
+  'Campus dining pain points',
+  'Quick decision flow',
+  'AI recommendation engine',
+  'Favorites and feedback loop',
 ];
 
-const values = [
-  { label: 'Time-to-Eat', detail: 'We prioritize total time, including walking and estimated queuing.' },
-  { label: 'Context-Aware Picks', detail: 'Using budget and walking range to keep recommendations practical. ' },
-  { label: 'Campus First', detail: 'Including hidden gems and food trucks often missed by Google Maps. ' },
-];
+const FramedPanel = ({ children, className = '' }) => (
+  <section className={`relative border border-stone-950/80 bg-[#fffdf8]/82 shadow-[10px_10px_0_rgba(41,37,36,0.08)] backdrop-blur-sm ${className}`}>
+    <span className="absolute -left-px -top-px h-4 w-4 border-l-2 border-t-2 border-stone-950" />
+    <span className="absolute -right-px -top-px h-4 w-4 border-r-2 border-t-2 border-stone-950" />
+    <span className="absolute -bottom-px -left-px h-4 w-4 border-b-2 border-l-2 border-stone-950" />
+    <span className="absolute -bottom-px -right-px h-4 w-4 border-b-2 border-r-2 border-stone-950" />
+    {children}
+  </section>
+);
 
 export default function OurStory() {
   return (
-    <AppShell width="content" className="story-cause-type pb-20">
-      <div className="mb-6 grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-        <PageHeader
-          eyebrow="Behind Forkcast"
-          title="Our Story"
-          description="Forkcast was born at the University of Auckland. It is a predictive assistant for students who value their time as much as their taste buds."
-        >
-          <div className="mt-4 inline-block rounded-2xl border-l-4 border-[#f4a261] bg-orange-50/80 p-3 shadow-sm backdrop-blur-sm">
-            <p className="text-xs italic leading-snug text-stone-700">
-              "Forkcast" combines fork and forecast: practical food choice plus predictive intelligence for students on the go.
+    <AppShell width="content" className="pb-16">
+      <div className="mx-auto max-w-5xl py-4 text-stone-950 md:py-8">
+        <div className="mb-8 grid gap-3 sm:grid-cols-[1fr_auto_1.4fr] sm:items-stretch">
+          <div className="flex items-center border-2 border-stone-950 bg-[#fff7df] px-5 py-4 shadow-[6px_6px_0_#1c1917]">
+            <p className="font-mono text-[12px] font-black uppercase tracking-[0.34em] text-stone-950">Forkcast</p>
+          </div>
+          <div className="flex items-center justify-center border-2 border-stone-950 bg-orange-600 px-5 py-4 shadow-[6px_6px_0_#1c1917]">
+            <p className="font-mono text-[12px] font-black uppercase tracking-[0.26em] text-white">UOA</p>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-2 border-stone-950 bg-stone-950 px-5 py-4 shadow-[6px_6px_0_#c2410c]">
+            <p className="font-mono text-[11px] font-black uppercase tracking-[0.2em] text-orange-200">Campus Food Intelligence</p>
+            <p className="font-mono text-[11px] font-black text-white">2026</p>
+          </div>
+        </div>
+
+        <FramedPanel className="p-6 md:p-9">
+          <div className="grid gap-8 lg:grid-cols-[0.95fr_1.05fr] lg:items-end">
+            <div>
+              <p className="font-mono text-sm font-bold uppercase tracking-[0.28em] text-orange-700">Behind Forkcast</p>
+              <h1 className="mt-5 font-display text-5xl font-black leading-[0.9] text-stone-950 md:text-7xl">
+                Our
+                <span className="block italic text-orange-700">Story</span>
+              </h1>
+            </div>
+
+            <p className="max-w-xl font-mono text-lg leading-9 text-stone-800 md:text-xl">
+              Forkcast was born at UoA to make campus food decisions faster, calmer, and more useful for real student life.
             </p>
           </div>
-        </PageHeader>
+        </FramedPanel>
 
-        <div className="rounded-[2rem] border border-orange-100/80 bg-white/70 p-5 shadow-lg backdrop-blur-xl">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl bg-orange-100 text-2xl shadow-inner">🍜</div>
-          <h2 className="text-xl font-black leading-tight text-stone-900">Decisions Made Lighter.</h2>
-          <p className="mt-2 text-sm font-semibold leading-6 text-stone-600">
-            We designed Forkcast around real student constraints: fixed budgets, short breaks, and reliable food data.
-          </p>
-        </div>
-      </div>
-
-          {/* Story Cards */}
-          <div className="grid gap-3 md:grid-cols-3">
-            {storyCards.map((card) => {
-              const Icon = card.icon;
-              return (
-                <article
-                  key={card.title}
-                  className="rounded-xl border border-orange-100/80 bg-[#fff9ed]/90 p-4 shadow-sm backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-md"
-                >
-                  <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-[#f9c74f]/15 text-[#f8961e]">
-                    <Icon size={18} />
-                  </div>
-                  <h3 className="text-md font-black text-stone-900">{card.title}</h3>
-                  <p className="mt-1 text-xs font-medium leading-relaxed text-stone-600">
-                    {card.text}
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-
-          {/* Compact Process and Vision Sections */}
-          <div className="mt-4 grid gap-4 lg:grid-cols-2">
-            {/* Design Journey */}
-            <section className="rounded-2xl border border-orange-100/80 bg-[#fff9ed]/95 p-5 shadow-md backdrop-blur-xl">
-              <div className="mb-4 flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#f7b267] text-white shadow-sm">
-                  <Sparkles size={18} />
-                </div>
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-orange-600">Design Journey</p>
-                  <h2 className="text-lg font-black text-stone-900">Proposal to Product</h2>
-                </div>
+        <div className="my-10 grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
+          <FramedPanel className="p-6 md:p-8">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-stone-950 bg-orange-50 text-orange-700">
+                <Utensils size={22} />
               </div>
-
-              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-                {processSteps.map((step, index) => (
-                  <div
-                    key={step.step}
-                    className="flex items-center gap-3 rounded-xl border border-white/70 bg-white/60 px-3 py-2 shadow-sm"
-                  >
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 text-[10px] font-black text-orange-700">
-                      {index + 1}
-                    </span>
-                    <div>
-                      <p className="text-xs font-black text-stone-700 leading-tight">{step.step}</p>
-                      <p className="text-[10px] text-stone-500 font-medium leading-tight">{step.detail}</p>
-                    </div>
-                  </div>
-                ))}
+              <div>
+                <p className="font-mono text-2xl font-bold leading-tight text-stone-950">Decisions Made Lighter.</p>
+                <p className="mt-4 font-mono text-base leading-8 text-stone-700">
+                  Designed for fixed budgets, short breaks, reliable menu data, and the tiny window between lectures.
+                </p>
               </div>
-            </section>
-
-            {/* Team Vision */}
-            <section className="rounded-2xl border border-orange-100/80 bg-white/80 p-5 shadow-md backdrop-blur-xl">
-              <div className="mb-4 flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#ff7f51] text-white shadow-sm">
-                  <Users size={18} />
-                </div>
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-[#ff7f51]">Team Vision</p>
-                  <h2 className="text-lg font-black text-stone-900">Our Core Values</h2>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                {values.map((value) => (
-                  <div
-                    key={value.label}
-                    className="rounded-xl border border-stone-100 bg-[#fff9ed]/80 p-3"
-                  >
-                    <h3 className="flex items-center gap-2 text-xs font-black text-stone-900">
-                      <Utensils size={14} className="text-orange-600" />
-                      {value.label}
-                    </h3>
-                    <p className="mt-0.5 text-[10px] font-medium leading-tight text-stone-600">
-                      {value.detail}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
-          
-          {/* Enhanced Team Credits - Positioned to be visible above background */}
-          <div className="mt-12 relative z-20 text-center">
-            <div className="inline-block px-6 py-2 rounded-full bg-white/40 backdrop-blur-md border border-white/50 shadow-sm">
-              <p className="text-[10px] font-bold text-stone-500 uppercase tracking-[0.2em] mb-1">The Creators</p>
-              <p className="text-xs font-bold text-stone-700">
-                Alan Ho • Yuxin Wu • Jiayi He • Zhenyu Luo • Runyu Han • Kehan Li 
-              </p>
             </div>
-          </div>
+          </FramedPanel>
+
+          <FramedPanel className="p-6 md:p-8">
+            <p className="font-mono text-xs font-bold uppercase tracking-[0.28em] text-stone-500">Design Path</p>
+            <div className="mt-5 grid gap-3">
+              {timeline.map((item, index) => (
+                <div key={item} className="flex items-center gap-3 font-mono text-sm font-semibold text-stone-800">
+                  <span className="flex h-7 w-7 items-center justify-center border border-stone-950 bg-white text-[11px]">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          </FramedPanel>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2">
+          {featureBlocks.map((block) => {
+            const Icon = block.icon;
+
+            return (
+              <FramedPanel key={block.title} className="min-h-44 p-6 transition duration-300 hover:-translate-y-1 hover:shadow-[14px_14px_0_rgba(41,37,36,0.1)]">
+                <div className="mb-7 flex items-center justify-between">
+                  <p className="font-mono text-xs font-bold tracking-[0.24em] text-stone-400">{block.eyebrow}</p>
+                  <Icon size={24} className={block.accent} strokeWidth={2.2} />
+                </div>
+                <h2 className="font-mono text-2xl font-bold leading-tight text-stone-950">{block.title}</h2>
+                <p className="mt-4 max-w-sm font-mono text-sm leading-7 text-stone-700">{block.detail}</p>
+              </FramedPanel>
+            );
+          })}
+        </div>
+
+        <footer className="mx-auto mt-12 max-w-4xl border-2 border-stone-950 bg-[#fff7df] p-4 text-center shadow-[6px_6px_0_#1c1917]">
+          <p className="inline-flex bg-orange-600 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-[0.26em] text-white">The Creators</p>
+          <p className="mt-3 font-mono text-sm font-black leading-7 text-stone-950 md:text-base">
+              Alan Ho <span className="text-orange-700">/</span> Yuxin Wu <span className="text-orange-700">/</span> Jiayi He <span className="text-orange-700">/</span> Zhenyu Luo <span className="text-orange-700">/</span> Runyu Han <span className="text-orange-700">/</span> Kehan Li
+          </p>
+        </footer>
+      </div>
     </AppShell>
   );
 }

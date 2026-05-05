@@ -31,7 +31,8 @@ describe('RecommendationCard', () => {
     expect(screen.getByText('Spicy Ramen')).toBeInTheDocument();
     expect(screen.getAllByText('$18.50').length).toBeGreaterThan(0);
     expect(screen.getByText('Noodles')).toBeInTheDocument();
-    expect(screen.getByText('Good for a fast lunch.')).toBeInTheDocument();
+    expect(screen.getByText('Good match for ramen near UOA')).toBeInTheDocument();
+    expect(screen.getByText('8 min walk · $18.50')).toBeInTheDocument();
     expect(screen.getByText('Ramen Do')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /View map/i })).toHaveAttribute('target', '_blank');
   });

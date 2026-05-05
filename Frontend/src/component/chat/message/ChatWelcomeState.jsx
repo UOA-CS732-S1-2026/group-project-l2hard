@@ -9,7 +9,7 @@ export default function ChatWelcomeState({ welcomeMessage, onSuggestionClick }) 
       <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full border border-white/60 bg-white/50 text-3xl text-orange-500 shadow-sm md:h-20 md:w-20 md:text-4xl">
         👋
       </div>
-      <h2 className="mb-3 text-2xl font-bold text-[#4e342e] md:text-3xl">Hi, I’m Forkcast</h2>
+      <h2 className="font-faster-one mb-3 text-2xl text-[#4e342e] md:text-3xl">Hi, I’m Forkcast</h2>
       <p className="max-w-xl px-4 text-xs leading-relaxed text-stone-500 md:text-sm">{welcomeMessage}</p>
       <p className="mt-3 max-w-xl px-4 text-xs leading-relaxed text-stone-500 md:text-sm">
         Ask for a dish, a drink, or a combo. You can also mention your total budget, like rice and lemon tea under $20.
