@@ -30,7 +30,7 @@ export default function CategoryScroller({
 
         <div
           ref={scrollerRef}
-          className="flex flex-1 touch-pan-x snap-x snap-mandatory items-center gap-2 overflow-x-auto scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="mobile-scroll-x flex flex-1 touch-pan-x snap-x snap-proximity items-center gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:snap-mandatory md:scroll-smooth"
           role="listbox"
           aria-label="Food category"
         >

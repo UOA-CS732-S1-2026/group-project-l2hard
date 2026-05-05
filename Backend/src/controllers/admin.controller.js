@@ -138,9 +138,22 @@ export const disableAdminMenu = async (req, res) => {
   }
 };
 
+const FEEDBACK_STATUSES = ['new', 'reviewed', 'resolved', 'ignored'];
+const FEEDBACK_SORTS = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  rating_high: { rating: -1, createdAt: -1 },
+  rating_low: { rating: 1, createdAt: -1 },
+};
+
 export const listAdminFeedback = async (req, res) => {
   try {
-    const feedback = await Feedback.find().populate('userId', 'username email').sort({ createdAt: -1 }).limit(200).lean();
+    const status = String(req.query.status || 'all');
+    const sortKey = String(req.query.sort || 'newest');
+    const query = FEEDBACK_STATUSES.includes(status) ? { status } : {};
+    const sort = FEEDBACK_SORTS[sortKey] || FEEDBACK_SORTS.newest;
+
+    const feedback = await Feedback.find(query).populate('userId', 'username email').sort(sort).limit(200).lean();
     return successResponse(res, feedback);
   } catch (error) {
     return errorResponse(res, error.message, 500);
@@ -149,11 +162,19 @@ export const listAdminFeedback = async (req, res) => {
 
 export const updateAdminFeedbackStatus = async (req, res) => {
   try {
+    const status = String(req.body.status || '').trim();
+    if (!FEEDBACK_STATUSES.includes(status) || status === 'new') {
+      return errorResponse(res, 'Invalid feedback status', 400);
+    }
+
+    const update = { status };
+    if (typeof req.body.adminNote === 'string') update.adminNote = req.body.adminNote;
+
     const feedback = await Feedback.findByIdAndUpdate(
       req.params.id,
-      { status: req.body.status, adminNote: req.body.adminNote ?? undefined },
+      update,
       { new: true, runValidators: true }
-    );
+    ).populate('userId', 'username email');
     if (!feedback) return errorResponse(res, 'Feedback not found', 404);
     return successResponse(res, feedback, 'Feedback updated successfully');
   } catch (error) {

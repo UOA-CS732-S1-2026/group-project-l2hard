@@ -42,7 +42,7 @@ const NavItem = ({ Icon, label, active = false, onClick }) => (
   </button>
 );
 
-export default function Navbar() {
+export default function Navbar({ forceExpanded = false, onNavigate }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -51,12 +51,14 @@ export default function Navbar() {
   const goTo = (path) => {
     navigate(path);
     setIsMobileMenuOpen(false);
+    onNavigate?.();
   };
 
   const handleLogout = (event) => {
     event.stopPropagation();
     logout();
     setIsMobileMenuOpen(false);
+    onNavigate?.();
     navigate('/login');
   };
 
@@ -97,9 +99,9 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="md:hidden p-2 text-stone-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-colors"
+          className={`md:hidden ${forceExpanded ? 'hidden' : ''} p-2 text-stone-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-colors`}
           aria-label="Toggle navigation menu"
-          aria-expanded={isMobileMenuOpen}
+          aria-expanded={forceExpanded || isMobileMenuOpen}
           aria-controls="site-navigation"
         >
           {isMobileMenuOpen ? (
@@ -114,12 +116,14 @@ export default function Navbar() {
         id="site-navigation"
         className={`
           ${
-            isMobileMenuOpen
-              ? 'absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-orange-100 shadow-2xl flex p-5'
-              : 'hidden'
+            forceExpanded
+              ? 'flex p-5 pt-0 bg-transparent'
+              : isMobileMenuOpen
+                ? 'absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-orange-100 shadow-2xl flex p-5'
+                : 'hidden'
           }
           md:static md:flex md:w-auto md:bg-transparent md:border-none md:shadow-none md:p-0
-          flex-col flex-1 z-40 max-h-[85vh] overflow-y-auto custom-scrollbar
+          flex-col flex-1 z-40 max-h-[85vh] overflow-y-auto custom-scrollbar ${forceExpanded ? 'static max-h-none h-full' : ''}
         `}
       >
         <nav className="flex flex-col gap-1.5 mb-8">
