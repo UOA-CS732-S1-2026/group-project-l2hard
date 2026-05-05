@@ -517,7 +517,7 @@ export default function Homepage() {
 
             <div
               ref={offerScrollerRef}
-              className="relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pr-[28vw] touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 sm:pr-[24vw] md:gap-6 md:pr-[20vw] lg:pr-0"
+              className="relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pr-[34vw] touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 sm:pr-[24vw] md:gap-6 md:pr-[20vw] lg:pr-0"
               aria-label="Homepage recommendations"
             >
               {sortedOffers.length > 1 && !isOffersLoading ? (
@@ -530,7 +530,7 @@ export default function Homepage() {
                 <div
                   role="status"
                   aria-label="Loading homepage recommendations"
-                  className="flex h-96 min-w-[70vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
+                  className="flex h-96 min-w-[66vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
                 >
                   <img
                     src="/loading_image.png"
@@ -543,7 +543,7 @@ export default function Homepage() {
                 sortedOffers.map((offer) => (
                   <div
                     key={offer.id}
-                    className="min-w-[70vw] snap-start sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
+                    className="min-w-[66vw] snap-start sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
                   >
                     <RecommendationCard
                       id={offer.menuId || offer.id}
