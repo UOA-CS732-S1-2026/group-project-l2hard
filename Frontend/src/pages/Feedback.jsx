@@ -60,7 +60,7 @@ export default function Feedback() {
     <AppShell width="content" className="dashboard-cause-type pb-16">
       <div className="mx-auto max-w-6xl">
         <header className="mb-6 overflow-hidden rounded-[28px] border border-[#eadfce] bg-[#fff8ed] p-6 shadow-[0_14px_38px_rgba(93,64,55,0.07)] md:p-8">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
             <div className="max-w-3xl">
               <p className="mb-3 text-xs font-black uppercase tracking-[0.28em] text-orange-600">Help Forkcast Learn</p>
               <h1 className="font-brand text-4xl font-black text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">Feedback</h1>
@@ -69,10 +69,10 @@ export default function Feedback() {
               </p>
             </div>
 
-            <div className="grid min-w-52 grid-cols-2 gap-2 rounded-2xl border border-[#eadfce] bg-[#f7efe3] p-2">
+            <div className="grid w-full grid-cols-2 gap-2 rounded-2xl border border-[#eadfce] bg-[#f7efe3] p-2 sm:max-w-md xl:w-auto xl:min-w-52 xl:max-w-none">
               <div className="rounded-xl bg-[#fffdf8] px-3 py-3 shadow-sm">
                 <p className="text-[10px] font-black uppercase tracking-[0.18em] text-stone-400">Focus</p>
-                <p className="mt-1 text-sm font-black text-stone-800">{selectedLabel}</p>
+                <p className="mt-1 whitespace-normal text-sm font-black leading-tight text-stone-800">{selectedLabel}</p>
               </div>
               <div className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-3 shadow-sm">
                 <p className="text-[10px] font-black uppercase tracking-[0.18em] text-orange-600">Rating</p>
@@ -138,7 +138,7 @@ export default function Feedback() {
               </div>
             </div>
 
-            <div className="mb-6 grid gap-3 sm:grid-cols-3">
+            <div className="mb-6 grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-3">
               {feedbackTypes.map((item) => {
                 const Icon = item.icon;
                 const active = type === item.id;
@@ -147,7 +147,7 @@ export default function Feedback() {
                     key={item.id}
                     type="button"
                     onClick={() => setType(item.id)}
-                    className={`rounded-3xl border p-4 text-left transition ${
+                    className={`min-w-0 rounded-3xl border p-3 text-left transition md:px-3 md:py-4 lg:p-4 ${
                       active
                         ? 'border-orange-300 bg-orange-50 text-stone-900 shadow-md shadow-orange-600/10'
                         : 'border-[#eadfce] bg-[#fffdf8] text-stone-600 hover:border-orange-300 hover:bg-orange-50'
@@ -158,7 +158,12 @@ export default function Feedback() {
                       className={`transition duration-300 ${active ? item.glow : 'text-stone-400'}`}
                       fill={active && item.id === 'idea' ? 'currentColor' : 'none'}
                     />
-                    <span className="mt-3 block text-sm font-black">{item.label}</span>
+                    <span
+                      className="mt-3 block min-w-0 whitespace-nowrap text-sm font-black leading-tight"
+                      style={{ fontFamily: 'var(--font-body)' }}
+                    >
+                      {item.label}
+                    </span>
                   </button>
                 );
               })}

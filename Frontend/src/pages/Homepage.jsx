@@ -395,24 +395,24 @@ export default function Homepage() {
         </div>
         <div ref={pageScrollerRef} className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
           <div className="max-w-6xl mx-auto pb-4">
-            <section className="mb-8 rounded-[2rem] border border-white/35 bg-white/38 p-6 shadow-[0_18px_55px_-42px_rgba(120,80,30,0.35)] backdrop-blur-[3px] md:p-8">
-              <p className="mb-5 text-xs font-black uppercase tracking-[0.28em] text-[#bf4a2a] md:text-sm">
+            <section className="mb-5 rounded-[2rem] border border-white/35 bg-white/38 p-5 shadow-[0_18px_55px_-42px_rgba(120,80,30,0.35)] backdrop-blur-[3px] sm:mb-8 sm:p-6 md:p-8">
+              <p className="mb-3 text-[11px] font-black uppercase tracking-[0.22em] text-[#bf4a2a] sm:mb-5 sm:text-xs sm:tracking-[0.28em] md:text-sm">
                 Forkcast &middot; UoA Campus
               </p>
-              <h1 className="max-w-3xl font-display text-6xl font-black leading-[0.96] text-[#351207] md:text-8xl">
-                <span className="block">Find your</span>
-                <span className="block">next meal</span>
-                <span className="block italic text-[#c44a28]">in seconds.</span>
+              <h1 className="max-w-3xl font-display text-[clamp(3.2rem,14vw,4.7rem)] font-black leading-[0.93] text-[#351207] sm:text-6xl sm:leading-[0.96] md:text-[3.9rem] lg:text-7xl xl:text-8xl">
+                <span className="block whitespace-nowrap">Find your</span>
+                <span className="block whitespace-nowrap">next meal</span>
+                <span className="block whitespace-nowrap italic text-[#c44a28]">in seconds.</span>
               </h1>
-              <p className="mt-8 max-w-2xl text-base font-bold leading-8 text-[#6f3d26] md:text-xl">
+              <p className="mt-5 max-w-2xl text-sm font-bold leading-6 text-[#6f3d26] sm:mt-8 sm:text-base sm:leading-8 md:text-xl">
   Budget, food mood, walking time.<br className="hidden sm:block" />
   Real options from real menus, right now.
 </p>
-              <div className="mt-8 flex flex-wrap items-center gap-5">
-                <a href="/chat" className="rounded-full bg-[#c44a28] px-9 py-4 text-base font-black text-white shadow-md transition hover:bg-[#a83c21]">
+              <div className="mt-5 flex flex-wrap items-center gap-4 sm:mt-8 sm:gap-5">
+                <a href="/chat" className="rounded-full bg-[#c44a28] px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-[#a83c21] sm:px-9 sm:py-4 sm:text-base">
                   Ask Forkcast
                 </a>
-                <a href="#quick-finder" className="border-b-2 border-[#dd7a33] text-base font-black text-[#dd7a33] transition hover:text-[#bf4a2a] md:text-lg">
+                <a href="#quick-finder" className="border-b-2 border-[#dd7a33] text-sm font-black text-[#dd7a33] transition hover:text-[#bf4a2a] sm:text-base md:text-lg">
                   Quick decision &rarr;
                 </a>
               </div>
@@ -532,7 +532,7 @@ export default function Homepage() {
                 <div
                   role="status"
                   aria-label="Loading homepage recommendations"
-                  className="flex h-96 min-w-[82vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[430px] lg:min-w-[520px]"
+                  className="flex h-96 min-w-[82vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[360px] md:min-w-[380px] lg:min-w-[480px] xl:min-w-[540px]"
                 >
                   <img
                     src="/loading_image.png"
@@ -545,7 +545,7 @@ export default function Homepage() {
                 sortedOffers.map((offer) => (
                   <div
                     key={offer.id}
-                    className="min-w-[82vw] snap-start sm:min-w-[430px] lg:min-w-[520px] xl:min-w-[560px]"
+                    className="min-w-[82vw] snap-start sm:min-w-[360px] md:min-w-[380px] lg:min-w-[480px] xl:min-w-[540px]"
                   >
                     <RecommendationCard
                       id={offer.menuId || offer.id}
