@@ -228,22 +228,22 @@ export default function AdminDashboard() {
               <p className="text-sm font-semibold text-stone-500">Restaurant and menu catalog status</p>
             </div>
           </div>
-          <div className="mt-5 grid gap-3 2xl:grid-cols-2">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             <Link
               to="/admin/restaurants"
               aria-label="Open restaurant management"
-              className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-orange-50/80 p-4 transition hover:bg-orange-100 focus:outline-none focus:ring-4 focus:ring-orange-200"
+              className="grid min-h-24 min-w-0 content-between gap-3 rounded-2xl bg-orange-50/80 p-4 transition hover:bg-orange-100 focus:outline-none focus:ring-4 focus:ring-orange-200"
             >
-              <p className="min-w-0 text-xs font-black uppercase leading-4 tracking-[0.08em] text-stone-400">Restaurants</p>
-              <p className="shrink-0 text-2xl font-black">{stats.restaurantCount ?? 0}</p>
+              <p className="min-w-0 break-words text-xs font-black uppercase leading-4 tracking-[0.08em] text-stone-400">Restaurants</p>
+              <p className="text-3xl font-black leading-none">{stats.restaurantCount ?? 0}</p>
             </Link>
             <Link
               to="/admin/menus"
               aria-label="Open menu management"
-              className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-orange-50/80 p-4 transition hover:bg-orange-100 focus:outline-none focus:ring-4 focus:ring-orange-200"
+              className="grid min-h-24 min-w-0 content-between gap-3 rounded-2xl bg-orange-50/80 p-4 transition hover:bg-orange-100 focus:outline-none focus:ring-4 focus:ring-orange-200"
             >
-              <p className="min-w-0 text-xs font-black uppercase leading-4 tracking-[0.08em] text-stone-400">Menus</p>
-              <p className="shrink-0 text-2xl font-black">{stats.menuCount ?? 0}</p>
+              <p className="min-w-0 break-words text-xs font-black uppercase leading-4 tracking-[0.08em] text-stone-400">Menus</p>
+              <p className="text-3xl font-black leading-none">{stats.menuCount ?? 0}</p>
             </Link>
           </div>
         </div>

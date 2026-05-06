@@ -38,6 +38,14 @@ const buildPayload = (form) => ({
   isAvailable: Boolean(form.isAvailable),
 });
 
+const getRestaurantName = (menu, restaurantLookup) => {
+  const populatedName = menu.restaurantId?.name;
+  if (populatedName) return populatedName;
+
+  const restaurantId = getRestaurantId(menu);
+  return restaurantLookup.get(String(restaurantId))?.name || 'Unknown restaurant';
+};
+
 export default function AdminMenus() {
   const [menus, setMenus] = useState([]);
   const [restaurants, setRestaurants] = useState([]);
@@ -45,6 +53,7 @@ export default function AdminMenus() {
   const [editingId, setEditingId] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const restaurantLookup = new Map(restaurants.map((restaurant) => [String(restaurant._id), restaurant]));
 
   const load = async () => {
     try {
@@ -233,9 +242,9 @@ export default function AdminMenus() {
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-black text-stone-900">{item.name}</h3>
-                    <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-stone-500">
+                    <p className="mt-1 flex min-w-0 items-center gap-1 text-sm font-semibold text-stone-500">
                       <Store size={14} />
-                      <span className="truncate">{item.restaurantId?.name || 'Unknown'} - ${Number(item.price || 0).toFixed(2)}</span>
+                      <span className="truncate">{getRestaurantName(item, restaurantLookup)} - ${Number(item.price || 0).toFixed(2)}</span>
                     </p>
                     <p className="mt-1 text-xs font-bold text-stone-400">{item.category || 'general'} - Rating {Number(item.rating || 0).toFixed(1)}</p>
                     <p className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-widest ${item.isAvailable ? 'bg-lime-50 text-lime-700' : 'bg-red-50 text-red-600'}`}>{item.isAvailable ? 'Available' : 'Disabled'}</p>
