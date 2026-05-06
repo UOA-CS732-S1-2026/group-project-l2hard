@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { MapPin, Pencil, Plus, RotateCcw, Save, Store, X, XCircle } from 'lucide-react';
+import { MapPin, Pencil, Plus, RotateCcw, Save, Soup, Store, X, XCircle } from 'lucide-react';
 import {
   createAdminRestaurant,
   disableAdminRestaurant,
@@ -202,6 +202,10 @@ export default function AdminRestaurants() {
                       <span className="truncate">{item.location?.address || 'No address'} - {item.priceRange}</span>
                     </p>
                     <p className="mt-1 text-xs font-bold text-stone-400">{Array.isArray(item.cuisineTypes) ? item.cuisineTypes.join(', ') : 'general'}</p>
+                    <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-cyan-50 px-3 py-1 text-xs font-black uppercase tracking-widest text-cyan-700">
+                      <Soup size={13} />
+                      {item.menuCount ?? 0} menus
+                    </p>
                     <p className={`mt-2 inline-flex rounded-full px-3 py-1 text-xs font-black uppercase tracking-widest ${item.isAvailable ? 'bg-lime-50 text-lime-700' : 'bg-red-50 text-red-600'}`}>{item.isAvailable ? 'Available' : 'Disabled'}</p>
                   </div>
                 </div>

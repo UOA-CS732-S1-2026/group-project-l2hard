@@ -11,6 +11,29 @@ import { savePreferenceMemory } from '../memory/preferenceMemory.service.js';
 
 const latestUserText = (messages = []) => [...messages].reverse().find((message) => message.role === 'user')?.content || '';
 
+const isObjectIdLike = (value) => /^[a-f\d]{24}$/i.test(String(value || ''));
+
+const scheduleMemorySave = ({ userId, sessionId, userMessage, assistantResponse, agentMeta, query }) => {
+  if (!userId) return;
+
+  Promise.allSettled([
+    saveAgentConversationTurn({
+      userId,
+      sessionId,
+      userMessage,
+      assistantResponse,
+      agentMeta,
+    }),
+    savePreferenceMemory({ userId, query }),
+  ]).then((results) => {
+    results.forEach((result) => {
+      if (result.status === 'rejected') {
+        console.warn('Agent background memory save failed:', result.reason?.message || result.reason);
+      }
+    });
+  });
+};
+
 const buildAiMeta = ({ plan, trace, providerUsed = false, groundingResult, memoryResult, preferenceResult, response }) => ({
   traceId: trace.traceId,
   intent: plan.intent,
@@ -87,21 +110,16 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
   });
   trace.mark('grounding_guard_checked', { passed: groundingResult.passed });
 
-  const memoryResult = await saveAgentConversationTurn({
-    userId,
-    sessionId,
-    userMessage: latestUserText(messages),
-    assistantResponse: response,
-    agentMeta: {
-      actionType: plan.actionType,
-      toolsUsed: plan.toolsRequired,
-      planSummary: plan.reasoningSummary,
-      retrievalCandidateIds: (evalArtifacts?.topMenuCandidates || []).map((item) => String(item.id)),
-      providerUsed: evalArtifacts?.providerUsed ? 'deepseek' : 'deterministic_fallback',
-    },
-  });
-  const preferenceResult = await savePreferenceMemory({ userId, query: plan.query });
-  trace.mark('memory_saved', { conversation: memoryResult, preference: preferenceResult });
+  const agentMeta = {
+    actionType: plan.actionType,
+    toolsUsed: plan.toolsRequired,
+    planSummary: plan.reasoningSummary,
+    retrievalCandidateIds: (evalArtifacts?.topMenuCandidates || []).map((item) => String(item.id)),
+    providerUsed: evalArtifacts?.providerUsed ? 'deepseek' : 'deterministic_fallback',
+  };
+  const memoryResult = { saved: Boolean(userId), pending: Boolean(userId) };
+  const preferenceResult = { saved: Boolean(userId), pending: Boolean(userId) };
+  trace.mark('memory_save_scheduled', { conversation: memoryResult, preference: preferenceResult });
 
   const finishedTrace = trace.finish({
     providerUsed: evalArtifacts?.providerUsed || false,
@@ -109,7 +127,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
     toolsUsed: plan.toolsRequired,
   });
 
-  response.conversationId = memoryResult?.conversationId || null;
+  response.conversationId = isObjectIdLike(sessionId) ? String(sessionId) : null;
   response.aiMeta = buildAiMeta({
     plan,
     trace: finishedTrace,
@@ -124,6 +142,15 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
     response.agentTrace = finishedTrace;
     response.evalArtifacts = evalArtifacts;
   }
+
+  scheduleMemorySave({
+    userId,
+    sessionId,
+    userMessage: latestUserText(messages),
+    assistantResponse: response,
+    agentMeta,
+    query: plan.query,
+  });
 
   return response;
 };
