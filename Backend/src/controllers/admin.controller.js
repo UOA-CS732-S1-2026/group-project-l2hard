@@ -2,6 +2,8 @@ import Feedback from '../models/Feedback.model.js';
 import Menu from '../models/Menu.model.js';
 import Restaurant from '../models/Restaurant.model.js';
 
+const FEEDBACK_STATUSES = ['new', 'reviewed', 'resolved', 'ignored'];
+
 const successResponse = (res, data, msg = 'success', code = 200) =>
   res.status(code).json({ code, msg, data });
 
@@ -31,15 +33,82 @@ const normalizeRestaurantPayload = (payload = {}) => ({
 
 export const getAdminDashboard = async (req, res) => {
   try {
-    const [restaurantCount, menuCount, feedbackCount, newFeedbackCount, unavailableMenuCount] = await Promise.all([
+    const [
+      restaurantCount,
+      menuCount,
+      feedbackCount,
+      newFeedbackCount,
+      unavailableMenuCount,
+      recentNewFeedback,
+      unavailableMenus,
+      feedbackStatusRows,
+      menuGroupRows,
+    ] = await Promise.all([
       Restaurant.countDocuments(),
       Menu.countDocuments(),
       Feedback.countDocuments(),
       Feedback.countDocuments({ status: 'new' }),
       Menu.countDocuments({ isAvailable: false }),
+      Feedback.find({ status: 'new' })
+        .populate('userId', 'username email')
+        .sort({ createdAt: -1 })
+        .limit(3)
+        .lean(),
+      Menu.find({ isAvailable: false })
+        .populate('restaurantId', 'name')
+        .sort({ updatedAt: -1 })
+        .limit(3)
+        .lean(),
+      Feedback.aggregate([
+        {
+          $project: {
+            status: {
+              $cond: [{ $in: ['$status', FEEDBACK_STATUSES] }, '$status', 'new'],
+            },
+          },
+        },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Menu.aggregate([
+        {
+          $project: {
+            groupLabel: {
+              $ifNull: ['$normalizedCategory', { $ifNull: ['$category', 'Uncategorized'] }],
+            },
+          },
+        },
+        {
+          $group: {
+            _id: '$groupLabel',
+            count: { $sum: 1 },
+          },
+        },
+        { $sort: { count: -1 } },
+        { $limit: 4 },
+      ]),
     ]);
 
-    return successResponse(res, { restaurantCount, menuCount, feedbackCount, newFeedbackCount, unavailableMenuCount });
+    const feedbackStatusCounts = FEEDBACK_STATUSES.reduce((counts, status) => {
+      const row = feedbackStatusRows.find((item) => item._id === status);
+      return { ...counts, [status]: row?.count || 0 };
+    }, {});
+    const topMenuGroups = menuGroupRows.map((item) => ({
+      label: item._id || 'Uncategorized',
+      count: item.count,
+      percentage: menuCount ? Math.round((item.count / menuCount) * 100) : 0,
+    }));
+
+    return successResponse(res, {
+      restaurantCount,
+      menuCount,
+      feedbackCount,
+      newFeedbackCount,
+      unavailableMenuCount,
+      recentNewFeedback,
+      unavailableMenus,
+      feedbackStatusCounts,
+      topMenuGroups,
+    });
   } catch (error) {
     return errorResponse(res, error.message, 500);
   }
@@ -138,7 +207,6 @@ export const disableAdminMenu = async (req, res) => {
   }
 };
 
-const FEEDBACK_STATUSES = ['new', 'reviewed', 'resolved', 'ignored'];
 const FEEDBACK_SORTS = {
   newest: { createdAt: -1 },
   oldest: { createdAt: 1 },
