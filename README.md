@@ -50,6 +50,39 @@ For AI chat requests, Forkcast first retrieves matching menu items from the data
 | `/our-story` | Project story page. |
 | `/admin` | Admin dashboard and management pages. |
 
+## User-End Flow
+
+```mermaid
+flowchart TD
+    Entry[Open Forkcast] --> Home[Homepage Discovery]
+    Home --> QuickFilters[Choose category, budget, walking time, and sorting]
+    Home --> AskAI[Ask Forkcast]
+    QuickFilters --> Offers[Browse recommendation cards]
+    Offers --> SaveFavorite{Signed in?}
+    SaveFavorite -->|Yes| Favorites[Save favourite menu items]
+    SaveFavorite -->|No| LoginPrompt[Prompt to log in]
+    LoginPrompt --> Login[Login or Register]
+    Login --> Dashboard[User Dashboard]
+    Dashboard --> Preferences[Set food preferences]
+    Dashboard --> Favorites
+    Dashboard --> History[Review chat history]
+
+    AskAI --> Chat[AI Chat]
+    Chat --> Context[Use message, preferences, budget, distance, and optional location]
+    Context --> Recommendations[Return grounded menu recommendations]
+    Recommendations --> Cards[View cards with price, restaurant, reason, image, map link, and favourite action]
+    Cards --> Continue[Ask follow-up, compare options, correct constraints, or request another pick]
+    Continue --> Chat
+
+    Home --> Feedback[Submit feedback]
+    Dashboard --> Feedback
+
+    AdminLogin[Admin login] --> Admin[Admin portal]
+    Admin --> ManageRestaurants[Manage restaurants]
+    Admin --> ManageMenus[Manage menus]
+    Admin --> ReviewFeedback[Review feedback]
+```
+
 ## System Architecture
 
 ```mermaid

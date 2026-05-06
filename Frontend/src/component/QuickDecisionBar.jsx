@@ -97,7 +97,7 @@ export default function QuickDecisionBar({
   };
 
   return (
-    <div className="w-full max-w-5xl mx-auto bg-white/80 backdrop-blur-2xl border border-white/60 rounded-[1.75rem] lg:rounded-[2.5rem] p-2.5 lg:p-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] grid grid-cols-2 lg:flex lg:flex-row items-center gap-2.5 lg:gap-3 box-border">
+    <div className="w-full max-w-5xl mx-auto bg-white/80 backdrop-blur-2xl border border-white/60 rounded-[1.15rem] sm:rounded-[1.75rem] lg:rounded-[2.5rem] p-1.5 sm:p-2.5 lg:p-3 shadow-[0_20px_60px_-15px_rgba(0,0,0,0.05)] grid grid-cols-2 lg:flex lg:flex-row items-center gap-1.5 sm:gap-2.5 lg:gap-3 box-border">
       <CategoryScroller
         options={safeCategoryOptions}
         selectedValue={selectedCategory}
@@ -107,7 +107,7 @@ export default function QuickDecisionBar({
       <div className="relative col-span-1 lg:w-56 min-w-0" ref={distanceRef}>
         <div
           onClick={() => setIsDistanceOpen(!isDistanceOpen)}
-          className={`w-full h-12 lg:h-14 px-3 lg:px-6 bg-[#fff7e7]/58 rounded-2xl lg:rounded-full border ${isDistanceOpen ? 'border-[#c44a28]/45 shadow-inner' : 'border-[#d8a062]/28'} flex items-center justify-between gap-1 lg:gap-3 cursor-pointer hover:bg-[#fff7e7]/78 hover:border-[#c44a28]/35 transition-all select-none`}
+          className={`w-full h-10 sm:h-12 lg:h-14 px-2.5 sm:px-3 lg:px-6 bg-[#fff7e7]/58 rounded-xl sm:rounded-2xl lg:rounded-full border ${isDistanceOpen ? 'border-[#c44a28]/45 shadow-inner' : 'border-[#d8a062]/28'} flex items-center justify-between gap-1 lg:gap-3 cursor-pointer hover:bg-[#fff7e7]/78 hover:border-[#c44a28]/35 transition-all select-none`}
         >
           <div className="flex items-center gap-1.5 lg:gap-3 min-w-0">
             <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm">📍</span>
@@ -115,7 +115,7 @@ export default function QuickDecisionBar({
               <span className="text-[9px] lg:text-[10px] font-bold text-[#9a7a68] uppercase tracking-widest leading-none mb-0.5 hidden lg:block">
                 Walking time
               </span>
-              <span className="font-extrabold text-[#351207] text-[13px] lg:text-xs truncate">
+              <span className="font-extrabold text-[#351207] text-[12px] sm:text-[13px] lg:text-xs truncate">
                 {currentDistanceLabel}
               </span>
             </div>
@@ -150,13 +150,13 @@ export default function QuickDecisionBar({
         )}
       </div>
 
-      <div className="col-span-1 lg:flex-1 h-12 lg:h-14 px-3 lg:px-6 bg-[#fff7e7]/58 rounded-2xl lg:rounded-full border border-[#d8a062]/28 flex items-center gap-2 lg:gap-6 hover:bg-[#fff7e7]/78 hover:border-[#c44a28]/35 transition-colors min-w-0">
+      <div className="col-span-1 lg:flex-1 h-10 sm:h-12 lg:h-14 px-2.5 sm:px-3 lg:px-6 bg-[#fff7e7]/58 rounded-xl sm:rounded-2xl lg:rounded-full border border-[#d8a062]/28 flex items-center gap-1.5 sm:gap-2 lg:gap-6 hover:bg-[#fff7e7]/78 hover:border-[#c44a28]/35 transition-colors min-w-0">
         <div className="flex items-center gap-1.5 shrink-0">
           <span className="text-lg lg:text-2xl drop-shadow-sm">💰</span>
           <span className="hidden lg:inline font-bold text-sm text-[#7a4a32] uppercase tracking-wider">
             Budget
           </span>
-          <span className="text-[#c44a28] font-black text-[14px] lg:text-xl">
+          <span className="text-[#c44a28] font-black text-[13px] sm:text-[14px] lg:text-xl">
             ${budget}
           </span>
         </div>
@@ -166,13 +166,13 @@ export default function QuickDecisionBar({
           max={budgetMax}
           value={budget}
           onChange={(e) => setBudget(e.target.value)}
-          className="flex-1 w-full min-w-0 h-1.5 lg:h-2 bg-[#e4d6c9] rounded-full appearance-none cursor-pointer accent-[#c44a28] hover:accent-[#a83c21] transition-all"
+          className="flex-1 w-full min-w-0 h-1 sm:h-1.5 lg:h-2 bg-[#e4d6c9] rounded-full appearance-none cursor-pointer accent-[#c44a28] hover:accent-[#a83c21] transition-all"
         />
       </div>
 
       <button
         onClick={handlePickMeal}
-        className="col-span-1 lg:w-auto h-12 lg:h-14 px-3 lg:px-8 bg-[#c44a28] text-white rounded-2xl lg:rounded-full font-bold text-[14px] lg:text-lg hover:bg-[#a83c21] hover:shadow-lg hover:shadow-[#c44a28]/20 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 flex items-center justify-center gap-1.5 lg:gap-2 shrink-0 shadow-[0_10px_20px_-8px_rgba(111,61,38,0.36)] min-w-0"
+        className="col-span-1 lg:w-auto h-10 sm:h-12 lg:h-14 px-3 lg:px-8 bg-[#c44a28] text-white rounded-xl sm:rounded-2xl lg:rounded-full font-bold text-[13px] sm:text-[14px] lg:text-lg hover:bg-[#a83c21] hover:shadow-lg hover:shadow-[#c44a28]/20 hover:-translate-y-0.5 active:scale-95 transition-all duration-200 flex items-center justify-center gap-1.5 lg:gap-2 shrink-0 shadow-[0_10px_20px_-8px_rgba(111,61,38,0.36)] min-w-0"
       >
         <span className="text-lg lg:text-xl shrink-0">✨</span>
         <span className="truncate">Pick for me</span>
