@@ -1,12 +1,12 @@
 # Forkcast
 
-Forkcast is a retrieval-grounded AI food recommendation assistant for University of Auckland students. It helps users quickly decide what to eat or drink by recommending real menu items based on budget, cuisine, distance, and conversation context.
+Forkcast is a campus food recommendation web app for University of Auckland students. It combines a React frontend, an Express/MongoDB backend, and a retrieval-grounded AI assistant that recommends real menu items from the project dataset.
 
-The goal is not to build a generic chatbot. Forkcast first retrieves real menu data, ranks matching candidates, and then generates a grounded response with structured recommendation cards.
+The current product is more than a chatbot. Users can browse campus food options from the homepage, ask Forkcast for food and drink recommendations, save favourites, manage preferences, review chat history, submit feedback, and use admin tools to manage restaurants, menus, and feedback.
 
 ## Overview
 
-Students often need quick food decisions between classes, study sessions, and campus activities. Forkcast supports natural food questions such as:
+Forkcast helps students make quick food decisions around campus. It supports natural questions such as:
 
 - "What can I eat under $15?"
 - "Find me a cheap drink near campus."
@@ -14,23 +14,41 @@ Students often need quick food decisions between classes, study sessions, and ca
 - "Not bubble tea. Show me something else."
 - "Which option is better?"
 
-Forkcast turns these messages into an agent workflow. It parses the user intent, retrieves menu candidates, ranks them, builds a response, checks grounding, and returns structured food recommendation cards in the frontend.
+For AI chat requests, Forkcast first retrieves matching menu items from the dataset, ranks candidates using budget, category, cuisine, distance, and conversation context, then returns a grounded response with structured recommendation cards.
 
-## Key Features
+## Current Features
 
-| Feature | Description |
+| Area | What is implemented |
 |---|---|
-| Retrieval-Grounded Recommendations | Forkcast retrieves real menu candidates before generating the final answer, which reduces unsupported food suggestions. |
-| AI Agent Planning | The backend creates an action plan for each request, such as recommending food, recommending drinks, building combos, handling corrections, comparing options, or answering dataset count questions. |
-| Hybrid Menu Retrieval | The retrieval layer combines query understanding, menu matching, budget filtering, cuisine matching, ranking scores, and distance signals. |
-| Food and Drink Combo Builder | The assistant can recommend food + drink combinations under a user budget, such as salad and lemon tea under $20. |
-| Correction-Aware Conversation | Forkcast can handle follow-up corrections, such as rejecting bubble tea and searching for a different drink type. |
-| Distance-Aware Suggestions | When location data is available, recommendations can include distance labels, restaurant details, and map links. |
-| Structured Recommendation Cards | Each recommendation can include dish name, price, restaurant, reason, image, map link, and distance. |
-| Grounding Guard | The response is checked against retrieved menu candidates to reduce invented or unsupported claims. |
-| Deterministic Fallback | If the LLM provider is unavailable, Forkcast can still return dataset-based recommendations. |
-| Conversation and Preference Memory | The agent records conversation turns and user preference signals to support smoother follow-up interactions. |
-| AI Evaluation Pipeline | The backend includes repeatable evaluation scripts for retrieval quality, reason quality, conversation usefulness, and final usefulness. |
+| Homepage Discovery | Browse recommended menu offers by category, budget, walking time, and price sorting. |
+| AI Food Chat | Ask natural-language food and drink questions and receive grounded recommendations. |
+| Structured Recommendation Cards | Cards include dish names, prices, restaurants, reasons, images, map links, and distance labels when available. |
+| Guest and Logged-In Chat Sessions | Guest chats are stored locally. Logged-in users can save and restore conversations from MongoDB. |
+| User Authentication | Email/password registration, login, password reset, Google login support, JWT auth, and protected routes. |
+| Preferences | Users can save preferred food categories, default budget, and walking time. These preferences are used by the backend when available. |
+| Favourites | Logged-in users can save and remove menu favourites from homepage and recommendation cards. |
+| History | Logged-in users can review previous AI conversations, continue a conversation, or delete history entries. |
+| Feedback | Users can submit feedback for the team to review. |
+| Admin Portal | Admin users can view dashboard metrics and manage restaurants, menus, and feedback. |
+| Retrieval-Grounded AI | The backend uses query parsing, retrieval, ranking, combo building, deterministic fallback, and grounding checks. |
+| AI Evaluation | Backend evaluation scripts measure retrieval quality, reason quality, conversation usefulness, and final usefulness. |
+
+## Application Routes
+
+| Route | Purpose |
+|---|---|
+| `/` | Homepage food discovery and quick recommendation filters. |
+| `/chat` | Forkcast AI chat interface. |
+| `/login` | User login. |
+| `/register` | Email verification and registration. |
+| `/forgot-password` | Password reset flow. |
+| `/dashboard` | Protected user dashboard. |
+| `/preferences` | Protected food preference settings. |
+| `/favorites` | Protected saved favourite menu items. |
+| `/history` | Protected conversation history. |
+| `/feedback` | Feedback submission page. |
+| `/our-story` | Project story page. |
+| `/admin` | Admin dashboard and management pages. |
 
 ## System Architecture
 
@@ -39,21 +57,23 @@ flowchart TD
     User[User Browser] --> Frontend[React + Vite Frontend]
     Frontend -->|REST API| Backend[Express Backend]
 
-    Backend --> Routes[Routes and Controllers]
+    Backend --> Routes[API Routes and Controllers]
+    Routes --> Auth[Auth, Profile, Favorites, Feedback, Admin]
     Routes --> Agent[Forkcast Agent Runtime]
+    Routes --> Dataset[Menu and Restaurant APIs]
 
     Agent --> Planner[Planner]
+    Agent --> Retriever[RAG Retriever]
     Agent --> Memory[Conversation and Preference Memory]
     Agent --> Guard[Grounding Guard]
 
-    Planner --> Retriever[RAG Retriever]
     Retriever --> Parser[Query Parser]
-    Retriever --> Fusion[Score Fusion and Ranking]
+    Retriever --> Ranking[Score Fusion and Ranking]
     Retriever --> Distance[Distance Calculator]
 
-    Retriever --> Dataset[(MongoDB Dataset)]
-    Dataset --> Restaurants[Restaurants]
-    Dataset --> Menus[Menu Items]
+    Dataset --> Mongo[(MongoDB)]
+    Memory --> Mongo
+    Auth --> Mongo
 
     Agent --> LLM[DeepSeek Provider]
     Agent --> Fallback[Deterministic Fallback]
@@ -62,197 +82,200 @@ flowchart TD
     Fallback --> Composer
     Guard --> Composer
 
-    Composer --> Cards[Structured Recommendation Cards]
+    Composer --> Cards[Recommendation Cards]
     Cards --> Frontend
 ```
 
-The frontend provides the chat interface, local chat sessions, recommendation cards, menu images, and user-facing navigation. The backend handles API routes, dataset loading, agent planning, retrieval, ranking, response generation, grounding checks, and memory persistence.
-
 ## AI Workflow
 
-```mermaid
-flowchart TD
-    A[User Message] --> B[Build Agent Context]
+Forkcast uses an agent-style workflow instead of sending every user message directly to the LLM.
 
-    B --> B1[Recent Messages]
-    B --> B2[Dataset Context]
-    B --> B3[User Location When Available]
+1. Build request context from the latest message, recent messages, dataset information, saved preferences, and optional user location.
+2. Create an action plan, such as food recommendation, drink recommendation, combo recommendation, correction handling, comparison, explanation, clarification, dataset count, or fallback response.
+3. Retrieve real menu candidates from the dataset using query parsing, budget constraints, food and drink terms, excluded terms, cuisine signals, semantic signals, and distance ranking.
+4. Generate a response from retrieved candidates when the DeepSeek provider is available.
+5. Fall back to deterministic dataset-based recommendations when the provider is unavailable.
+6. Run grounding checks against retrieved candidates.
+7. Save conversation and preference memory for logged-in users.
+8. Return reply text and structured recommendation cards to the frontend.
 
-    B --> C[Planner]
-    C --> C1[Parse Intent]
-    C --> C2[Detect Budget]
-    C --> C3[Detect Cuisine]
-    C --> C4[Detect Food or Drink Request]
-    C --> C5[Detect Correction or Comparison]
-
-    C --> D[Action Decision]
-    D --> D1[Recommend Food]
-    D --> D2[Recommend Drink]
-    D --> D3[Recommend Combo]
-    D --> D4[Handle Correction]
-    D --> D5[Compare Options]
-    D --> D6[Explain Recommendation]
-    D --> D7[Answer Dataset Count]
-
-    D --> E[Retrieval Layer]
-    E --> E1[Query Parser]
-    E --> E2[Menu Retrieval]
-    E --> E3[Keyword and Semantic Signals]
-    E --> E4[Budget Filtering]
-    E --> E5[Cuisine Matching]
-    E --> E6[Distance Ranking]
-    E --> E7[Score Fusion]
-
-    E --> F[Candidate Builder]
-    F --> F1[Top Menu Candidates]
-    F --> F2[Combo Candidate]
-    F --> F3[Supporting Evidence]
-
-    F --> G[Generation Layer]
-    G --> G1[DeepSeek Generation When Available]
-    G --> G2[Deterministic Fallback When Unavailable]
-
-    G --> H[Response Composer]
-    H --> H1[Reply Text]
-    H --> H2[Recommendation Cards]
-    H --> H3[Price and Restaurant Details]
-    H --> H4[Image and Map Links]
-
-    H --> I[Grounding Guard]
-    I --> I1[Check Against Retrieved Candidates]
-    I --> I2[Reduce Unsupported Claims]
-
-    I --> J[Save Memory]
-    J --> J1[Conversation Memory]
-    J --> J2[Preference Memory]
-
-    J --> K[Frontend Chat UI]
-```
-
-Forkcast uses an agent-style workflow instead of sending every message directly to the LLM. The planner decides which action should be taken. The retrieval layer then searches and ranks real menu candidates. The generation layer only receives retrieved candidates as grounding evidence. After that, the response composer builds the final user-facing answer and recommendation cards.
-
-This workflow keeps the assistant practical. It can answer with natural language, but the recommendation source still comes from the menu dataset.
-
-## How the AI Agent Works
-
-The backend starts by building an agent context from the request. This context includes the user message, recent messages, dataset information, and optional location data.
-
-The planner then chooses an action type. Current action types include food recommendation, drink recommendation, combo recommendation, correction handling, comparison, explanation, clarification, dataset count, and fallback response.
-
-After planning, the retrieval layer searches the available menu data. It uses query parsing, budget constraints, cuisine signals, food and drink terms, excluded terms, distance signals, and ranking fusion. For combo requests, the combo builder searches for a food item and a drink item that fit the user's budget.
-
-When the DeepSeek provider is available, Forkcast generates a natural response from the retrieved candidates. When it is unavailable, the deterministic fallback still returns structured recommendations from the dataset. This makes the AI assistant more stable during demos and tests.
-
-Finally, the grounding guard checks whether the response matches the retrieved candidates. The agent also saves conversation and preference memory so later turns can respond more naturally.
+This keeps the assistant practical: the generated text can be conversational, but the recommendations still come from known menu data.
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React, Vite, React Router, Axios, CSS |
-| Backend | Node.js, Express, ESM modules |
+| Frontend | React 19, Vite 8, React Router 7, Tailwind CSS, lucide-react, Fetch API |
+| Backend | Node.js, Express 5, ESM modules |
 | Database | MongoDB, Mongoose |
+| Auth | JWT, bcryptjs, Google OAuth support |
 | AI Provider | DeepSeek provider with deterministic fallback |
 | Retrieval | RAG-style menu retrieval, query parsing, ranking fusion, distance calculation |
-| Testing | Vitest, integration fixtures, AI evaluation runner |
+| Testing | Vitest, Supertest, Playwright, Testing Library, AI evaluation runner |
+
+## Project Structure
+
+```text
+.
+|-- Backend
+|   |-- src
+|   |   |-- controllers
+|   |   |-- models
+|   |   |-- routes
+|   |   |-- services
+|   |   `-- server.js
+|   |-- tests
+|   |-- eval
+|   `-- package.json
+|-- Frontend
+|   |-- src
+|   |   |-- component
+|   |   |-- context
+|   |   |-- features
+|   |   |-- hooks
+|   |   |-- pages
+|   |   |-- routes
+|   |   `-- services
+|   `-- package.json
+`-- package.json
+```
+
+## Environment Setup
+
+Backend configuration is read from `Backend/.env`. Start from `Backend/.env.example` and fill in values for local development.
+
+Important backend variables:
+
+```env
+PORT=3000
+JWT_SECRET="your_local_secret"
+CLIENT_ORIGIN="http://localhost:5173"
+CORS_ORIGINS=""
+MONGODB_URI="mongodb://localhost:27017/forkcast"
+DEEPSEEK_API_KEY=""
+DEEPSEEK_MODEL=deepseek-chat
+DEEPSEEK_API_BASE=https://api.deepseek.com/chat/completions
+RESEND_API_KEY=""
+RESEND_FROM_EMAIL="Forkcast <noreply@example.com>"
+GOOGLE_CLIENT_ID=""
+```
+
+Frontend API configuration is controlled by `VITE_API_BASE_URL`. For local development, create `Frontend/.env` if needed:
+
+```env
+VITE_API_BASE_URL=http://localhost:3000
+```
+
+If `VITE_API_BASE_URL` is empty, frontend requests use the current origin.
 
 ## Running the Project
+
+Install dependencies from each app folder:
+
+```bash
+cd Backend
+npm install
+
+cd ../Frontend
+npm install
+```
 
 Start the backend:
 
 ```bash
 cd Backend
-npm install
 npm run dev
 ```
 
-Start the frontend:
+Start the frontend in another terminal:
 
 ```bash
 cd Frontend
-npm install
 npm run dev
 ```
 
-The backend exposes the food assistant API through Express. The frontend runs with Vite and connects to the backend API for chat and recommendation data.
+The backend exposes APIs under `/api`. The frontend runs through Vite, usually at `http://localhost:5173`.
 
-## Testing and Evaluation
-
-The testing commands below match the current `package.json` scripts and test setup.
-
-### Backend AI Evaluation
-
-Run the rule-based AI evaluation:
+Root-level convenience scripts are also available:
 
 ```bash
-cd Backend
-npm install
-npm run eval:ai
-```
-
-This runs the food AI evaluation dataset and reports scores for retrieval quality, reason quality, conversation usefulness, and final usefulness.
-
-Save the latest evaluation report:
-
-```bash
-npm run eval:ai:save
-```
-
-Compare saved evaluation reports:
-
-```bash
-npm run eval:ai:compare
-```
-
-### Backend Integration Tests
-
-Run the real AI integration test suite:
-
-```bash
-cd Backend
-npm install
+npm run backend
+npm run frontend
+npm run build
+npm run lint
 npm run test:ai:real
 ```
 
-The integration tests cover query understanding, retrieval accuracy, response behavior, resilience, data accuracy, and the agent chat flow.
+## Backend API Areas
 
-Run the same integration tests in watch mode:
+| API Area | Base Path |
+|---|---|
+| Auth | `/api/auth` |
+| Current User | `/api/users` |
+| AI Chat | `/api/ai` |
+| RAG Debugging | `/api/rag` |
+| Menus | `/api/menus` |
+| Restaurants | `/api/restaurants` |
+| Profile | `/api/profile` |
+| Favourites | `/api/favorites` |
+| Conversations | `/api/conversations` |
+| Feedback | `/api/feedback` |
+| Admin | `/api/admin` |
 
-```bash
-npm run test:ai:real:watch
-```
+## Testing and Evaluation
 
-### Backend Unit Tests
-
-The project includes unit tests for the agent planner and grounding guard. They can be run directly with Vitest:
-
-```bash
-cd Backend
-npm install
-npx vitest run tests/unit
-```
-
-### Frontend Build Check
-
-Check whether the frontend production build works:
+Run frontend unit tests:
 
 ```bash
 cd Frontend
-npm install
+npm run test
+```
+
+Run frontend build:
+
+```bash
+cd Frontend
 npm run build
 ```
 
-### Frontend Lint Check
-
-Run the frontend lint check:
+Run frontend lint:
 
 ```bash
+cd Frontend
 npm run lint
 ```
 
-### Optional Menu Image Check
+Run frontend end-to-end tests:
 
-This command checks menu image mapping. It requires the menu image list and generated image assets to exist in the frontend public folder.
+```bash
+cd Frontend
+npm run test:e2e
+```
+
+Run backend API tests:
+
+```bash
+cd Backend
+npm run test:api
+```
+
+Run backend AI integration tests:
+
+```bash
+cd Backend
+npm run test:ai:real
+```
+
+Run AI evaluation:
+
+```bash
+cd Backend
+npm run eval:ai
+npm run eval:ai:save
+npm run eval:ai:compare
+```
+
+Check menu image mappings:
 
 ```bash
 cd Frontend
