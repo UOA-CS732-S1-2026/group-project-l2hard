@@ -27,7 +27,7 @@ export default function RecommendationCardHero({
   const walkingTimeLabel = getWalkingTimeLabel(distanceLabel, distanceMinutes);
 
   return (
-    <div className="relative h-56 overflow-hidden bg-linear-to-br from-orange-50 to-amber-50">
+    <div className="relative h-72 overflow-hidden bg-linear-to-br from-orange-50 to-amber-50 sm:h-56">
       <MenuImage src={heroImage || FOOD_CARD_BACKGROUND_SRC} imageGroupKey={heroImageKey} alt={displayDish} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
       <div className="absolute inset-0 bg-linear-to-t from-black/30 via-black/10 to-transparent opacity-70" />
       <RecommendationCardActions
@@ -39,12 +39,14 @@ export default function RecommendationCardHero({
         showDeleteButton={showDeleteButton}
       />
 
-      <div className="absolute inset-x-0 bottom-0 space-y-2 p-6">
+      <div className="absolute inset-x-0 bottom-0 space-y-2 p-4 sm:p-6">
         {restaurants && restaurants.length > 1 ? (
           <div className="inline-flex items-center rounded-full bg-orange-500/90 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">🍽️ Combo Deal</div>
         ) : null}
 
-        <h3 className="text-3xl font-bold tracking-tight text-white drop-shadow-lg">{displayDish}</h3>
+        <h3 className="max-w-[calc(100%-4.75rem)] text-[clamp(1.45rem,6vw,2rem)] font-bold leading-[1.08] tracking-tight text-white drop-shadow-lg sm:max-w-full sm:text-3xl">
+          {displayDish}
+        </h3>
         <ReasonTags tags={reasonTags} />
 
         {!reasonTags?.length && fullReason ? <p className="max-w-2xl text-sm font-medium leading-6 text-white/95 drop-shadow">{fullReason}</p> : null}
