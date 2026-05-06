@@ -17,6 +17,8 @@ import {
 import { useAuth } from '../hooks/useAuth.js';
 import brandIcon from '../assets/forkcast-brand-icon.png';
 
+const APP_VERSION = 'V1.0.0';
+
 const NavItem = ({ Icon, label, active = false, onClick }) => (
   <button
     type="button"
@@ -203,6 +205,12 @@ export default function Navbar({ forceExpanded = false, onNavigate }) {
               </span>
             </button>
           )}
+
+          <div className="mt-3 flex justify-center px-3">
+            <span className="inline-flex rounded-full border border-orange-100 bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 shadow-sm">
+              {APP_VERSION}
+            </span>
+          </div>
         </div>
       </div>
     </aside>

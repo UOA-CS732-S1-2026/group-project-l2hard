@@ -517,7 +517,7 @@ export default function Homepage() {
 
             <div
               ref={offerScrollerRef}
-              className="relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pr-[28vw] touch-pan-x [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 sm:pr-[24vw] md:gap-6 md:pr-[20vw] lg:pr-0"
+              className="recommendation-scroll relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pr-[28vw] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 sm:pr-[24vw] md:gap-6 md:pr-[20vw] lg:pr-0"
               aria-label="Homepage recommendations"
             >
               {sortedOffers.length > 1 && !isOffersLoading ? (
