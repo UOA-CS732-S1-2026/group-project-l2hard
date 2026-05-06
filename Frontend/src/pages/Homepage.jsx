@@ -580,7 +580,7 @@ export default function Homepage() {
           </div>
         </div>
 
-        <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-[#fff7e7]/70 md:bg-[#fff7e7]/58 backdrop-blur-[2px] md:backdrop-blur-[3px] border-t border-[#d8a062]/28 shadow-sm md:shadow-[0_-18px_48px_-36px_rgba(111,61,38,0.45)] z-50">
+        <div className="shrink-0 w-full p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:p-4 sm:pb-5 md:p-8 bg-[#fff7e7]/70 md:bg-[#fff7e7]/58 backdrop-blur-[2px] md:backdrop-blur-[3px] border-t border-[#d8a062]/28 shadow-sm md:shadow-[0_-18px_48px_-36px_rgba(111,61,38,0.45)] z-50">
           <QuickDecisionBar
             budget={budget}
             setBudget={setBudget}

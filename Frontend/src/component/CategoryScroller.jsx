@@ -17,7 +17,7 @@ export default function CategoryScroller({
   };
 
   return (
-    <div className="col-span-2 lg:flex-[1.2] min-w-0 rounded-[1.35rem] lg:rounded-full border border-amber-100 bg-amber-50/90 px-2 py-2 shadow-inner">
+    <div className="col-span-2 lg:flex-[1.2] min-w-0 rounded-xl sm:rounded-[1.35rem] lg:rounded-full border border-amber-100 bg-amber-50/90 px-1.5 py-1.5 sm:px-2 sm:py-2 shadow-inner">
       <div className="flex items-center gap-1.5 min-w-0">
         <button
           type="button"
@@ -42,7 +42,7 @@ export default function CategoryScroller({
                 key={item.id}
                 type="button"
                 onClick={() => onChange?.(item.id)}
-                className={`flex h-10 shrink-0 snap-start items-center gap-1.5 rounded-full px-3.5 text-[13px] font-extrabold transition active:scale-95 lg:h-11 lg:px-4 lg:text-sm ${
+                className={`flex h-8 sm:h-10 shrink-0 snap-start items-center gap-1.5 rounded-full px-3 sm:px-3.5 text-[12px] sm:text-[13px] font-extrabold transition active:scale-95 lg:h-11 lg:px-4 lg:text-sm ${
                   isActive
                     ? 'bg-amber-500 text-white shadow-md shadow-amber-200/80'
                     : 'bg-white/90 text-stone-700 hover:bg-amber-100 hover:text-amber-800'
