@@ -32,8 +32,9 @@ const LIGHT_NEGATIVE_TERMS = ['hotpot', 'buffet', 'burger', 'fries', 'pasta', 'k
 const JAPANESE_MEAL_TYPES = ['sushi', 'bento', 'rice', 'noodle', 'noodles', 'soup'];
 const JAPANESE_NEGATIVE_TERMS = ['burger', 'bao', 'bun', 'corn', 'dessert', 'fries'];
 const STEAK_FALLBACK_TERMS = ['steak', 'beef', 'grill'];
-const FOOD_SIGNAL_TERMS = ['sushi', 'sashimi', 'bento', 'rice', 'noodle', 'noodles', 'burger', 'fried shrimp', 'fried giant squid', 'squid', 'shrimp', 'chicken', 'beef', 'pork', 'dumpling', 'wrap', 'roll', 'baoger', 'bao', 'bun', 'salad', 'pasta', 'curry'];
-const DRINK_SIGNAL_TERMS = ['tea', 'milk tea', 'coffee', 'smoothie', 'juice', 'drink', 'frappuccino', 'latte', 'softdrink', 'soft drink', 'coca cola', 'cola', 'coke', 'boba', 'lemonade'];
+const FOOD_SIGNAL_TERMS = ['sushi', 'sashimi', 'bento', 'rice', 'noodle', 'noodles', 'ramen', 'ramyun', 'burger', 'fried shrimp', 'fried giant squid', 'squid', 'shrimp', 'chicken', 'beef', 'pork', 'dumpling', 'wrap', 'roll', 'baoger', 'bao', 'bun', 'toast', 'toastie', 'salad', 'pasta', 'curry', 'meal'];
+const DRINK_SIGNAL_TERMS = ['tea', 'milk tea', 'coffee', 'smoothie', 'juice', 'drink', 'frappuccino', 'latte', 'softdrink', 'soft drink', 'coca cola', 'cola', 'coke', 'boba', 'lemonade', 'beer', 'ale', 'wine', 'cocktail'];
+const QUICK_DECISION_DRINK_TERMS = ['tea', 'coffee', 'juice', 'smoothie', 'lemon', 'latte', 'frappuccino'];
 const PROFILE_MODIFIER_TERMS = {
   spicy: ['spicy', 'chilli', 'chili', 'sichuan', 'tom yum', 'hot and spicy'],
   sweet: ['sweet', 'dessert', 'cake', 'mochi', 'chocolate', 'caramel', 'brown sugar', 'taro', 'milk tea', 'smoothie'],
@@ -41,6 +42,8 @@ const PROFILE_MODIFIER_TERMS = {
   light: ['light', 'fresh', 'salad', 'wrap', 'soup', 'tea', 'smoothie', 'tofu'],
   filling: ['rice', 'noodle', 'noodles', 'bowl', 'don', 'burger', 'pasta', 'dumpling', 'curry', 'bento'],
 };
+const GENERIC_MEAL_POSITIVE_TERMS = ['rice', 'noodle', 'noodles', 'ramen', 'ramyun', 'burger', 'wrap', 'bowl', 'toast', 'toastie', 'dumpling', 'curry', 'pasta', 'meal'];
+const GENERIC_MEAL_NEGATIVE_TERMS = ['beer', 'ale', 'wine', 'cocktail', 'panna cotta', 'dessert', 'cake', 'cookie', 'ice cream'];
 
 const toArray = (value) => {
   if (Array.isArray(value)) return value;
@@ -225,6 +228,22 @@ const isComboMealCandidate = (candidate = {}) => {
   return /(combo|meal deal|set meal)/.test(text) || candidate.primaryDishType === 'combo';
 };
 
+const broadMealPreferenceScore = (text = '', metadata = {}, query = {}) => {
+  const primaryNeed = query.preferenceProfile?.primaryNeed;
+  if (!['cheap_food', 'generic_food'].includes(primaryNeed)) return 0;
+
+  let score = 0;
+  if (isFoodLike(metadata)) score += 4;
+  if (isDrinkLike(metadata)) score -= 14;
+  if (metadata.isMainDish) score += 5;
+  if (metadata.isSide) score -= primaryNeed === 'cheap_food' ? 2 : 5;
+  if (GENERIC_MEAL_POSITIVE_TERMS.some((term) => text.includes(term))) score += primaryNeed === 'cheap_food' ? 6 : 5;
+  if (GENERIC_MEAL_NEGATIVE_TERMS.some((term) => text.includes(term))) score -= 10;
+  if (!query.isComboRequest && /\b(with drink|drink)\b/.test(text)) score -= 7;
+  if (primaryNeed === 'cheap_food') score += 3;
+  return score;
+};
+
 const hasValidCandidatePrice = (candidate = {}) => {
   if (candidate.price === null || candidate.price === undefined || candidate.price === '') return true;
   const price = Number(candidate.price);
@@ -371,6 +390,8 @@ const semanticScore = (document, query, rankingProfile = null) => {
     score += affordabilityBonus(metadata.price, query);
   }
 
+  score += broadMealPreferenceScore(text, metadata, query);
+
   if (query.preferenceProfile?.primaryNeed === 'steak_exact') {
     if (text.includes('steak')) score += 5;
     else if (text.includes('beef')) score += 2;
@@ -445,6 +466,8 @@ const scoreFoodCandidate = (candidate = {}, query = {}, rankingProfile = null) =
     if (/(burger|bun|dumpling|salad|tea|fries|drink|dessert|snack)/.test(text)) score -= 9;
   }
 
+  score += broadMealPreferenceScore(text, candidate, query);
+
   score += profilePreferenceScore(text, query.preferenceProfile);
   score += priceBonus(candidate.price, query.budget);
   score += affordabilityBonus(candidate.price, query);
@@ -469,6 +492,11 @@ const scoreDrinkCandidate = (candidate = {}, query = {}) => {
     if (text.includes('lemon tea')) score += 7;
     else if (text.includes('tea')) score += 3;
     if (text.includes('bubble tea') || text.includes('boba')) score -= 10;
+  }
+
+  if (query.preferenceProfile?.primaryNeed === 'cheap_drink') {
+    if (includesAny(text, QUICK_DECISION_DRINK_TERMS)) score += 4;
+    else if (/\bdrink\b/.test(text)) score -= 2;
   }
 
   score += profilePreferenceScore(text, query.preferenceProfile);

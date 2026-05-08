@@ -222,7 +222,12 @@ const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNo
     const budgetPhrase = query.budget != null ? ' that stays within the price target' : '';
     return `I found a combo${budgetPhrase}, but the drink side uses a fallback because ${humanize(comboCandidate.matchMeta.missingRequestedDrink)} is missing in the data.`;
   }
-  if (isCombo) return 'I would pick the combo below because it fits what you asked for.';
+  if (isCombo) {
+    const title = recommendations[0]?.title || '';
+    return title
+      ? `I would pick this combo: ${title}. It gives you the food and drink decision in one step.`
+      : 'I would pick this combo because it gives you the food and drink decision in one step.';
+  }
   if (query.preferenceProfile?.primaryNeed === 'japanese_lunch') return recommendations.length > 1 ? 'I would start with the first lunch-style option below for your Japanese request.' : 'I would pick the lunch-style option below for your Japanese request.';
   if (query.preferenceProfile?.primaryNeed === 'light_food') {
     const pricePhrase = query.budget != null ? ' within your price preference' : '';
@@ -298,7 +303,10 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
     : [comboCandidate.food, comboCandidate.drink].filter(Boolean);
   const totalPrice = Number(comboItems.reduce((sum, item) => sum + Number(item?.price || 0), 0).toFixed(2));
   const combined = comboItems.map((item) => llmReasonByMenuId.get(String(item?.id))).filter(Boolean).join(' ').trim();
-  const reason = !isGenericOnly(combined) ? combined : buildComboReason(comboItems, query, comboCandidate.matchMeta || {});
+  const comboReason = buildComboReason(comboItems, query, comboCandidate.matchMeta || {});
+  const reason = !isGenericOnly(combined) && /\b(combo|pair|together|total|both)\b/i.test(combined)
+    ? combined
+    : comboReason;
   const comboId = `combo:${comboItems.map((item) => item?.id).filter(Boolean).join(':')}`;
   const comboTitle = comboItems.map((item) => item?.name).filter(Boolean).join(' + ');
   const priceParts = comboItems
@@ -437,6 +445,20 @@ const buildClarificationResponse = (query = {}) => {
   };
 };
 
+const buildDecisionFollowUp = (query = {}, recommendations = []) => {
+  if (!recommendations.length || query?.behaviorType === 'exploratory_comparison') return null;
+  if (query?.budgetMentioned || query?.budgetSource === 'profile') return null;
+  if (query?.isComboRequest || query?.intent === 'combo') return null;
+  if (query?.wantsNearby || query?.maxWalkingMinutes != null) return null;
+  const hasSpecificTarget =
+    (query?.requestedFoods || []).length ||
+    (query?.requestedDrinks || []).filter((item) => item && item !== 'drink').length ||
+    (query?.cuisines || []).length ||
+    (query?.modifiers || []).length;
+  if (!hasSpecificTarget) return null;
+  return 'Want me to narrow these by budget, closer location, or a lighter option?';
+};
+
 const ensureCompleteReply = ({ replyText, followUpQuestion, recommendations = [], query, comboCandidate = null }) => {
   const safeReply = typeof replyText === 'string' ? replyText.trim() : '';
   const safeFollowUp = typeof followUpQuestion === 'string' ? followUpQuestion.trim() : '';
@@ -446,11 +468,13 @@ const ensureCompleteReply = ({ replyText, followUpQuestion, recommendations = []
     query?.behaviorType === 'exploratory_comparison' ||
     query?.behaviorType === 'correction_request' ||
     Boolean(buildExactFallbackInfo(query, recommendations));
-  if (!shouldOverrideLead && safeReply.length > 12) return { replyText: safeReply, followUpQuestion: safeFollowUp || null };
+  if (!shouldOverrideLead && safeReply.length > 12) {
+    return { replyText: safeReply, followUpQuestion: safeFollowUp || buildDecisionFollowUp(query, recommendations) };
+  }
   if (recommendations.length) {
     const defaultFollowUp = query?.behaviorType === 'exploratory_comparison'
       ? 'Do you want me to sort these by lower price, higher rating, or closer location?'
-      : null;
+      : buildDecisionFollowUp(query, recommendations);
     return {
       replyText: buildLeadText({ query, recommendations, isCombo: Boolean(query?.isComboRequest), comboCandidate }),
       followUpQuestion: safeFollowUp || defaultFollowUp,

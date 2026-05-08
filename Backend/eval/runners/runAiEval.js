@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { getStructuredChatReply } from '../../src/services/forkcast-ai.service.js';
+import { runForkcastAgent } from '../../src/services/agent/core/agentRuntime.service.js';
 import { loadFileDataset } from '../../src/services/localDataset.service.js';
 import { scoreRetrievalQuality } from '../judges/scoreRetrievalQuality.js';
 import { scoreReasonQuality } from '../judges/scoreReasonQuality.js';
@@ -17,8 +17,21 @@ const reportsDir = path.join(evalDir, 'reports');
 const datasetPath = path.join(evalDir, 'datasets', 'food-ai-eval-set.v1.json');
 
 const readJson = async (filePath) => JSON.parse(await fs.readFile(filePath, 'utf8'));
+const normalizeHistoryMessage = (entry) => {
+  if (typeof entry === 'string') return { role: 'user', content: entry };
+  if (entry && typeof entry === 'object') {
+    return {
+      role: entry.role || 'user',
+      content: entry.content || entry.text || '',
+      structuredContent: entry.structuredContent,
+      referencedRecommendation: entry.referencedRecommendation,
+    };
+  }
+  return { role: 'user', content: String(entry || '') };
+};
+
 const buildMessages = (caseItem) => [
-  ...(caseItem.conversation_history || []).map((content) => ({ role: 'user', content })),
+  ...(caseItem.conversation_history || []).map(normalizeHistoryMessage),
   { role: 'user', content: caseItem.latest_user_input },
 ];
 
@@ -83,6 +96,50 @@ Score the conversation usefulness from 0 to 2.
 Focus only on whether the reply helps the user move forward naturally and efficiently.
 Do not score database correctness.`;
 
+const roundMetric = (value) => Number(Number(value || 0).toFixed(4));
+
+const buildRetrievalMetricsSummary = (caseResults = []) => {
+  const metrics = caseResults.map((item) => item.retrievalMetrics).filter(Boolean);
+  const totals = metrics.reduce((accumulator, item) => ({
+    evaluatedCount: accumulator.evaluatedCount + Number(item.evaluatedCount || 0),
+    acceptableHits: accumulator.acceptableHits + Number(item.acceptableHits || 0),
+    weakHits: accumulator.weakHits + Number(item.weakHits || 0),
+    badHits: accumulator.badHits + Number(item.badHits || 0),
+    truePositiveCount: accumulator.truePositiveCount + Number(item.truePositiveCount || 0),
+    falsePositiveCount: accumulator.falsePositiveCount + Number(item.falsePositiveCount || 0),
+    falseNegativeCount: accumulator.falseNegativeCount + Number(item.falseNegativeCount || 0),
+    top1FalsePositive: accumulator.top1FalsePositive + Number(item.top1FalsePositive || 0),
+  }), {
+    evaluatedCount: 0,
+    acceptableHits: 0,
+    weakHits: 0,
+    badHits: 0,
+    truePositiveCount: 0,
+    falsePositiveCount: 0,
+    falseNegativeCount: 0,
+    top1FalsePositive: 0,
+  });
+  const casesWithExpectedRelevant = metrics.filter((item) => item.hasExpectedRelevantItems).length || metrics.length;
+
+  return {
+    ...totals,
+    caseCount: metrics.length,
+    falsePositiveRate: roundMetric(totals.evaluatedCount ? totals.falsePositiveCount / totals.evaluatedCount : 0),
+    top1FalsePositiveRate: roundMetric(metrics.length ? totals.top1FalsePositive / metrics.length : 0),
+    falseNegativeRate: roundMetric(casesWithExpectedRelevant ? totals.falseNegativeCount / casesWithExpectedRelevant : 0),
+    precision: roundMetric(
+      totals.truePositiveCount + totals.falsePositiveCount
+        ? totals.truePositiveCount / (totals.truePositiveCount + totals.falsePositiveCount)
+        : 1
+    ),
+    recall: roundMetric(
+      totals.truePositiveCount + totals.falseNegativeCount
+        ? totals.truePositiveCount / (totals.truePositiveCount + totals.falseNegativeCount)
+        : 1
+    ),
+  };
+};
+
 const main = async () => {
   const saveTimestamped = process.argv.includes('--save');
   const [cases, dataset, judgeProvider] = await Promise.all([
@@ -94,14 +151,14 @@ const main = async () => {
   const caseResults = [];
 
   for (const caseItem of cases) {
-    const response = await getStructuredChatReply({
+    const response = await runForkcastAgent({
       messages: buildMessages(caseItem),
       dataset,
-      returnEvalArtifacts: true,
+      debug: true,
       providerOverride: judgeProvider ? null : disabledProvider,
     });
 
-    const evalArtifacts = response.eval || {};
+    const evalArtifacts = response.evalArtifacts || response.eval || {};
     const retrieval = scoreRetrievalQuality({ caseItem, response, evalArtifacts });
     let reason = scoreReasonQuality({ caseItem, response, evalArtifacts });
     let conversation = scoreConversationUsefulness({ caseItem, response, evalArtifacts });
@@ -146,6 +203,7 @@ const main = async () => {
         retrieval: retrieval.failureTypes || [],
         reason: reason.failureTypes || [],
       },
+      retrievalMetrics: retrieval.metrics || null,
       overallScore,
       providerUsed: Boolean(evalArtifacts.providerUsed),
       response: {
@@ -174,6 +232,7 @@ const main = async () => {
       finalUsefulness: averageScore(caseResults.map((item) => item.scores.finalUsefulness)),
       overall: averageScore(caseResults.map((item) => item.overallScore)),
     },
+    retrievalMetrics: buildRetrievalMetricsSummary(caseResults),
   };
 
   const outputs = await writeEvalReports({
