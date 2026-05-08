@@ -361,7 +361,7 @@ export default function Dashboard() {
   ];
 
   return (
-    <AppShell width="standard" className="dashboard-cause-type">
+    <AppShell width="standard" className="dashboard-cause-type" fadeBackgroundOnScroll>
       <PageHeader
         eyebrow="Food Profile"
         title="Dashboard"
