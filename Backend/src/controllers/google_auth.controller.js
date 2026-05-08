@@ -1,4 +1,5 @@
 import { OAuth2Client } from 'google-auth-library';
+import mongoose from 'mongoose';
 import User from '../models/User.model.js';
 import dns from 'dns';
 import { signAuthToken } from '../services/auth/token.service.js';
@@ -26,6 +27,8 @@ const errorResponse = (res, msg, code = 400) => {
         data: null
     });
 };
+
+const isDatabaseConnected = () => mongoose.connection.readyState === 1;
 
 const serializeUser = (user) => ({
     id: user._id,
@@ -90,6 +93,10 @@ export const googleLogin = async (req, res) => {
 
     if (!idToken) {
         return errorResponse(res, 'Google ID Token is required', 400);
+    }
+
+    if (!isDatabaseConnected()) {
+        return errorResponse(res, 'Database is unavailable. Please try again later.', 503);
     }
 
     let payload;

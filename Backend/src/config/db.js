@@ -12,6 +12,7 @@ async function connectDB() {
 
     await mongoose.connect(mongoUri, {
       autoIndex: true,
+      serverSelectionTimeoutMS: 5000,
     });
 
     console.log("MongoDB Atlas connected");

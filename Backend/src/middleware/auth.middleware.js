@@ -1,4 +1,5 @@
 import User from "../models/User.model.js";
+import mongoose from "mongoose";
 import { verifyAuthToken } from "../services/auth/token.service.js";
 
 const unauthorized = (res, msg = "Not authorized") => {
@@ -11,6 +12,14 @@ const unauthorized = (res, msg = "Not authorized") => {
 
 export const protect = async (req, res, next) => {
     try {
+        if (mongoose.connection.readyState !== 1) {
+            return res.status(503).json({
+                code: 503,
+                msg: "Database is unavailable. Please try again later.",
+                data: null
+            });
+        }
+
         const authHeader = req.headers.authorization;
 
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -53,6 +62,10 @@ export const protect = async (req, res, next) => {
 
 export const optionalProtect = async (req, res, next) => {
     try {
+        if (mongoose.connection.readyState !== 1) {
+            return next();
+        }
+
         const authHeader = req.headers.authorization;
 
         if (!authHeader || !authHeader.startsWith("Bearer ")) {

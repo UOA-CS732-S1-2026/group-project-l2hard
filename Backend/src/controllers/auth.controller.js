@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import mongoose from "mongoose";
 import User from "../models/User.model.js";
 import { getAdminRegistrationCode } from "../config/auth.config.js";
 import { signAuthToken } from "../services/auth/token.service.js";
@@ -31,6 +32,11 @@ const errorResponse = (res, msg, code = 400) => {
     data: null,
   });
 };
+
+const isDatabaseConnected = () => mongoose.connection.readyState === 1;
+
+const databaseUnavailableResponse = (res) =>
+  errorResponse(res, "Database is unavailable. Please try again later.", 503);
 
 
 // 统一邮箱格式
@@ -118,6 +124,10 @@ const sendVerificationEmail = async (email, code, purpose = 'verify') => {
  */
 export const login = async (req, res) => {
   try {
+    if (!isDatabaseConnected()) {
+      return databaseUnavailableResponse(res);
+    }
+
     const email = normalizeEmail(req.body.email);
     const { password } = req.body;
 
@@ -166,6 +176,10 @@ export const getCurrentUser = async (req, res) => {
  */
 export const sendVerificationCode = async (req, res) => {
   try {
+    if (!isDatabaseConnected()) {
+      return databaseUnavailableResponse(res);
+    }
+
     const email = normalizeEmail(req.body.email);
 
     if (!email || !EMAIL_REGEX.test(email)) {
@@ -219,6 +233,10 @@ export const sendVerificationCode = async (req, res) => {
  */
 export const verifyCodeAndRegister = async (req, res) => {
   try {
+    if (!isDatabaseConnected()) {
+      return databaseUnavailableResponse(res);
+    }
+
     const email = normalizeEmail(req.body.email);
     const { code, username, password, avatar, role, adminSetupCode } = req.body;
 
@@ -298,6 +316,10 @@ export const verifyCodeAndRegister = async (req, res) => {
  */
 export const sendPasswordResetCode = async (req, res) => {
   try {
+    if (!isDatabaseConnected()) {
+      return databaseUnavailableResponse(res);
+    }
+
     const email = normalizeEmail(req.body.email);
 
     if (!email || !EMAIL_REGEX.test(email)) {
@@ -350,6 +372,10 @@ export const sendPasswordResetCode = async (req, res) => {
  */
 export const resetPasswordWithCode = async (req, res) => {
   try {
+    if (!isDatabaseConnected()) {
+      return databaseUnavailableResponse(res);
+    }
+
     const email = normalizeEmail(req.body.email);
     const code = String(req.body.code || '').trim();
     const newPassword = String(req.body.newPassword || '');
