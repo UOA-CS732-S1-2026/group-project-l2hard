@@ -30,10 +30,25 @@ describe('Phase 3 - query understanding integration', () => {
     expect(result.topMenuCandidates.length).toBeGreaterThan(0);
   });
 
+  it('parses a clear food request without budget into recommendation mode', async () => {
+    const result = await retrieveCandidates({
+      dataset,
+      latestUserMessage: 'I want salad',
+      messages: [{ role: 'user', content: 'I want salad' }],
+      debug: true,
+    });
+
+    expect(result.query.intent).toBe('food');
+    expect(result.query.budget).toBeNull();
+    expect(result.query.shouldClarify).toBe(false);
+    expect(result.query.requestedFoods).toContain('salad');
+    expect(result.topMenuCandidates.length).toBeGreaterThan(0);
+  });
+
   it('keeps earlier food context when the user adds drink + budget later', async () => {
     const messages = [
       { role: 'user', content: 'I want salad' },
-      { role: 'assistant', content: 'What budget are you aiming for?' },
+      { role: 'assistant', content: 'I would start with a salad option.' },
       { role: 'user', content: '20 with drink' },
     ];
 
@@ -49,6 +64,44 @@ describe('Phase 3 - query understanding integration', () => {
     expect(result.query.isComboRequest).toBe(true);
     expect(result.query.shouldClarify).toBe(true);
     expect(result.query.clarificationMode).toBe('missing_drink_type');
+  });
+
+  it('keeps earlier food context and gives provisional food when the user adds a generic drink without budget', async () => {
+    const messages = [
+      { role: 'user', content: 'I want salad' },
+      { role: 'assistant', content: 'I would start with a salad option.' },
+      { role: 'user', content: 'with drink' },
+    ];
+
+    const result = await retrieveCandidates({
+      dataset,
+      latestUserMessage: 'with drink',
+      messages,
+      debug: true,
+    });
+
+    expect(result.query.requestedFoods).toContain('salad');
+    expect(result.query.budget).toBeNull();
+    expect(result.query.isComboRequest).toBe(true);
+    expect(result.query.shouldClarify).toBe(true);
+    expect(result.query.clarificationMode).toBe('missing_drink_type');
+    expect(result.topMenuCandidates.length).toBeGreaterThan(0);
+  });
+
+  it('uses a profile budget as a soft ranking signal rather than a hard filter', async () => {
+    const result = await retrieveCandidates({
+      dataset,
+      latestUserMessage: 'I want steak',
+      messages: [{ role: 'user', content: 'I want steak' }],
+      preferenceProfile: { defaultBudget: 1 },
+      debug: true,
+    });
+
+    expect(result.query.budget).toBe(1);
+    expect(result.query.budgetMentioned).toBe(false);
+    expect(result.query.budgetSource).toBe('profile');
+    expect(result.query.shouldClarify).toBe(false);
+    expect(result.topMenuCandidates.length).toBeGreaterThan(0);
   });
 
   it('overwrites the earlier drink when the user corrects it', async () => {

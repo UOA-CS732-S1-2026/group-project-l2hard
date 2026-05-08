@@ -127,6 +127,12 @@ const expandedSlotTerms = (query = {}) => ({
   excludedModifier: getModifierTerms(query.excludedModifiers || []),
 });
 
+const getRequestedDrinkMatchTerms = (query = {}) => {
+  const exactTerms = toArray(query.requestedDrinkTerms).filter((term) => normalizeText(term) !== 'drink');
+  if (exactTerms.length) return exactTerms;
+  return toArray(query.requestedDrinks).filter((type) => type !== 'drink');
+};
+
 const violatesNegativeSlots = (text = '', query = {}) => {
   const terms = expandedSlotTerms(query);
   return includesAny(text, [
@@ -202,7 +208,7 @@ const isComboMealCandidate = (candidate = {}) => {
 const hasValidCandidatePrice = (candidate = {}) => {
   if (candidate.price === null || candidate.price === undefined || candidate.price === '') return true;
   const price = Number(candidate.price);
-  return Number.isFinite(price) && price > MIN_RECOMMENDATION_PRICE;
+  return Number.isFinite(price) && price >= MIN_RECOMMENDATION_PRICE;
 };
 
 const dedupeCandidates = (candidates = []) => {
@@ -252,6 +258,19 @@ const priceBonus = (price, budget, { isCheapDrink = false } = {}) => {
   if (isCheapDrink) return 4 + Math.min(3, remaining / 2);
   return 3 + Math.min(2, remaining / 4);
 };
+
+const affordabilityBonus = (price, query = {}, { isCheapDrink = false } = {}) => {
+  if (query.budget != null || !Number.isFinite(Number(price))) return 0;
+  const wantsCheap = (query.modifiers || []).includes('cheap') || query.preferenceProfile?.primaryNeed === 'cheap_drink';
+  if (!wantsCheap) return 0;
+
+  const numericPrice = Number(price);
+  if (isCheapDrink) return Math.max(0, 5 - numericPrice / 2);
+  return Math.max(0, 4 - numericPrice / 5);
+};
+
+const hasHardBudget = (query = {}) =>
+  query.budgetMentioned && query.budget != null && Number.isFinite(Number(query.budget));
 
 const cuisineMatchScore = (metadata = {}, query = {}) => {
   const requestedCuisines = query.cuisines || [];
@@ -326,8 +345,10 @@ const semanticScore = (document, query, rankingProfile = null) => {
     if (isDrinkLike(metadata)) score += 3;
     if (isFoodLike(metadata) && !isDrinkLike(metadata)) score -= 9;
     score += priceBonus(metadata.price, query.budget, { isCheapDrink: true });
+    score += affordabilityBonus(metadata.price, query, { isCheapDrink: true });
   } else {
     score += priceBonus(metadata.price, query.budget);
+    score += affordabilityBonus(metadata.price, query);
   }
 
   if (query.preferenceProfile?.primaryNeed === 'steak_exact') {
@@ -401,6 +422,7 @@ const scoreFoodCandidate = (candidate = {}, query = {}, rankingProfile = null) =
 
   score += profilePreferenceScore(text, query.preferenceProfile);
   score += priceBonus(candidate.price, query.budget);
+  score += affordabilityBonus(candidate.price, query);
   return score;
 };
 
@@ -426,6 +448,7 @@ const scoreDrinkCandidate = (candidate = {}, query = {}) => {
 
   score += profilePreferenceScore(text, query.preferenceProfile);
   score += priceBonus(candidate.price, query.budget, { isCheapDrink: true });
+  score += affordabilityBonus(candidate.price, query, { isCheapDrink: true });
   return score;
 };
 
@@ -444,10 +467,11 @@ const buildComboCandidate = (foodCandidates = [], drinkCandidates = [], query = 
   for (const food of sortedFoods) {
     for (const drink of sortedDrinks) {
       const total = Number(food.price || 0) + Number(drink.price || 0);
-      if (query.budget != null && total > Number(query.budget)) continue;
+      if (hasHardBudget(query) && total > Number(query.budget)) continue;
       const comboScore = scoreFoodCandidate(food, query, rankingProfile) + scoreDrinkCandidate(drink, query);
-      const exactDrinkMatch = (query.requestedDrinks || []).length
-        ? includesAny(buildCandidateText(drink), getDrinkTerms(query.requestedDrinks || []))
+      const requestedDrinkTerms = getRequestedDrinkMatchTerms(query);
+      const exactDrinkMatch = requestedDrinkTerms.length
+        ? includesAny(buildCandidateText(drink), getDrinkTerms(requestedDrinkTerms))
         : true;
       const candidate = {
         food,
@@ -457,7 +481,7 @@ const buildComboCandidate = (foodCandidates = [], drinkCandidates = [], query = 
         matchMeta: {
           exactFoodMatch: (query.requestedFoods || []).length ? includesAny(buildCandidateText(food), getFoodTerms(query.requestedFoods || [])) : true,
           exactDrinkMatch,
-          missingRequestedDrink: exactDrinkMatch ? null : ((query.requestedDrinks || [])[0] || null),
+          missingRequestedDrink: exactDrinkMatch ? null : (requestedDrinkTerms[0] || null),
           fallbackDrinkType: exactDrinkMatch ? null : 'tea',
           totalBudgetFit: query.budget == null ? true : total <= Number(query.budget),
         },
@@ -489,8 +513,9 @@ const buildFallbackComboCandidate = (foodCandidates = [], drinkCandidates = [], 
     for (const drink of sortedDrinks) {
       const total = Number(food.price || 0) + Number(drink.price || 0);
       const score = scoreFoodCandidate(food, query, rankingProfile) + scoreDrinkCandidate(drink, query);
-      const exactDrinkMatch = (query.requestedDrinks || []).length
-        ? includesAny(buildCandidateText(drink), getDrinkTerms(query.requestedDrinks || []))
+      const requestedDrinkTerms = getRequestedDrinkMatchTerms(query);
+      const exactDrinkMatch = requestedDrinkTerms.length
+        ? includesAny(buildCandidateText(drink), getDrinkTerms(requestedDrinkTerms))
         : false;
       const candidate = {
         food,
@@ -500,13 +525,13 @@ const buildFallbackComboCandidate = (foodCandidates = [], drinkCandidates = [], 
         matchMeta: {
           exactFoodMatch: includesAny(buildCandidateText(food), getFoodTerms(query.requestedFoods || [])),
           exactDrinkMatch,
-          missingRequestedDrink: exactDrinkMatch ? null : ((query.requestedDrinks || [])[0] || null),
+          missingRequestedDrink: exactDrinkMatch ? null : (requestedDrinkTerms[0] || null),
           fallbackDrinkType: exactDrinkMatch ? null : 'tea',
           totalBudgetFit: query.budget == null ? true : total <= Number(query.budget),
         },
       };
 
-      if (query.budget == null || total <= Number(query.budget)) {
+      if (!hasHardBudget(query) || total <= Number(query.budget)) {
         if (!bestWithinBudget || candidate.score > bestWithinBudget.score) bestWithinBudget = candidate;
       } else if (!bestNearBudget || (total - Number(query.budget)) < (bestNearBudget.total - Number(query.budget))) {
         bestNearBudget = candidate;
@@ -569,7 +594,7 @@ const passesHardConstraints = (document, query, stage = 'strict_all_constraints'
     rankingProfile?.hardRules?.requireTitleExactMatch &&
     exactDishTerms.length &&
     stage === 'strict_all_constraints' &&
-    (query.intent !== 'combo' || !isDrinkLike(metadata))
+    query.intent !== 'combo'
   );
   if (shouldRequireTitleExact && !hasTitleExactMatch(buildDocumentTitleText(document), exactDishTerms)) return false;
 
@@ -629,7 +654,7 @@ const passesHardConstraints = (document, query, stage = 'strict_all_constraints'
     if (!hasProtein && !(query.preferenceProfile?.primaryNeed === 'steak_exact' && stage !== 'strict_all_constraints')) return false;
   }
 
-  if (query.budget != null && Number.isFinite(metadata.price) && metadata.price > query.budget && query.budgetScope !== 'total') return false;
+  if (hasHardBudget(query) && Number.isFinite(metadata.price) && metadata.price > query.budget && query.budgetScope !== 'total') return false;
   return true;
 };
 
@@ -659,15 +684,16 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
     ...(preferenceProfile || {}),
   };
   const profileBudget = Number(mergedPreferenceProfile.defaultBudget);
+  const hasProfileBudget = Number.isFinite(profileBudget) && profileBudget > 0;
   const query = {
     ...parsedQuery,
-    budget: parsedQuery.budget ?? (Number.isFinite(profileBudget) && profileBudget > 0 ? profileBudget : parsedQuery.budget),
+    budget: parsedQuery.budget ?? (hasProfileBudget ? profileBudget : null),
+    budgetSource: parsedQuery.budgetMentioned ? 'user' : hasProfileBudget ? 'profile' : null,
     preferenceProfile: mergedPreferenceProfile,
   };
   const allowProvisionalRecommendation =
     query.shouldClarify &&
     query.clarificationMode === 'missing_drink_type' &&
-    query.budgetMentioned &&
     (query.requestedFoods || []).length > 0;
 
   if (query.shouldClarify && !allowProvisionalRecommendation) {

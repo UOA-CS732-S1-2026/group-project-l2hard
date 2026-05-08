@@ -121,7 +121,7 @@ export default function ChatInterface() {
                   Forkcast Chat
                 </h1>
                 <p className="mt-1.5 max-w-2xl pr-12 text-xs text-stone-500 sm:text-sm md:mt-2 md:pr-20">
-                  Your campus food guide for quick meals, drinks, and budget-friendly combos.
+                  Your campus food guide for quick meals, drinks, combos, and nearby picks.
                 </p>
               </div>
             </div>

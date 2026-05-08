@@ -33,6 +33,15 @@ export const buildDynamicRankingProfile = (query = {}) => {
   );
   const hasModifier = (query.modifiers || []).length > 0;
 
+  if (query.isComboRequest || query.intent === 'combo') {
+    return {
+      mode: hasBudget ? 'combo_budget' : 'combo',
+      fusionWeights: { keyword: 0.34, vector: 0.18, semantic: 0.22, chunk: 0.08, business: 0.18 },
+      rerankWeights: { titleExact: 18, titleKeyword: 10, slotMatch: 12, budget: hasBudget ? 10 : 4, distance: 4, rating: 1 },
+      hardRules: { requireTitleExactMatch: false, allowCategoryFallback: true },
+    };
+  }
+
   if (hasCorrection) {
     return {
       mode: 'correction',

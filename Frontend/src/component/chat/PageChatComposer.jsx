@@ -224,8 +224,8 @@ export default function PageChatComposer({
               isListening
                 ? 'Listening...'
                 : activeSessionId
-                  ? 'Reply with your food, drink, or total budget...'
-                  : 'Try: rice and lemon tea under $20'
+                  ? 'Reply with a food, drink, cuisine, distance, or price cap...'
+                  : 'Try: something light near me'
             }
             className="flex-1 min-w-0 text-ellipsis border-none bg-transparent text-sm text-white outline-none placeholder:text-white/50 disabled:cursor-not-allowed disabled:opacity-70"
           />

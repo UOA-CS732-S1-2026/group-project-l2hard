@@ -16,6 +16,11 @@ const getRequestedTerms = (query = {}) => [
   ...toArray(query.proteins),
 ].filter(Boolean);
 
+const getRequestedDrinkLabels = (query = {}) =>
+  [...new Set([...toArray(query.requestedDrinkTerms), ...toArray(query.requestedDrinks)]
+    .map(humanize)
+    .filter((item) => item && item !== 'drink'))];
+
 const getCandidateText = (candidate = {}) => normalize([
   candidate.name,
   candidate.normalizedCategory,
@@ -46,7 +51,7 @@ const isGenericOnly = (value = '') => {
 const buildReasonCoverage = (candidate = {}, query = {}) => {
   const text = getCandidateText(candidate);
   const requestedFoods = toArray(query.requestedFoods).map(humanize);
-  const requestedDrinks = toArray(query.requestedDrinks).map(humanize);
+  const requestedDrinks = getRequestedDrinkLabels(query);
   const cuisines = toArray(query.cuisines).map(humanize);
   const proteins = toArray(query.proteins || query.requestedProteins).map(humanize);
   const coverage = {
@@ -68,13 +73,16 @@ const buildSingleReason = (candidate = {}, query = {}) => {
   const text = getCandidateText(candidate);
   const budget = Number(query?.budget);
   const price = Number(candidate?.price);
+  const budgetLabel = query.budgetSource === 'profile' && !query.budgetMentioned
+    ? `saved ${formatPrice(budget)} price preference`
+    : `${formatPrice(budget)} budget`;
 
   if (query.preferenceProfile?.primaryNeed === 'light_food') {
     if (/(salad|wrap|soup|tea|smoothie|fresh)/.test(text)) parts.push('It fits the lighter meal idea better than the heavier options');
   }
 
   const matchedFood = toArray(query.requestedFoods).map(humanize).find((term) => text.includes(term));
-  const matchedDrink = toArray(query.requestedDrinks).map(humanize).find((term) => text.includes(term) || (term === 'lemon tea' && text.includes('tea')));
+  const matchedDrink = getRequestedDrinkLabels(query).find((term) => text.includes(term) || (term === 'lemon tea' && text.includes('tea')));
   const matchedCuisine = toArray(query.cuisines).map(humanize).find((term) => text.includes(term));
   const matchedProtein = toArray(query.proteins || query.requestedProteins).map(humanize).find((term) => text.includes(term));
 
@@ -106,16 +114,16 @@ const buildSingleReason = (candidate = {}, query = {}) => {
   }
 
   if (Number.isFinite(price) && Number.isFinite(budget)) {
-    if (query.budgetScope === 'total' && query.isComboRequest) parts.push(`It leaves room within your ${formatPrice(budget)} total budget`);
+    if (query.budgetScope === 'total' && query.isComboRequest) parts.push(`It leaves room within your ${query.budgetSource === 'profile' && !query.budgetMentioned ? 'saved price preference' : `${formatPrice(budget)} total budget`}`);
     else if (price <= budget) {
       if (query.preferenceProfile?.primaryNeed === 'cheap_drink') {
         const remaining = Number((budget - price).toFixed(2));
-        parts.push(`At ${formatPrice(price)}, it is cheap and still leaves ${formatPrice(remaining)} under your ${formatPrice(budget)} cap`);
+        parts.push(`At ${formatPrice(price)}, it is cheap and still leaves ${formatPrice(remaining)} under your ${budgetLabel}`);
       } else {
-        parts.push(`It stays within your ${formatPrice(budget)} budget`);
+        parts.push(`It stays within your ${budgetLabel}`);
       }
     }
-    else parts.push(`It is close to your ${formatPrice(budget)} budget`);
+    else parts.push(`It is close to your ${budgetLabel}`);
   }
 
   if (candidate.distanceLabel) {
@@ -139,12 +147,18 @@ const buildComboReason = (foodCandidate = {}, drinkCandidate = {}, query = {}, m
   const total = Number(foodCandidate.price || 0) + Number(drinkCandidate.price || 0);
 
   if (/salad/.test(foodText)) parts.push('It gives you the salad part you asked for');
-  if ((query.requestedDrinks || []).length) {
-    const requestedDrink = humanize(query.requestedDrinks[0]);
+  const requestedDrinkLabels = getRequestedDrinkLabels(query);
+  if (requestedDrinkLabels.length) {
+    const requestedDrink = requestedDrinkLabels[0];
     if (requestedDrink === 'lemon tea' && !drinkText.includes('lemon tea')) parts.push('I could not find an exact lemon tea, so I used the closest tea-style fallback');
     else parts.push(`It also covers the ${requestedDrink} side`);
   }
-  if (query.budget != null && total <= Number(query.budget)) parts.push(`the total stays within your ${formatPrice(query.budget)} total budget`);
+  if (query.budget != null && total <= Number(query.budget)) {
+    const budgetLabel = query.budgetSource === 'profile' && !query.budgetMentioned
+      ? 'saved price preference'
+      : `${formatPrice(query.budget)} total budget`;
+    parts.push(`the total stays within your ${budgetLabel}`);
+  }
   if (matchMeta?.missingRequestedDrink) parts.push(`the drink side is a fallback because ${humanize(matchMeta.missingRequestedDrink)} is missing in the current data`);
 
   const restaurantNames = [foodCandidate.restaurantName, drinkCandidate.restaurantName].filter(Boolean).filter((value, index, array) => array.indexOf(value) === index);
@@ -170,10 +184,16 @@ const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNo
       : 'I would start with the option below. I can also switch to something different if you want.';
   }
   if (isNoMatch) return 'I could not find an exact match yet, but I can still narrow it down with one more detail.';
-  if (isCombo && comboCandidate?.matchMeta?.missingRequestedDrink) return `I found a combo that stays within budget, but the drink side uses a fallback because ${humanize(comboCandidate.matchMeta.missingRequestedDrink)} is missing in the data.`;
+  if (isCombo && comboCandidate?.matchMeta?.missingRequestedDrink) {
+    const budgetPhrase = query.budget != null ? ' that stays within the price target' : '';
+    return `I found a combo${budgetPhrase}, but the drink side uses a fallback because ${humanize(comboCandidate.matchMeta.missingRequestedDrink)} is missing in the data.`;
+  }
   if (isCombo) return 'I would pick the combo below because it fits what you asked for.';
   if (query.preferenceProfile?.primaryNeed === 'japanese_lunch') return recommendations.length > 1 ? 'I would start with the first lunch-style option below for your Japanese request.' : 'I would pick the lunch-style option below for your Japanese request.';
-  if (query.preferenceProfile?.primaryNeed === 'light_food') return recommendations.length > 1 ? 'I would start with the first lighter option below within your budget.' : 'I would pick the lighter option below within your budget.';
+  if (query.preferenceProfile?.primaryNeed === 'light_food') {
+    const pricePhrase = query.budget != null ? ' within your price preference' : '';
+    return recommendations.length > 1 ? `I would start with the first lighter option below${pricePhrase}.` : `I would pick the lighter option below${pricePhrase}.`;
+  }
   return recommendations.length > 1 ? 'I would start with the first option below because it best matches what you asked for.' : 'I would pick the option below because it matches what you asked for.';
 };
 
@@ -334,18 +354,9 @@ const buildClarificationResponse = (query = {}) => {
 
   if (query.clarificationMode === 'greeting') {
     return {
-      reply_text: 'Hi, I’m Forkcast. Tell me what you feel like eating, whether you want food or a drink, and your budget, like salad under $15 or tea under $8.',
+      reply_text: 'Hi, I’m Forkcast. Tell me what you feel like eating, whether you want food, a drink, a combo, or something nearby.',
       recommendations: [],
-      follow_up_question: 'What do you feel like eating, and what is your budget, like salad under $15 or salad and lemon tea under $20?',
-    };
-  }
-
-  if (query.clarificationMode === 'missing_budget') {
-    const budgetQuestion = optionsText ? `What budget are you aiming for? You can say ${optionsText}.` : 'What budget are you aiming for, like under $10, under $15, or under $20?';
-    return {
-      reply_text: `Got it${needLabel ? `, you want ${needLabel}` : ''}. ${budgetQuestion}`.trim(),
-      recommendations: [],
-      follow_up_question: budgetQuestion,
+      follow_up_question: 'What do you feel like eating, like salad, noodles, tea, or a quick nearby lunch?',
     };
   }
 
@@ -374,9 +385,9 @@ const buildClarificationResponse = (query = {}) => {
   }
 
   return {
-    reply_text: 'I can help with food, drinks, or a combo. Tell me the type you want and your budget, like salad under $15 or coffee under $8.',
+    reply_text: 'I can help with food, drinks, or a combo. Tell me the type, cuisine, or walking range you want.',
     recommendations: [],
-    follow_up_question: optionsText ? `Which detail can you add next? You can choose ${optionsText}.` : 'What do you want and what is your budget, like burger under $15 or salad and lemon tea under $20?',
+    follow_up_question: optionsText ? `Which detail can you add next? You can choose ${optionsText}.` : 'What do you want, like burger, noodles, coffee, or a nearby lunch?',
   };
 };
 
@@ -395,7 +406,7 @@ const ensureCompleteReply = ({ replyText, followUpQuestion, recommendations = []
     };
   }
   if (safeFollowUp) return { replyText: safeFollowUp, followUpQuestion: safeFollowUp };
-  const fallbackQuestion = query?.budget ? 'Tell me one more detail, like the cuisine or drink you want.' : 'Tell me your budget or the exact food or drink type you want.';
+  const fallbackQuestion = 'Tell me one more detail, like the cuisine, food type, drink, or walking range you want.';
   return { replyText: fallbackQuestion, followUpQuestion: fallbackQuestion };
 };
 
@@ -423,7 +434,7 @@ export const composeStructuredResponse = ({ query, topMenuCandidates = [], combo
   }
 
   if (!topMenuCandidates.length) {
-    const completed = ensureCompleteReply({ replyText: normalizedLlm.replyText || buildLeadText({ query, isNoMatch: true }), followUpQuestion: normalizedLlm.followUpQuestion || (query.budget ? 'Try adding a cuisine, food type, or drink preference.' : 'Try adding your budget, food type, or drink preference.'), recommendations: [], query });
+    const completed = ensureCompleteReply({ replyText: normalizedLlm.replyText || buildLeadText({ query, isNoMatch: true }), followUpQuestion: normalizedLlm.followUpQuestion || 'Try adding a cuisine, food type, drink preference, or walking range.', recommendations: [], query });
     return { reply_text: completed.replyText, recommendations: [], follow_up_question: completed.followUpQuestion };
   }
 

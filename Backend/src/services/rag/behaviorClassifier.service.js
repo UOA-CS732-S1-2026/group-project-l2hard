@@ -84,7 +84,7 @@ export const classifyTurnBehavior = ({ latestMessage = '', conversationContext =
   if (
     includesAny(latest, CORRECTION_PHRASES) ||
     /^(no|nah|not really|nope)\b/i.test(latestMessage) ||
-    /\b(no|without)\s+(drink|drinks|coffee|tea|bubble tea|boba|milk tea|food|meat|beef|pork|chicken|spicy)\b/i.test(latestMessage)
+    /\b(no|not|without)\s+(drink|drinks|coffee|tea|bubble tea|boba|milk tea|food|meat|beef|pork|chicken|spicy)\b/i.test(latestMessage)
   ) {
     return 'correction_request';
   }

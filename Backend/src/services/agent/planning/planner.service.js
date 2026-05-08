@@ -26,8 +26,8 @@ const getToolsForAction = (actionType) => {
 const decideActionType = ({ query, datasetCountIntent }) => {
   if (datasetCountIntent) return ACTION_TYPES.ANSWER_DATASET_COUNT;
   if (query.shouldClarify) return ACTION_TYPES.ASK_CLARIFICATION;
-  if (query.isCorrection) return ACTION_TYPES.HANDLE_CORRECTION;
-  if (query.isComparison) return ACTION_TYPES.COMPARE_OPTIONS;
+  if (query.behaviorType === 'correction_request' || query.isCorrection) return ACTION_TYPES.HANDLE_CORRECTION;
+  if (query.behaviorType === 'exploratory_comparison' || query.isComparison) return ACTION_TYPES.COMPARE_OPTIONS;
   if (query.normalized?.includes('why')) return ACTION_TYPES.EXPLAIN_RECOMMENDATION;
   if (query.isComboRequest) return ACTION_TYPES.RECOMMEND_COMBO;
   if (query.requestedDrinks?.length && !query.requestedFoods?.length) return ACTION_TYPES.RECOMMEND_DRINK;
@@ -38,7 +38,7 @@ const decideActionType = ({ query, datasetCountIntent }) => {
 export const createPlan = ({ messages = [] } = {}) => {
   const latestUserMessage = getLatestUserMessage(messages);
   const datasetCountIntent = detectDatasetCountIntent(latestUserMessage);
-  const query = parseConversationQuery({ latestUserMessage, messages });
+  const query = parseConversationQuery({ latestMessage: latestUserMessage, messages });
   const actionType = decideActionType({ query, datasetCountIntent });
   const toolsRequired = getToolsForAction(actionType);
 
