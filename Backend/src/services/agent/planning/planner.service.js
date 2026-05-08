@@ -25,10 +25,10 @@ const getToolsForAction = (actionType) => {
 
 const decideActionType = ({ query, datasetCountIntent }) => {
   if (datasetCountIntent) return ACTION_TYPES.ANSWER_DATASET_COUNT;
+  if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return ACTION_TYPES.EXPLAIN_RECOMMENDATION;
   if (query.shouldClarify) return ACTION_TYPES.ASK_CLARIFICATION;
   if (query.behaviorType === 'correction_request' || query.isCorrection) return ACTION_TYPES.HANDLE_CORRECTION;
   if (query.behaviorType === 'exploratory_comparison' || query.isComparison) return ACTION_TYPES.COMPARE_OPTIONS;
-  if (query.normalized?.includes('why')) return ACTION_TYPES.EXPLAIN_RECOMMENDATION;
   if (query.isComboRequest) return ACTION_TYPES.RECOMMEND_COMBO;
   if (query.requestedDrinks?.length && !query.requestedFoods?.length) return ACTION_TYPES.RECOMMEND_DRINK;
   if (query.requestedFoods?.length || query.requestedDishTerms?.length || query.budget != null || query.wantsNearby) return ACTION_TYPES.RECOMMEND_FOOD;

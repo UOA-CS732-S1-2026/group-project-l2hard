@@ -32,7 +32,7 @@ export default function PageChatSidebar({
 
     const confirmed = window.confirm(
       loggedIn
-        ? 'Delete all synced chats from your account? This cannot be undone.'
+        ? 'Delete all saved chats from your account? This cannot be undone.'
         : 'Clear all local recent chats? This cannot be undone.'
     );
 
@@ -120,7 +120,7 @@ export default function PageChatSidebar({
 
 
           <div className="mb-3 rounded-2xl border border-white/60 bg-white/45 px-3 py-2 text-[11px] font-semibold text-stone-500">
-            {loggedIn ? 'Synced to your MongoDB account history.' : 'Local only. Login to save chats.'}
+            {loggedIn ? 'Saved to your account history.' : 'Local only. Login to save chats.'}
           </div>
 
           <ul className="space-y-1">

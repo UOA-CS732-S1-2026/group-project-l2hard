@@ -96,5 +96,35 @@ export const mapStoredMessagesToUi = (messages = []) =>
     })
   );
 
+const compactStructuredContentForApi = (structuredContent) => {
+  if (!structuredContent || typeof structuredContent !== 'object') return null;
+
+  return {
+    reply_text: structuredContent.reply_text || '',
+    follow_up_question: structuredContent.follow_up_question || null,
+    recommendations: Array.isArray(structuredContent.recommendations)
+      ? structuredContent.recommendations.map((item) => ({
+          id: item.id ?? null,
+          menu_id: item.menu_id ?? null,
+          title: item.title ?? item.name ?? '',
+          name: item.name ?? item.title ?? '',
+          price: item.price ?? null,
+          price_breakdown: item.price_breakdown ?? null,
+          restaurant_name: item.restaurant_name ?? item.restaurantName ?? '',
+          restaurantName: item.restaurantName ?? item.restaurant_name ?? '',
+          reason: item.reason ?? '',
+          recommendationType: item.recommendationType ?? null,
+          distanceLabel: item.distanceLabel ?? null,
+          restaurants: item.restaurants ?? [],
+        }))
+      : [],
+  };
+};
+
 export const stripLocalOnlyMessageData = (messages = []) =>
-  messages.map(({ image, recommendation, structuredContent, aiMeta, ...message }) => message);
+  messages.map(({ image, recommendation, structuredContent, aiMeta, ...message }) => {
+    const apiMessage = { ...message };
+    const compactStructuredContent = compactStructuredContentForApi(structuredContent);
+    if (compactStructuredContent) apiMessage.structuredContent = compactStructuredContent;
+    return apiMessage;
+  });

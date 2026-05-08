@@ -50,7 +50,7 @@ const TYPE_SYNONYMS = {
   juice: ['juice', 'orange juice', 'apple juice'],
   yogurt_drink: ['yogurt drink', 'yogurt'],
   lassi: ['lassi', 'mango lassi'],
-  soda: ['soda', 'softdrink', 'soft drink', 'softdrinks', 'soft drinks', 'coke', 'coca cola', 'coca-cola', 'sprite'],
+  soda: ['soda', 'softdrink', 'soft drink', 'softdrinks', 'soft drinks', 'coke', 'cola', 'coca cola', 'coca-cola', 'sprite'],
   lemonade: ['lemonade', 'lemon soda', 'lemon drink'],
   steak: ['steak'],
   kebab: ['kebab', 'skewer', 'skewers'],
@@ -105,6 +105,7 @@ const includesPhrase = (text = '', phrase = '') => {
   const normalizedPhrase = ` ${normalizeText(phrase)} `;
   return normalizedText.includes(normalizedPhrase);
 };
+const RECOMMENDATION_COUNT_WORD_PATTERN = '(?:recommendations?|reccommendations?|recomendations?|recommedations?|options?|choices?|results?)';
 
 const BROAD_DISH_TERMS = new Set([
   'food', 'meal', 'main', 'main dish', 'lunch', 'dinner',
@@ -154,7 +155,7 @@ const extractBudgetDetails = (text = '') => {
     { regex: /\b(?:budget(?: is)?|have|only have|can spend)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'exact' },
     { regex: /\b(?:total budget|budget total)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'exact_total' },
     { regex: /\b(\d+(?:\.\d+)?)\s*(?:in total|total|altogether|all up)\b/i, operator: 'exact_total' },
-    { regex: /^\s*(\d+(?:\.\d+)?)(?=\s|$)/i, operator: 'exact' },
+    { regex: new RegExp(`^\\s*(\\d+(?:\\.\\d+)?)(?=\\s|$)(?!\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b)`, 'i'), operator: 'exact' },
     { regex: /\$\s*(\d+(?:\.\d+)?)\b/i, operator: 'exact' },
     { regex: /\b(\d+(?:\.\d+)?)\s*(?:dollars|dollar|bucks|nzd)\b/i, operator: 'exact' },
   ];
@@ -164,6 +165,19 @@ const extractBudgetDetails = (text = '') => {
     if (match) {
       return { amount: Number(match[1]), operator: pattern.operator, raw: match[0] };
     }
+  }
+  return null;
+};
+
+const extractRecommendationCount = (text = '') => {
+  const patterns = [
+    new RegExp(`\\b(?:only\\s+)?(?:want|need|show|give|recommend|return|list)\\s+(?:me\\s+)?(\\d{1,2})\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i'),
+    new RegExp(`\\b(\\d{1,2})\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i'),
+  ];
+
+  for (const pattern of patterns) {
+    const match = String(text || '').match(pattern);
+    if (match) return Math.max(1, Math.min(5, Number(match[1])));
   }
   return null;
 };
@@ -292,7 +306,8 @@ const parseSlots = (raw = '', dataset) => {
     cuisines,
     modifiers: unique(modifiers),
     broadCategories,
-    resolvedTypes: unique([...resolvedTypes, ...safeRequestedFoods, ...safeRequestedDrinks]),
+    resolvedTypes: unique([...resolvedTypes, ...safeRequestedFoods, ...safeRequestedDrinks])
+      .filter((type) => !menuSlots.excludedFoods.includes(type) && !menuSlots.excludedDrinks.includes(type)),
     requestedFoods: safeRequestedFoods,
     requestedDrinks: safeRequestedDrinks,
     proteins,
@@ -310,7 +325,7 @@ const parseSlots = (raw = '', dataset) => {
 };
 
 const resolveIntent = ({ requestedFoods = [], requestedDrinks = [], proteins = [], broadCategories = [], cuisines = [], modifiers = [], comboRequested = false, budgetMentioned = false, raw = '' } = {}) => {
-  if (comboRequested && (requestedFoods.length || proteins.length) && requestedDrinks.length) return 'combo';
+  if (comboRequested) return 'combo';
   if (isGreetingOnly(raw) && !budgetMentioned && !requestedFoods.length && !requestedDrinks.length) return 'greeting';
   if (requestedDrinks.length && !requestedFoods.length) return 'drink';
   if (requestedFoods.length) return 'food';
@@ -344,6 +359,14 @@ const buildPreferenceProfile = ({ requestedFoods = [], requestedDrinks = [], cui
     positiveSignals.push(...JAPANESE_FALLBACK_TYPES);
     negativeSignals.push('burger', 'dessert', 'fries', 'bun', 'corn');
     fallbackStrategy = 'strict_cuisine_then_meal_type';
+    mustNotInclude.push('drink_only', 'dessert_only', 'snack_only');
+  }
+
+  if (requestedFoods.includes('sushi')) {
+    primaryNeed = 'japanese_lunch';
+    positiveSignals.push(...JAPANESE_FALLBACK_TYPES);
+    negativeSignals.push('burger', 'dessert', 'fries', 'bun', 'corn');
+    fallbackStrategy = 'strict_sushi_then_japanese_meal';
     mustNotInclude.push('drink_only', 'dessert_only', 'snack_only');
   }
 
@@ -392,14 +415,81 @@ export const buildConversationContext = (messages = []) =>
     .slice(-8)
     .join(' ');
 
+const hasMenuTargetSignal = (value = '', dataset) => {
+  const slots = parseSlots(value, dataset);
+  return Boolean(
+    slots.requestedFoods.length ||
+    slots.requestedDrinks.length ||
+    slots.cuisines.length ||
+    slots.modifiers.length ||
+    slots.proteins.length ||
+    slots.broadCategories.length ||
+    slots.excludedFoods.length ||
+    slots.excludedDrinks.length ||
+    slots.excludedProteins.length ||
+    slots.excludedModifiers.length ||
+    extractBudgetDetails(value) ||
+    extractWalkingTimeDetails(value) ||
+    hasNearbyLanguage(value)
+  );
+};
+
+const isRecommendationCountOnlyMessage = (value = '', dataset) => {
+  const raw = String(value || '').trim();
+  if (!extractRecommendationCount(raw)) return false;
+  if (hasMenuTargetSignal(raw, dataset)) return false;
+
+  return new RegExp(`\\b${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i').test(raw);
+};
+
+const buildCountFollowupContext = (messages = [], dataset) => {
+  const userMessages = messages
+    .filter((message) => message?.role === 'user' && typeof message?.content === 'string')
+    .map((message) => String(message.content || '').trim())
+    .filter((content) => content && !isGenericMessage(content));
+
+  const previousTarget = userMessages
+    .slice(0, -1)
+    .reverse()
+    .find((content) => !isRecommendationCountOnlyMessage(content, dataset) && hasMenuTargetSignal(content, dataset));
+
+  return previousTarget || buildConversationContext(messages);
+};
+
 const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behaviorType = 'explicit_request' }) => {
   const correctionText = normalizeText(latestMessage);
-  let requestedFoods = unique([...(contextQuery.requestedFoods || []), ...(baseQuery.requestedFoods || [])]);
-  let requestedDrinks = unique([...(contextQuery.requestedDrinks || []), ...(baseQuery.requestedDrinks || [])]);
-  let requestedDishTerms = unique([...(contextQuery.requestedDishTerms || []), ...(baseQuery.requestedDishTerms || [])]);
-  const requestedExactDishTerms = unique([...(contextQuery.requestedExactDishTerms || []), ...(baseQuery.requestedExactDishTerms || [])]);
-  const requestedProteinTerms = unique([...(contextQuery.requestedProteinTerms || []), ...(baseQuery.requestedProteinTerms || [])]);
-  const requestedDrinkTerms = unique([...(contextQuery.requestedDrinkTerms || []), ...(baseQuery.requestedDrinkTerms || [])]);
+  const latestHasFood = (baseQuery.requestedFoods || []).length > 0;
+  const latestHasDrink = (baseQuery.requestedDrinks || []).length > 0;
+  const latestHasCuisine = (baseQuery.cuisines || []).length > 0;
+  const latestHasProtein = (baseQuery.proteins || []).length > 0;
+  const latestAddsToPrevious = /\b(with|add|also|plus|and|under|below|less than|within|near|nearby|close|walking|walk)\b/i.test(latestMessage);
+  const shouldStartNewSpecificRequest =
+    behaviorType !== 'correction_request' &&
+    !latestAddsToPrevious &&
+    (latestHasFood || latestHasDrink || latestHasCuisine || latestHasProtein);
+  const shouldReplaceFoodContext = shouldStartNewSpecificRequest || (latestHasFood && behaviorType !== 'correction_request' && !latestAddsToPrevious);
+  const shouldReplaceDrinkContext = shouldStartNewSpecificRequest || (latestHasDrink && behaviorType !== 'correction_request' && !latestAddsToPrevious);
+  const shouldReplaceCuisineContext = shouldStartNewSpecificRequest || (latestHasCuisine && behaviorType !== 'correction_request' && !latestAddsToPrevious);
+  const shouldReplaceProteinContext = shouldStartNewSpecificRequest || (latestHasProtein && behaviorType !== 'correction_request' && !latestAddsToPrevious);
+
+  let requestedFoods = shouldReplaceFoodContext
+    ? unique(baseQuery.requestedFoods || [])
+    : unique([...(contextQuery.requestedFoods || []), ...(baseQuery.requestedFoods || [])]);
+  let requestedDrinks = shouldReplaceDrinkContext
+    ? unique(baseQuery.requestedDrinks || [])
+    : unique([...(contextQuery.requestedDrinks || []), ...(baseQuery.requestedDrinks || [])]);
+  let requestedDishTerms = shouldReplaceFoodContext || shouldReplaceDrinkContext
+    ? unique(baseQuery.requestedDishTerms || [])
+    : unique([...(contextQuery.requestedDishTerms || []), ...(baseQuery.requestedDishTerms || [])]);
+  const requestedExactDishTerms = shouldReplaceFoodContext || shouldReplaceDrinkContext
+    ? unique(baseQuery.requestedExactDishTerms || [])
+    : unique([...(contextQuery.requestedExactDishTerms || []), ...(baseQuery.requestedExactDishTerms || [])]);
+  const requestedProteinTerms = shouldReplaceProteinContext
+    ? unique(baseQuery.requestedProteinTerms || [])
+    : unique([...(contextQuery.requestedProteinTerms || []), ...(baseQuery.requestedProteinTerms || [])]);
+  const requestedDrinkTerms = shouldReplaceDrinkContext
+    ? unique(baseQuery.requestedDrinkTerms || [])
+    : unique([...(contextQuery.requestedDrinkTerms || []), ...(baseQuery.requestedDrinkTerms || [])]);
   const requestedIngredientTerms = unique([...(contextQuery.requestedIngredientTerms || []), ...(baseQuery.requestedIngredientTerms || [])]);
   const excludedFoods = unique([...(contextQuery.excludedFoods || []), ...(baseQuery.excludedFoods || [])]);
   const excludedDrinks = unique([...(contextQuery.excludedDrinks || []), ...(baseQuery.excludedDrinks || [])]);
@@ -424,28 +514,43 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     }
   }
 
-  const budgetDetails = baseQuery.budgetMentioned ? baseQuery.budgetDetails : contextQuery.budgetDetails;
-  const walkingTimeDetails = baseQuery.walkingTimeDetails || contextQuery.walkingTimeDetails || null;
+  const budgetDetails = shouldStartNewSpecificRequest
+    ? baseQuery.budgetDetails
+    : baseQuery.budgetMentioned ? baseQuery.budgetDetails : contextQuery.budgetDetails;
+  const desiredRecommendationCount = baseQuery.desiredRecommendationCount || contextQuery.desiredRecommendationCount || null;
+  const walkingTimeDetails = shouldStartNewSpecificRequest
+    ? baseQuery.walkingTimeDetails || null
+    : baseQuery.walkingTimeDetails || contextQuery.walkingTimeDetails || null;
   const maxWalkingMinutes = walkingTimeDetails?.amount ?? null;
-  const wantsNearby = Boolean(baseQuery.wantsNearby || contextQuery.wantsNearby || maxWalkingMinutes !== null);
+  const wantsNearby = shouldStartNewSpecificRequest
+    ? Boolean(baseQuery.wantsNearby || maxWalkingMinutes !== null)
+    : Boolean(baseQuery.wantsNearby || contextQuery.wantsNearby || maxWalkingMinutes !== null);
   const budgetMentioned = Boolean(budgetDetails?.amount || budgetDetails?.amount === 0);
   const budget = budgetMentioned ? Number(budgetDetails.amount) : null;
-  const combinedRaw = [contextQuery.raw, latestMessage].filter(Boolean).join(' ');
-  const comboRequested = Boolean(
-    baseQuery.isComboRequest ||
-    contextQuery.isComboRequest ||
-    (requestedFoods.length > 0 && requestedDrinks.length > 0)
-  );
+  const combinedRaw = shouldStartNewSpecificRequest
+    ? latestMessage
+    : [contextQuery.raw, latestMessage].filter(Boolean).join(' ');
+  const comboRequested = shouldStartNewSpecificRequest
+    ? Boolean(baseQuery.isComboRequest || (requestedFoods.length > 0 && requestedDrinks.length > 0))
+    : Boolean(
+      baseQuery.isComboRequest ||
+      contextQuery.isComboRequest ||
+      (requestedFoods.length > 0 && requestedDrinks.length > 0)
+    );
   const specificRequestedDrinks = requestedDrinks.filter((type) => !GENERIC_DRINK_TYPES.has(type));
   const explicitTotalBudget = budgetDetails?.operator === 'exact_total' || hasTotalBudgetLanguage(combinedRaw);
   const budgetScope = explicitTotalBudget || comboRequested ? 'total' : 'item';
-  const cuisines = unique([...(contextQuery.cuisines || []), ...(baseQuery.cuisines || [])]);
+  const cuisines = shouldReplaceCuisineContext
+    ? unique(baseQuery.cuisines || [])
+    : unique([...(contextQuery.cuisines || []), ...(baseQuery.cuisines || [])]);
   const modifiers = unique([...(contextQuery.modifiers || []), ...(baseQuery.modifiers || [])]);
-  const proteins = unique([...(contextQuery.proteins || []), ...(baseQuery.proteins || [])]);
+  const proteins = shouldReplaceProteinContext
+    ? unique(baseQuery.proteins || [])
+    : unique([...(contextQuery.proteins || []), ...(baseQuery.proteins || [])]);
   const broadCategories = unique([...(contextQuery.broadCategories || []), ...(baseQuery.broadCategories || [])]);
   const intent = resolveIntent({ requestedFoods, requestedDrinks, proteins, broadCategories, cuisines, modifiers, comboRequested, budgetMentioned, raw: latestMessage });
-  const needsDrinkTypeForCombo = comboRequested && requestedFoods.length > 0 && specificRequestedDrinks.length === 0;
-  const needsFoodTypeForCombo = comboRequested && requestedDrinks.length > 0 && requestedFoods.length === 0 && proteins.length === 0;
+  const needsDrinkTypeForCombo = false;
+  const needsFoodTypeForCombo = false;
   const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || broadCategories.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested;
 
   let clarificationMode = null;
@@ -462,6 +567,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     normalized: normalizeText(latestMessage || baseQuery.raw),
     budget,
     budgetDetails,
+    desiredRecommendationCount,
     budgetMentioned,
     walkingTimeDetails,
     maxWalkingMinutes,
@@ -519,7 +625,10 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
 };
 
 export const parseConversationQuery = ({ latestMessage = '', messages = [], dataset } = {}) => {
-  const conversationContext = buildConversationContext(messages);
+  const countOnlyFollowup = isRecommendationCountOnlyMessage(latestMessage, dataset);
+  const conversationContext = countOnlyFollowup
+    ? buildCountFollowupContext(messages, dataset)
+    : buildConversationContext(messages);
   const behaviorType = classifyTurnBehavior({ latestMessage, conversationContext });
   const shouldResetContext = shouldIgnorePreviousContext(behaviorType);
   const effectiveContext = shouldResetContext ? '' : conversationContext;
@@ -545,6 +654,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   const tokens = tokenize(raw);
   const keywords = tokens.filter((token) => !STOP_WORDS.has(token));
   const budgetDetails = extractBudgetDetails(raw);
+  const desiredRecommendationCount = extractRecommendationCount(raw);
   const walkingTimeDetails = extractWalkingTimeDetails(raw);
   const maxWalkingMinutes = walkingTimeDetails?.amount ?? null;
   const wantsNearby = hasNearbyLanguage(raw) || maxWalkingMinutes !== null;
@@ -566,8 +676,8 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     budgetMentioned,
     raw,
   });
-  const needsDrinkTypeForCombo = comboRequested && slots.requestedFoods.length > 0 && specificRequestedDrinks.length === 0;
-  const needsFoodTypeForCombo = comboRequested && slots.requestedDrinks.length > 0 && slots.requestedFoods.length === 0 && slots.proteins.length === 0;
+  const needsDrinkTypeForCombo = false;
+  const needsFoodTypeForCombo = false;
   const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.broadCategories.length || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested;
 
   let clarificationMode = null;
@@ -594,6 +704,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     keywords,
     budget,
     budgetDetails,
+    desiredRecommendationCount,
     budgetMentioned,
     walkingTimeDetails,
     maxWalkingMinutes,
