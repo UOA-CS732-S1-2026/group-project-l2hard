@@ -21,6 +21,16 @@ const userProfileSchema = new Schema(
             default: 20,
             min: 0
         },
+        defaultMinBudget: {
+            type: Number,
+            default: 5,
+            min: 0
+        },
+        defaultMaxBudget: {
+            type: Number,
+            default: 20,
+            min: 0
+        },
         defaultDistance: {
             type: Number,
             default: 10,

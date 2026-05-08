@@ -47,7 +47,9 @@ describe('Profile API', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.defaultBudget).toBe(20);
-    expect(response.body.data.defaultDistance).toBe(1);
+    expect(response.body.data.defaultMinBudget).toBe(5);
+    expect(response.body.data.defaultMaxBudget).toBe(20);
+    expect(response.body.data.defaultDistance).toBe(10);
 
     const profileCount = await UserProfile.countDocuments({ userId: user._id });
     expect(profileCount).toBe(1);
@@ -63,6 +65,8 @@ describe('Profile API', () => {
       .send({
         preferredCuisine: [' japanese ', 'asian'],
         favoriteFoodCategories: ['sushi', ' rice '],
+        defaultMinBudget: 8,
+        defaultMaxBudget: 22,
         defaultBudget: 15,
         defaultDistance: 2,
       });
@@ -70,8 +74,10 @@ describe('Profile API', () => {
     expect(response.status).toBe(200);
     expect(response.body.data.preferredCuisine).toEqual(['japanese', 'asian']);
     expect(response.body.data.favoriteFoodCategories).toEqual(['sushi', 'rice']);
-    expect(response.body.data.defaultBudget).toBe(15);
-    expect(response.body.data.defaultDistance).toBe(2);
+    expect(response.body.data.defaultBudget).toBe(22);
+    expect(response.body.data.defaultMinBudget).toBe(8);
+    expect(response.body.data.defaultMaxBudget).toBe(22);
+    expect(response.body.data.defaultDistance).toBe(5);
   });
 
   it('should return 400 when preferredCuisine is not an array', async () => {

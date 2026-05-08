@@ -17,7 +17,11 @@ export const buildSearchPrompt = (searchContext = {}) => {
     return String(searchContext.prompt).trim();
   }
 
-  const budget = Number(searchContext?.budget) || 15;
+  const minBudget = Number(searchContext?.minBudget);
+  const maxBudget = Number(searchContext?.maxBudget ?? searchContext?.budget) || 15;
+  const budgetText = Number.isFinite(minBudget) && minBudget > 0 && minBudget < maxBudget
+    ? `$${minBudget} to $${maxBudget}`
+    : `$${maxBudget}`;
   const cuisineLabel = searchContext?.cuisineLabel || searchContext?.category || searchContext?.cuisine || 'food';
   const distanceLabel =
     searchContext?.distance || searchContext?.distanceLabel
@@ -29,11 +33,11 @@ export const buildSearchPrompt = (searchContext = {}) => {
     ? normalizedDistanceText
     : `within ${normalizedDistanceText}`;
 
-  return `I have $${budget} and want ${cuisineLabel}. Please recommend something ${distancePhrase}.`;
+  return `I have ${budgetText} and want ${cuisineLabel}. Please recommend something ${distancePhrase}.`;
 };
 
 export const buildSearchTitle = (searchContext = {}) => {
   const cuisineLabel = searchContext?.cuisineLabel || searchContext?.category || searchContext?.cuisine || 'food';
-  const budget = Number(searchContext?.budget) || 15;
+  const budget = Number(searchContext?.maxBudget ?? searchContext?.budget) || 15;
   return `${cuisineLabel} under $${budget}`;
 };

@@ -15,6 +15,10 @@ const renderBar = (overrides = {}) => {
   const props = {
     budget: 20,
     setBudget: vi.fn(),
+    minBudget: 6,
+    setMinBudget: vi.fn(),
+    maxBudget: 20,
+    setMaxBudget: vi.fn(),
     category: 'noodles',
     setCategory: vi.fn(),
     categoryOptions: [
@@ -39,19 +43,20 @@ describe('QuickDecisionBar', () => {
     renderBar();
 
     expect(screen.getByText('Noodles')).toBeInTheDocument();
-    expect(screen.getByText('$20')).toBeInTheDocument();
+    expect(screen.getByLabelText(/Minimum budget/i)).toHaveValue(6);
+    expect(screen.getByLabelText(/Maximum budget/i)).toHaveValue(20);
     expect(screen.getByText('Within 10 min')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Pick for me/i })).toBeInTheDocument();
   });
 
-  it('updates selected category and budget', async () => {
+  it('updates selected category and budget range', async () => {
     const props = renderBar();
 
     await userEvent.click(screen.getByText('Burger'));
     expect(props.setCategory).toHaveBeenCalledWith('burger');
 
-    fireEvent.change(screen.getByRole('slider'), { target: { value: '30' } });
-    expect(props.setBudget).toHaveBeenCalledWith('30');
+    fireEvent.change(screen.getByLabelText(/Maximum budget/i), { target: { value: '30' } });
+    expect(props.setMaxBudget).toHaveBeenCalledWith(30);
   });
 
   it('opens distance menu and selects a distance', async () => {
@@ -72,10 +77,12 @@ describe('QuickDecisionBar', () => {
     expect(navigate).toHaveBeenCalledWith('/chat', {
       state: expect.objectContaining({
         budget: 20,
+        minBudget: 6,
+        maxBudget: 20,
         category: 'noodles',
         cuisineLabel: 'Noodles',
         distance: '10',
-        prompt: expect.stringContaining('I have $20'),
+        prompt: expect.stringContaining('$6 to $20'),
       }),
     });
   });

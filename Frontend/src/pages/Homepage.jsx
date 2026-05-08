@@ -5,6 +5,7 @@ import QuickDecisionBar from '../component/QuickDecisionBar';
 import RecommendationCard from '../component/RecommendationCard';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
 import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
+import { getProfile } from '../services/profileApi.js';
 import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../services/favoriteApi.js';
 import { isLoggedIn } from '../utils/auth.js';
 import { useToast } from '../hooks/useToast.js';
@@ -109,14 +110,18 @@ export default function Homepage() {
   const navigate = useNavigate();
   const incomingContext = location.state || null;
 
-  const [budget, setBudget] = useState(15);
+  const [minBudget, setMinBudget] = useState(6);
+  const [maxBudget, setMaxBudget] = useState(15);
   const [category, setCategory] = useState('noodles');
   const [distance, setDistance] = useState('10');
   const [categoryOptions, setCategoryOptions] = useState(DEFAULT_CATEGORY_OPTIONS);
   const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
-  const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
+  const [budgetRange, setBudgetRange] = useState({ min: 6, max: 100, defaultMin: 6, defaultMax: 15 });
   const [currentOffers, setCurrentOffers] = useState([]);
+  const [offersMeta, setOffersMeta] = useState(null);
   const [sortMode, setSortMode] = useState('recommended');
+  const [refreshSeed, setRefreshSeed] = useState(0);
+  const [excludedOfferIds, setExcludedOfferIds] = useState([]);
   const [userLocation, setUserLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
   const [locationError, setLocationError] = useState('');
@@ -137,6 +142,33 @@ export default function Homepage() {
       left: direction * Math.min(window.innerWidth * 0.9, 520),
       behavior: 'smooth',
     });
+  };
+
+  const clampBudgetValue = (value, fallback) => {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return fallback;
+    return Math.max(budgetRange.min, Math.min(budgetRange.max, Math.round(numeric)));
+  };
+
+  const handleMinBudgetChange = (value) => {
+    const nextMinBudget = clampBudgetValue(value, budgetRange.min);
+    setMinBudget(Math.min(nextMinBudget, maxBudget));
+  };
+
+  const handleMaxBudgetChange = (value) => {
+    const nextMaxBudget = clampBudgetValue(value, budgetRange.defaultMax || 15);
+    setMaxBudget(Math.max(nextMaxBudget, minBudget));
+  };
+
+  const handleRefreshOffers = () => {
+    const visibleIds = currentOffers
+      .map((offer) => offer?.menuId || offer?.id)
+      .filter(Boolean)
+      .map(String);
+
+    setSortMode('recommended');
+    setExcludedOfferIds((current) => [...new Set([...current, ...visibleIds])]);
+    setRefreshSeed((current) => current + 1);
   };
 
 
@@ -272,7 +304,17 @@ export default function Homepage() {
     const loadHomepageOptions = async () => {
       try {
         setIsOptionsLoading(true);
-        const data = await getHomepageOptions();
+        const [optionsResult, profileResult] = await Promise.allSettled([
+          getHomepageOptions(),
+          isLoggedIn() ? getProfile() : Promise.resolve(null),
+        ]);
+
+        if (optionsResult.status === 'rejected') {
+          throw optionsResult.reason;
+        }
+
+        const data = optionsResult.value;
+        const profile = profileResult.status === 'fulfilled' ? profileResult.value?.data : null;
 
         if (!isMounted) return;
 
@@ -287,16 +329,39 @@ export default function Homepage() {
 
         setCategoryOptions(nextCategoryOptions);
         setDistanceOptions(normalizeDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS));
-        setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
+        const nextBudgetRange = data?.budget || { min: 6, max: 100, defaultMin: 6, defaultMax: 15 };
+
+        setBudgetRange(nextBudgetRange);
+
+        const profileCategory = nextCategoryOptions.find((option) =>
+          [...(profile?.favoriteFoodCategories || []), ...(profile?.preferredCuisine || [])]
+            .map(String)
+            .includes(option.id)
+        )?.id;
 
         setCategory((currentCategory) =>
-          nextCategoryOptions.some((option) => option.id === currentCategory)
+          profileCategory ||
+          (nextCategoryOptions.some((option) => option.id === currentCategory)
             ? currentCategory
-            : nextCategoryOptions[0]?.id || 'noodles'
+            : nextCategoryOptions[0]?.id || 'noodles')
         );
 
-        if (data?.budget?.default) {
-          setBudget(data.budget.default);
+        const profileMinBudget = Number(profile?.defaultMinBudget);
+        const profileMaxBudget = Number(profile?.defaultMaxBudget ?? profile?.defaultBudget);
+        const nextMinBudget = Number.isFinite(profileMinBudget)
+          ? profileMinBudget
+          : nextBudgetRange.defaultMin || nextBudgetRange.min || 6;
+        const nextMaxBudget = Number.isFinite(profileMaxBudget)
+          ? profileMaxBudget
+          : nextBudgetRange.defaultMax || nextBudgetRange.default || 15;
+        const safeMinBudget = Math.max(nextBudgetRange.min || 0, Math.min(nextMinBudget, nextBudgetRange.max || 100));
+        const safeMaxBudget = Math.max(safeMinBudget, Math.min(nextMaxBudget, nextBudgetRange.max || 100));
+
+        setMinBudget(safeMinBudget);
+        setMaxBudget(safeMaxBudget);
+
+        if (profile?.defaultDistance) {
+          setDistance(normalizeDistanceValue(profile.defaultDistance, '10'));
         }
       } catch {
         if (!isMounted) return;
@@ -320,12 +385,17 @@ export default function Homepage() {
     if (lastAppliedContextRef.current === contextKey) return;
     lastAppliedContextRef.current = contextKey;
 
-    const nextBudget = Number(incomingContext.budget);
+    const nextMinBudget = Number(incomingContext.minBudget);
+    const nextMaxBudget = Number(incomingContext.maxBudget ?? incomingContext.budget);
     const nextDistance = normalizeDistanceValue(incomingContext.distance, distance);
     const nextCategory = incomingContext.category || incomingContext.cuisine || category;
 
-    if (Number.isFinite(nextBudget)) {
-      setBudget(nextBudget);
+    if (Number.isFinite(nextMinBudget)) {
+      setMinBudget(nextMinBudget);
+    }
+
+    if (Number.isFinite(nextMaxBudget)) {
+      setMaxBudget(Math.max(nextMaxBudget, Number.isFinite(nextMinBudget) ? nextMinBudget : minBudget));
     }
 
     setDistance(nextDistance);
@@ -333,7 +403,12 @@ export default function Homepage() {
     if (categoryOptions.some((option) => option.id === nextCategory)) {
       setCategory(nextCategory);
     }
-  }, [incomingContext, isOptionsLoading, categoryOptions, category, distance]);
+  }, [incomingContext, isOptionsLoading, categoryOptions, category, distance, minBudget]);
+
+  useEffect(() => {
+    setExcludedOfferIds([]);
+    setRefreshSeed(0);
+  }, [budgetRange.min, budgetRange.max, category, distance, minBudget, maxBudget, userLocation]);
 
   useEffect(() => {
     let isMounted = true;
@@ -341,15 +416,25 @@ export default function Homepage() {
     const loadHomepageOffers = async () => {
       try {
         setIsOffersLoading(true);
-        const data = await getHomepageOffers({ category, budget, distance, userLocation });
+        const data = await getHomepageOffers({
+          category,
+          minBudget,
+          maxBudget,
+          distance,
+          userLocation,
+          excludeIds: excludedOfferIds,
+          refreshSeed,
+        });
 
         if (!isMounted) return;
 
         setCurrentOffers(data?.offers || []);
+        setOffersMeta(data?.meta || null);
         setError('');
       } catch {
         if (!isMounted) return;
         setCurrentOffers([]);
+        setOffersMeta(null);
         setError('Recommendations are temporarily unavailable. Please try again in a moment.');
       } finally {
         if (isMounted) setIsOffersLoading(false);
@@ -363,7 +448,7 @@ export default function Homepage() {
     return () => {
       isMounted = false;
     };
-  }, [budget, category, distance, isOptionsLoading, userLocation]);
+  }, [category, distance, excludedOfferIds, isOptionsLoading, maxBudget, minBudget, refreshSeed, userLocation]);
 
   const categoryLabel = useMemo(
     () => categoryOptions.find((option) => option.id === category)?.label || category,
@@ -417,7 +502,7 @@ export default function Homepage() {
             <section id="quick-finder" className="mb-6">
 
               <h3 className="font-script text-3xl md:text-4xl font-black text-[#351207] italic leading-tight mb-8 md:mb-10 [text-shadow:1.8px_0_0_currentColor]">
-                "I have <span className="mx-1 inline-block text-orange-600 font-bold">${budget}</span>
+                "I have <span className="mx-1 inline-block text-orange-600 font-bold">${minBudget}-${maxBudget}</span>
                 <br />
                 <span className="sm:inline">and want <span className="mx-1 inline-block text-orange-600 font-bold">{categoryLabel}</span>."</span>
               </h3>
@@ -485,6 +570,15 @@ export default function Homepage() {
                 >
                   {getPriceSortLabel(sortMode)}
                 </button>
+                <button
+                  type="button"
+                  onClick={handleRefreshOffers}
+                  disabled={isOffersLoading || currentOffers.length === 0}
+                  className="shrink-0 rounded-full bg-orange-50/80 px-3.5 py-1.5 text-xs font-black text-orange-700 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  title="Refresh recommendations"
+                >
+                  Refresh
+                </button>
               </div>
             </div>
 
@@ -512,6 +606,11 @@ export default function Homepage() {
             {error ? (
               <div role="alert" className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
                 {error}
+              </div>
+            ) : null}
+            {offersMeta?.exhausted && !isOffersLoading ? (
+              <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm font-bold text-amber-800 shadow-sm backdrop-blur-sm">
+                These are the strongest matches for your filters. Try widening the budget, distance, or food type for more variety.
               </div>
             ) : null}
 
@@ -582,8 +681,12 @@ export default function Homepage() {
 
         <div className="shrink-0 w-full p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:p-4 sm:pb-5 md:p-8 bg-[#fff7e7]/70 md:bg-[#fff7e7]/58 backdrop-blur-[2px] md:backdrop-blur-[3px] border-t border-[#d8a062]/28 shadow-sm md:shadow-[0_-18px_48px_-36px_rgba(111,61,38,0.45)] z-50">
           <QuickDecisionBar
-            budget={budget}
-            setBudget={setBudget}
+            budget={maxBudget}
+            setBudget={setMaxBudget}
+            minBudget={minBudget}
+            setMinBudget={handleMinBudgetChange}
+            maxBudget={maxBudget}
+            setMaxBudget={handleMaxBudgetChange}
             category={category}
             setCategory={setCategory}
             distance={distance}

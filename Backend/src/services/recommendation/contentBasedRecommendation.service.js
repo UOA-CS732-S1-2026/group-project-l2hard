@@ -48,15 +48,23 @@ const buildProfileTerms = (profile = {}) => {
   };
 };
 
-const getBudgetScore = ({ price, budget }) => {
+const getBudgetScore = ({ price, minBudget, maxBudget }) => {
   const itemPrice = Number(price);
-  const maxBudget = Number(budget);
+  const minPrice = Number(minBudget);
+  const maxPrice = Number(maxBudget);
 
-  if (!Number.isFinite(itemPrice) || !Number.isFinite(maxBudget) || maxBudget <= 0) return 8;
-  if (itemPrice > maxBudget) return 0;
+  if (!Number.isFinite(itemPrice)) return 8;
+  if (!Number.isFinite(maxPrice) || maxPrice <= 0) return 8;
+  if (itemPrice > maxPrice) return 0;
+  if (Number.isFinite(minPrice) && itemPrice < minPrice) return 0;
 
-  const remainingRatio = clamp((maxBudget - itemPrice) / maxBudget, 0, 1);
-  return 8 + remainingRatio * 7;
+  const safeMinPrice = Number.isFinite(minPrice) ? Math.min(minPrice, maxPrice) : 0;
+  const range = Math.max(1, maxPrice - safeMinPrice);
+  const midpoint = safeMinPrice + range / 2;
+  const midpointFit = 1 - clamp(Math.abs(itemPrice - midpoint) / Math.max(range / 2, 1), 0, 1);
+  const valueFit = clamp((maxPrice - itemPrice) / Math.max(maxPrice, 1), 0, 1);
+
+  return 9 + midpointFit * 4 + valueFit * 2;
 };
 
 const getDistanceScore = ({ distanceMinutes, maxDistance }) => {
@@ -156,11 +164,20 @@ const buildConciseSuggestion = ({ menu, offer }) => {
   return [`Good match for ${needLabel} near UOA`, details].filter(Boolean).join('\n');
 };
 
-export const scoreHomepageOffer = ({ menu, restaurant, offer, profile = null, selectedCategory = null, budget = 15, distance = 30 }) => {
+export const scoreHomepageOffer = ({
+  menu,
+  restaurant,
+  offer,
+  profile = null,
+  selectedCategory = null,
+  minBudget = 5,
+  maxBudget = 15,
+  distance = 30,
+}) => {
   const scoreBreakdown = {
     content: formatScore(getContentScore({ menu, restaurant, selectedCategory })),
     preference: formatScore(getPreferenceScore({ menu, restaurant, profile })),
-    budget: formatScore(getBudgetScore({ price: menu.price, budget })),
+    budget: formatScore(getBudgetScore({ price: menu.price, minBudget, maxBudget })),
     distance: formatScore(getDistanceScore({ distanceMinutes: offer.distanceMinutes, maxDistance: distance })),
     rating: formatScore(getRatingScore(menu.rating ?? restaurant?.rating)),
     image: formatScore(getImageScore(menu)),
@@ -202,3 +219,69 @@ export const sortScoredHomepageOffers = (offers = []) =>
 
     return Number(a.price || 0) - Number(b.price || 0);
   });
+
+const seededJitter = (value = '', seed = 0) => {
+  const source = `${value}:${seed}`;
+  let hash = 0;
+
+  for (let index = 0; index < source.length; index += 1) {
+    hash = (hash * 31 + source.charCodeAt(index)) % 1000003;
+  }
+
+  return hash / 1000003;
+};
+
+export const selectHomepageOfferBatch = ({
+  offers = [],
+  limit = 10,
+  excludeIds = [],
+  refreshSeed = 0,
+} = {}) => {
+  const excluded = new Set(excludeIds.map(String));
+  const sortedOffers = sortScoredHomepageOffers(offers);
+  const filtered = sortedOffers.filter((offer) => !excluded.has(String(offer.menuId || offer.id)));
+  const source = filtered.length >= limit ? filtered : sortedOffers;
+  const strongCandidates = source.filter((offer) => Number(offer.score || 0) >= 50);
+  const candidatePool = strongCandidates.length >= limit ? strongCandidates : source;
+
+  if (!Number(refreshSeed)) {
+    return candidatePool.slice(0, limit);
+  }
+
+  const diversified = [...candidatePool].sort((a, b) => {
+    const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+    if (Math.abs(scoreDiff) > 8) return scoreDiff;
+
+    const restaurantDiff = String(a.restaurantName || '').localeCompare(String(b.restaurantName || ''));
+    const jitterDiff =
+      seededJitter(b.menuId || b.id || b.name, refreshSeed) -
+      seededJitter(a.menuId || a.id || a.name, refreshSeed);
+
+    return jitterDiff || restaurantDiff;
+  });
+
+  const selected = [];
+  const restaurantCounts = new Map();
+
+  diversified.forEach((offer) => {
+    if (selected.length >= limit) return;
+
+    const restaurantName = offer.restaurantName || 'unknown';
+    const currentCount = restaurantCounts.get(restaurantName) || 0;
+    if (currentCount >= 2 && diversified.length - selected.length > limit) return;
+
+    selected.push(offer);
+    restaurantCounts.set(restaurantName, currentCount + 1);
+  });
+
+  if (selected.length < limit) {
+    diversified.forEach((offer) => {
+      if (selected.length >= limit) return;
+      if (!selected.some((item) => String(item.menuId || item.id) === String(offer.menuId || offer.id))) {
+        selected.push(offer);
+      }
+    });
+  }
+
+  return selected;
+};

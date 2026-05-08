@@ -26,6 +26,8 @@ const getPreferenceProfile = async (userId) => {
   return {
     preferredCuisine: profile.preferredCuisine || [],
     defaultBudget: profile.defaultBudget ?? null,
+    defaultMinBudget: profile.defaultMinBudget ?? null,
+    defaultMaxBudget: profile.defaultMaxBudget ?? profile.defaultBudget ?? null,
     defaultDistance: normalizeDistanceMinutes(profile.defaultDistance),
     favoriteFoodCategories: profile.favoriteFoodCategories || [],
     dislikedItems: profile.dislikedItems || [],
