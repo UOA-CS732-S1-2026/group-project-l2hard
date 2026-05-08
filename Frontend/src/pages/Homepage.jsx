@@ -490,9 +490,9 @@ export default function Homepage() {
   Real options from real menus, right now.
 </p>
               <div className="mt-5 flex flex-wrap items-center gap-4 sm:mt-8 sm:gap-5">
-                <a href="/chat" className="rounded-full bg-[#c44a28] px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-[#a83c21] sm:px-9 sm:py-4 sm:text-base">
+                <button type="button" onClick={() => navigate('/chat')} className="rounded-full bg-[#c44a28] px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-[#a83c21] sm:px-9 sm:py-4 sm:text-base">
                   Ask Forkcast
-                </a>
+                </button>
                 <a href="#quick-finder" className="border-b-2 border-[#dd7a33] text-sm font-black text-[#dd7a33] transition hover:text-[#bf4a2a] sm:text-base md:text-lg">
                   Quick decision &rarr;
                 </a>

@@ -141,8 +141,9 @@ export const useChatPage = (searchContext) => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [currentMessages, pendingReply]);
 
-  const handleSendMessage = async () => {
-    const trimmedInput = inputValue.trim();
+  const handleSendMessage = async (messageOverride) => {
+    const sourceInput = typeof messageOverride === 'string' ? messageOverride : inputValue;
+    const trimmedInput = sourceInput.trim();
     if (!trimmedInput || isLoading) return;
 
     const userMessage = {

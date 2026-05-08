@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2, Mic, Send, Smile } from 'lucide-react';
 
 const FOOD_EMOJIS = ['😋', '🤤', '🍔', '🍜', '🍚', '🍗', '🧋', '🥤', '🔥', '✨'];
+const VOICE_AUTO_SUBMIT_DELAY_MS = 3000;
+
 const getSpeechRecognition = () => {
   if (typeof window === 'undefined') return null;
   return window.SpeechRecognition || window.webkitSpeechRecognition || null;
@@ -19,6 +21,19 @@ export default function PageChatComposer({
   const [composerError, setComposerError] = useState('');
   const recognitionRef = useRef(null);
   const emojiPanelRef = useRef(null);
+  const voiceSubmitTimerRef = useRef(null);
+  const voiceBaseInputRef = useRef('');
+  const pendingVoiceTextRef = useRef('');
+  const latestSubmitRef = useRef(onSubmit);
+  const latestLoadingRef = useRef(isLoading);
+
+  useEffect(() => {
+    latestSubmitRef.current = onSubmit;
+  }, [onSubmit]);
+
+  useEffect(() => {
+    latestLoadingRef.current = isLoading;
+  }, [isLoading]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -32,27 +47,65 @@ export default function PageChatComposer({
   }, []);
 
   useEffect(() => () => {
-    recognitionRef.current?.stop?.();
+    if (recognitionRef.current) {
+      recognitionRef.current.onend = null;
+      recognitionRef.current.onerror = null;
+      recognitionRef.current.onresult = null;
+      recognitionRef.current.stop?.();
+    }
+
+    if (voiceSubmitTimerRef.current) {
+      clearTimeout(voiceSubmitTimerRef.current);
+    }
   }, []);
 
   const hasMessageContent = inputValue.trim();
 
-  const handleSubmit = async () => {
-    if (!hasMessageContent || isLoading) return;
+  const clearVoiceSubmitTimer = () => {
+    if (!voiceSubmitTimerRef.current) return;
 
+    clearTimeout(voiceSubmitTimerRef.current);
+    voiceSubmitTimerRef.current = null;
+  };
+
+  const handleSubmit = async (messageOverride) => {
+    const messageText = String(messageOverride ?? inputValue).trim();
+    if (!messageText || latestLoadingRef.current) return;
+
+    clearVoiceSubmitTimer();
+    pendingVoiceTextRef.current = '';
     setIsEmojiOpen(false);
     setComposerError('');
 
     try {
-      await onSubmit();
+      await latestSubmitRef.current(messageText);
     } catch (error) {
       setComposerError(error.message || 'Failed to send message.');
     }
   };
 
+  const scheduleVoiceSubmit = (draftText) => {
+    const messageText = String(draftText ?? '').trim();
+    if (!messageText || latestLoadingRef.current) return;
+
+    clearVoiceSubmitTimer();
+    voiceSubmitTimerRef.current = setTimeout(() => {
+      voiceSubmitTimerRef.current = null;
+      handleSubmit(messageText);
+    }, VOICE_AUTO_SUBMIT_DELAY_MS);
+  };
+
   const handleEmojiClick = (emoji) => {
+    clearVoiceSubmitTimer();
+    pendingVoiceTextRef.current = '';
     onChange(`${inputValue}${emoji}`);
     setIsEmojiOpen(false);
+  };
+
+  const handleInputChange = (event) => {
+    clearVoiceSubmitTimer();
+    pendingVoiceTextRef.current = '';
+    onChange(event.target.value);
   };
 
   const toggleListening = () => {
@@ -69,6 +122,10 @@ export default function PageChatComposer({
       return;
     }
 
+    clearVoiceSubmitTimer();
+    pendingVoiceTextRef.current = '';
+    voiceBaseInputRef.current = inputValue.trim();
+
     const recognition = new SpeechRecognition();
     recognition.lang = 'en-NZ';
     recognition.interimResults = true;
@@ -80,23 +137,39 @@ export default function PageChatComposer({
     };
 
     recognition.onresult = (event) => {
-      const transcript = Array.from(event.results)
+      const results = Array.from(event.results);
+      const transcript = results
         .map((result) => result[0]?.transcript || '')
         .join(' ')
         .trim();
 
       if (transcript) {
-        const prefix = inputValue.trim() ? `${inputValue.trim()} ` : '';
-        onChange(`${prefix}${transcript}`);
+        const prefix = voiceBaseInputRef.current ? `${voiceBaseInputRef.current} ` : '';
+        const nextText = `${prefix}${transcript}`.replace(/\s+/g, ' ').trim();
+
+        pendingVoiceTextRef.current = nextText;
+        onChange(nextText);
+
+        if (results.some((result) => result.isFinal)) {
+          scheduleVoiceSubmit(nextText);
+        }
       }
     };
 
     recognition.onerror = (event) => {
+      clearVoiceSubmitTimer();
+      pendingVoiceTextRef.current = '';
       setComposerError(event.error ? `Speech recognition error: ${event.error}` : 'Speech recognition failed.');
       setIsListening(false);
     };
 
-    recognition.onend = () => setIsListening(false);
+    recognition.onend = () => {
+      setIsListening(false);
+
+      if (pendingVoiceTextRef.current && !voiceSubmitTimerRef.current) {
+        scheduleVoiceSubmit(pendingVoiceTextRef.current);
+      }
+    };
     recognitionRef.current = recognition;
     recognition.start();
   };
@@ -139,7 +212,7 @@ export default function PageChatComposer({
             id="chat-input"
             type="text"
             value={inputValue}
-            onChange={(event) => onChange(event.target.value)}
+            onChange={handleInputChange}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault();
@@ -169,7 +242,7 @@ export default function PageChatComposer({
             </button>
             <button
               type="button"
-              onClick={handleSubmit}
+              onClick={() => handleSubmit()}
               disabled={!hasMessageContent || isLoading}
               className="rounded-full bg-white/20 p-2 text-white transition-colors hover:bg-white/40 disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="Send message"
