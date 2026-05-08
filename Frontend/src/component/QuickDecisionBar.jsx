@@ -22,17 +22,34 @@ const normalizeDistanceLabel = (label, value) => {
   return `Within ${normalizeDistanceMinutes(value)} min`;
 };
 
-const buildDecisionPrompt = ({ budget, categoryLabel, distanceLabel, distanceValue }) => {
-  const safeBudget = Number(budget) || 15;
+const normalizeBudgetNumber = (value, fallback = 0) => {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? Math.max(0, Math.round(numeric)) : fallback;
+};
+
+const formatBudgetRange = ({ minBudget, maxBudget }) => {
+  const safeMinBudget = normalizeBudgetNumber(minBudget, 0);
+  const safeMaxBudget = normalizeBudgetNumber(maxBudget, 15);
+
+  if (safeMinBudget > 0 && safeMinBudget < safeMaxBudget) return `$${safeMinBudget} to $${safeMaxBudget}`;
+  return `under $${safeMaxBudget}`;
+};
+
+const buildDecisionPrompt = ({ minBudget, maxBudget, categoryLabel, distanceLabel, distanceValue }) => {
   const safeCategoryLabel = categoryLabel || 'food';
   const safeDistanceLabel = normalizeDistanceLabel(distanceLabel, distanceValue);
+  const budgetText = formatBudgetRange({ minBudget, maxBudget });
 
-  return `I have $${safeBudget}, want ${safeCategoryLabel}, and can walk ${safeDistanceLabel.toLowerCase()}. Pick a nearby meal for me.`;
+  return `I want ${safeCategoryLabel} with a budget of ${budgetText}, and can walk ${safeDistanceLabel.toLowerCase()}. Pick a nearby meal for me.`;
 };
 
 export default function QuickDecisionBar({
   budget,
   setBudget,
+  minBudget,
+  setMinBudget,
+  maxBudget,
+  setMaxBudget,
   category,
   setCategory,
   categoryOptions,
@@ -74,10 +91,30 @@ export default function QuickDecisionBar({
     safeDistanceOptions.find((item) => item.value === String(distance)) || null;
 
   const currentDistanceLabel = currentDistanceOption?.label || 'Walking time';
+  const effectiveMinBudget = minBudget ?? budgetMin;
+  const effectiveMaxBudget = maxBudget ?? budget ?? 15;
+
+  const handleMinBudgetChange = (value) => {
+    const nextMinBudget = normalizeBudgetNumber(value, budgetMin);
+    const currentMaxBudget = normalizeBudgetNumber(effectiveMaxBudget, 15);
+
+    setMinBudget?.(Math.min(nextMinBudget, currentMaxBudget));
+    if (!setMinBudget) setBudget?.(String(Math.min(nextMinBudget, currentMaxBudget)));
+  };
+
+  const handleMaxBudgetChange = (value) => {
+    const nextMaxBudget = normalizeBudgetNumber(value, 15);
+    const currentMinBudget = normalizeBudgetNumber(effectiveMinBudget, budgetMin);
+    const safeMaxBudget = Math.max(nextMaxBudget, currentMinBudget);
+
+    setMaxBudget?.(safeMaxBudget);
+    setBudget?.(safeMaxBudget);
+  };
 
   const handlePickMeal = () => {
     const prompt = buildDecisionPrompt({
-      budget,
+      minBudget: effectiveMinBudget,
+      maxBudget: effectiveMaxBudget,
       categoryLabel: currentCategory?.label || selectedCategory,
       distanceLabel: currentDistanceLabel,
       distanceValue: distance,
@@ -85,7 +122,9 @@ export default function QuickDecisionBar({
 
     navigate('/chat', {
       state: {
-        budget: Number(budget),
+        budget: Number(effectiveMaxBudget),
+        minBudget: Number(effectiveMinBudget),
+        maxBudget: Number(effectiveMaxBudget),
         category: selectedCategory,
         cuisine: selectedCategory,
         cuisineLabel: currentCategory?.label || selectedCategory,
@@ -150,24 +189,33 @@ export default function QuickDecisionBar({
         )}
       </div>
 
-      <div className="col-span-1 lg:flex-1 h-10 sm:h-12 lg:h-14 px-2.5 sm:px-3 lg:px-6 bg-[#fff7e7]/58 rounded-xl sm:rounded-2xl lg:rounded-full border border-[#d8a062]/28 flex items-center gap-1.5 sm:gap-2 lg:gap-6 hover:bg-[#fff7e7]/78 hover:border-[#c44a28]/35 transition-colors min-w-0">
-        <div className="flex items-center gap-1.5 shrink-0">
-          <span className="text-lg lg:text-2xl drop-shadow-sm">💰</span>
-          <span className="hidden lg:inline font-bold text-sm text-[#7a4a32] uppercase tracking-wider">
-            Budget
-          </span>
-          <span className="text-[#c44a28] font-black text-[13px] sm:text-[14px] lg:text-xl">
-            ${budget}
-          </span>
+      <div className="col-span-1 lg:flex-1 min-h-10 sm:min-h-12 lg:h-14 px-2.5 sm:px-3 lg:px-5 bg-[#fff7e7]/58 rounded-xl sm:rounded-2xl lg:rounded-full border border-[#d8a062]/28 flex items-center gap-2 lg:gap-3 hover:bg-[#fff7e7]/78 hover:border-[#c44a28]/35 transition-colors min-w-0">
+        <span className="text-lg lg:text-2xl shrink-0 drop-shadow-sm">💰</span>
+        <div className="grid min-w-0 flex-1 grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+          <label className="sr-only" htmlFor="homepage-min-budget">Minimum budget</label>
+          <input
+            id="homepage-min-budget"
+            type="number"
+            min={budgetMin}
+            max={budgetMax}
+            step="1"
+            value={effectiveMinBudget}
+            onChange={(event) => handleMinBudgetChange(event.target.value)}
+            className="min-w-0 rounded-lg border border-[#d8a062]/30 bg-white/70 px-2 py-1 text-center text-[12px] font-black text-[#351207] outline-none focus:border-[#c44a28] sm:text-sm lg:rounded-xl lg:py-1.5"
+          />
+          <span className="text-[11px] font-black uppercase tracking-wider text-[#9a7a68]">to</span>
+          <label className="sr-only" htmlFor="homepage-max-budget">Maximum budget</label>
+          <input
+            id="homepage-max-budget"
+            type="number"
+            min={budgetMin}
+            max={budgetMax}
+            step="1"
+            value={effectiveMaxBudget}
+            onChange={(event) => handleMaxBudgetChange(event.target.value)}
+            className="min-w-0 rounded-lg border border-[#d8a062]/30 bg-white/70 px-2 py-1 text-center text-[12px] font-black text-[#c44a28] outline-none focus:border-[#c44a28] sm:text-sm lg:rounded-xl lg:py-1.5"
+          />
         </div>
-        <input
-          type="range"
-          min={budgetMin}
-          max={budgetMax}
-          value={budget}
-          onChange={(e) => setBudget(e.target.value)}
-          className="flex-1 w-full min-w-0 h-1 sm:h-1.5 lg:h-2 bg-[#e4d6c9] rounded-full appearance-none cursor-pointer accent-[#c44a28] hover:accent-[#a83c21] transition-all"
-        />
       </div>
 
       <button

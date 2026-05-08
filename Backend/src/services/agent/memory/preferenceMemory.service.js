@@ -9,7 +9,13 @@ export const savePreferenceMemory = async ({ userId, query = {} } = {}) => {
 
   const updates = {};
   if (query.cuisines?.length) updates.$addToSet = { ...(updates.$addToSet || {}), preferredCuisine: { $each: query.cuisines } };
-  if (query.budget != null) updates.$set = { ...(updates.$set || {}), defaultBudget: query.budget };
+  if (query.budget != null) {
+    updates.$set = {
+      ...(updates.$set || {}),
+      defaultBudget: query.budget,
+      defaultMaxBudget: query.budget,
+    };
+  }
   if (query.maxWalkingMinutes != null) updates.$set = { ...(updates.$set || {}), defaultDistance: query.maxWalkingMinutes };
   if (query.requestedFoods?.length) updates.$addToSet = { ...(updates.$addToSet || {}), favoriteFoodCategories: { $each: unique(query.requestedFoods) } };
 
