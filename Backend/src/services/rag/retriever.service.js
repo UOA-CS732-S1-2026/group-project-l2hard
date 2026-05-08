@@ -34,12 +34,22 @@ const JAPANESE_NEGATIVE_TERMS = ['burger', 'bao', 'bun', 'corn', 'dessert', 'fri
 const STEAK_FALLBACK_TERMS = ['steak', 'beef', 'grill'];
 const FOOD_SIGNAL_TERMS = ['bento', 'rice', 'noodle', 'noodles', 'burger', 'fried shrimp', 'fried giant squid', 'squid', 'shrimp', 'chicken', 'beef', 'pork', 'dumpling', 'wrap', 'roll', 'baoger', 'bao', 'bun', 'salad', 'pasta', 'curry'];
 const DRINK_SIGNAL_TERMS = ['tea', 'milk tea', 'coffee', 'smoothie', 'juice', 'drink', 'frappuccino', 'latte', 'softdrink', 'soft drink', 'coca cola', 'boba', 'lemonade'];
+const PROFILE_MODIFIER_TERMS = {
+  spicy: ['spicy', 'chilli', 'chili', 'sichuan', 'tom yum', 'hot and spicy'],
+  sweet: ['sweet', 'dessert', 'cake', 'mochi', 'chocolate', 'caramel', 'brown sugar', 'taro', 'milk tea', 'smoothie'],
+  vegetarian: ['vegetarian', 'vegan', 'veggie', 'vege', 'tofu', 'falafel', 'plant based', 'plant-based'],
+  light: ['light', 'fresh', 'salad', 'wrap', 'soup', 'tea', 'smoothie', 'tofu'],
+  filling: ['rice', 'noodle', 'noodles', 'bowl', 'don', 'burger', 'pasta', 'dumpling', 'curry', 'bento'],
+};
 
 const toArray = (value) => {
   if (Array.isArray(value)) return value;
   if (typeof value === 'string' && value.trim()) return [value.trim()];
   return [];
 };
+
+const modifierMatchesText = (text = '', modifier = '') =>
+  (PROFILE_MODIFIER_TERMS[modifier] || [modifier]).some((term) => text.includes(normalizeText(term)));
 
 const profilePreferenceScore = (text = '', preferenceProfile = {}) => {
   const safePreferenceProfile = preferenceProfile || {};
@@ -48,10 +58,12 @@ const profilePreferenceScore = (text = '', preferenceProfile = {}) => {
   const categories = toArray(safePreferenceProfile.favoriteFoodCategories);
   const drinks = toArray(safePreferenceProfile.preferredDrinks);
   const dislikes = toArray(safePreferenceProfile.dislikedItems);
+  const modifiers = toArray(safePreferenceProfile.preferredModifiers);
 
   cuisines.forEach((term) => { if (text.includes(normalizeText(term))) score += 2.5; });
   categories.forEach((term) => { if (text.includes(normalizeText(term))) score += 2.5; });
   drinks.forEach((term) => { if (text.includes(normalizeText(term))) score += 1.5; });
+  modifiers.forEach((modifier) => { if (modifierMatchesText(text, modifier)) score += modifier === 'vegetarian' ? 4 : 2.5; });
   dislikes.forEach((term) => { if (text.includes(normalizeText(term))) score -= 8; });
 
   return score;
@@ -151,6 +163,8 @@ const scoreSlotMatch = (text = '', query = {}) => {
   if ((query.modifiers || []).includes('filling') && includesAny(text, ['rice', 'noodle', 'noodles', 'bento', 'burger', 'dumpling', 'curry', 'pasta'])) score += 5;
   if ((query.modifiers || []).includes('healthy') && includesAny(text, ['salad', 'wrap', 'tofu', 'vegan', 'fresh'])) score += 5;
   if ((query.modifiers || []).includes('spicy') && includesAny(text, ['spicy', 'chilli', 'chili', 'sichuan', 'tom yum'])) score += 4;
+  if ((query.modifiers || []).includes('sweet') && includesAny(text, PROFILE_MODIFIER_TERMS.sweet)) score += 4;
+  if ((query.modifiers || []).includes('vegetarian') && includesAny(text, PROFILE_MODIFIER_TERMS.vegetarian)) score += 7;
 
   return score;
 };

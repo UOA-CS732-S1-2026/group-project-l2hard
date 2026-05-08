@@ -54,6 +54,12 @@ const userProfileSchema = new Schema(
                 trim: true
             }
         ],
+        preferredModifiers: [
+            {
+                type: String,
+                trim: true
+            }
+        ],
         agentMemory: {
             type: Schema.Types.Mixed,
             default: {}

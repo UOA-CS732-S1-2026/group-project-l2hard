@@ -18,6 +18,7 @@ const formatScore = (value) => Number((value || 0).toFixed(2));
 const buildText = (menu = {}, restaurant = {}) =>
   normalize([
     menu.name,
+    menu.displayName,
     menu.category,
     menu.normalizedCategory,
     menu.majorCategory,
@@ -27,6 +28,8 @@ const buildText = (menu = {}, restaurant = {}) =>
     ...(menu.proteinTags || []),
     ...(menu.cuisineTags || []),
     ...(menu.mealTags || []),
+    menu.imageGroupKey,
+    menu.image_group_key,
     restaurant?.name,
     ...(restaurant?.cuisineTypes || []),
   ].filter(Boolean).join(' '));
@@ -45,8 +48,20 @@ const buildProfileTerms = (profile = {}) => {
     categories: toArray(safeProfile.favoriteFoodCategories),
     drinks: toArray(safeProfile.preferredDrinks),
     dislikes: toArray(safeProfile.dislikedItems),
+    modifiers: toArray(safeProfile.preferredModifiers),
   };
 };
+
+const MODIFIER_TERMS = {
+  spicy: ['spicy', 'chilli', 'chili', 'sichuan', 'tom yum', 'hot and spicy'],
+  sweet: ['sweet', 'dessert', 'cake', 'mochi', 'chocolate', 'caramel', 'brown sugar', 'taro', 'milk tea', 'smoothie'],
+  vegetarian: ['vegetarian', 'vegan', 'veggie', 'vege', 'tofu', 'falafel', 'plant based', 'plant-based'],
+  light: ['light', 'fresh', 'salad', 'wrap', 'soup', 'tea', 'smoothie', 'tofu'],
+  filling: ['rice', 'noodle', 'noodles', 'bowl', 'don', 'burger', 'pasta', 'dumpling', 'curry', 'bento'],
+};
+
+const modifierMatchesText = (text = '', modifier = '') =>
+  (MODIFIER_TERMS[modifier] || [modifier]).some((term) => text.includes(normalize(term)));
 
 const getBudgetScore = ({ price, minBudget, maxBudget }) => {
   const itemPrice = Number(price);
@@ -106,9 +121,12 @@ const getPreferenceScore = ({ menu, restaurant, profile }) => {
   if (hasAnyTextMatch(text, terms.cuisines)) score += 8;
   if (hasAnyTextMatch(text, terms.categories)) score += 8;
   if (hasAnyTextMatch(text, terms.drinks)) score += 4;
+  terms.modifiers.forEach((modifier) => {
+    if (modifierMatchesText(text, modifier)) score += modifier === 'vegetarian' ? 9 : 5;
+  });
   if (hasAnyTextMatch(text, terms.dislikes)) score -= 12;
 
-  return clamp(score, -12, 20);
+  return clamp(score, -12, 26);
 };
 
 const getImageScore = (menu = {}) => (menu.imageUrl || menu.imageGroupKey || menu.image_group_key ? 5 : 0);
@@ -119,6 +137,7 @@ const buildReasonTags = ({ menu, restaurant, offer, scoreBreakdown, selectedCate
   if (menu.majorCategoryLabel) tags.push(menu.majorCategoryLabel);
   if (selectedCategory && menu.majorCategory === selectedCategory) tags.push('Content match');
   if (scoreBreakdown.preference > 0) tags.push('Preference fit');
+  if (toArray(menu.proteinTags).some((tag) => normalize(tag) === 'vegetarian')) tags.push('Vegetarian option');
   if (scoreBreakdown.budget >= 10) tags.push('Budget fit');
   if (scoreBreakdown.distance >= 8 && offer.distanceLabel) tags.push('Nearby');
   if (Number(menu.rating) >= 4.2 || Number(restaurant?.rating) >= 4.2) tags.push('Highly rated');
