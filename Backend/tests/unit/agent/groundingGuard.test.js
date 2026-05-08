@@ -19,4 +19,18 @@ describe('response grounding guard', () => {
 
     expect(result.passed).toBe(false);
   });
+
+  it('flags unsupported health or popularity claims in generated text', () => {
+    const result = runResponseGroundingGuard({
+      response: {
+        reply_text: 'This is the most popular pick.',
+        recommendations: [{ menu_id: '1', price: 8, restaurantName: 'Cafe A', reason: 'It is healthy and fits your budget.' }],
+      },
+      candidates: [{ id: '1', price: 8, restaurantName: 'Cafe A' }],
+    });
+
+    expect(result.passed).toBe(false);
+    expect(result.issues.join(' ')).toMatch(/unsupported health claim/i);
+    expect(result.issues.join(' ')).toMatch(/unsupported popularity claim/i);
+  });
 });

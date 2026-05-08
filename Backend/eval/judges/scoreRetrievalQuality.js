@@ -4,13 +4,12 @@ export const scoreRetrievalQuality = ({ caseItem, response, evalArtifacts }) => 
   const failureTypes = [];
   const recommendations = response?.recommendations || [];
   const topCandidates = evalArtifacts?.topMenuCandidates || [];
-  const topTexts = [
-    ...recommendations.slice(0, 3).map((item) => buildRecommendationText(item)),
-    ...topCandidates.slice(0, 3).map((item) => [item?.name, item?.restaurantName, item?.primaryDishType, ...(item?.dishTypes || [])].filter(Boolean).join(' ')),
-  ];
+  const topTexts = recommendations.length
+    ? recommendations.slice(0, 3).map((item) => buildRecommendationText(item))
+    : topCandidates.slice(0, 3).map((item) => [item?.name, item?.restaurantName, item?.primaryDishType, ...(item?.dishTypes || [])].filter(Boolean).join(' '));
 
   if (!topTexts.length) {
-    const noRetrievalPenaltyStyles = new Set(['clarification', 'comparison']);
+    const noRetrievalPenaltyStyles = new Set(['clarification', 'comparison', 'explanation']);
     const score = noRetrievalPenaltyStyles.has(caseItem.expected_conversation_style) ? 2 : 0;
     return {
       score,

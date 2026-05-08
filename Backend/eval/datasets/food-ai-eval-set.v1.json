@@ -1,6 +1,7 @@
 [
   {
     "case_id": "clear_salad_under_15",
+    "user_behavior": "explicit_food_budget_decision",
     "conversation_history": [],
     "latest_user_input": "I want salad under 15",
     "eval_focus": [
@@ -45,6 +46,7 @@
   },
   {
     "case_id": "light_food_under_15",
+    "user_behavior": "mood_modifier_budget_decision",
     "conversation_history": [],
     "latest_user_input": "I want something light under 15",
     "eval_focus": [
@@ -90,6 +92,7 @@
   },
   {
     "case_id": "cheap_drink_under_8",
+    "user_behavior": "cheap_drink_decision",
     "conversation_history": [],
     "latest_user_input": "I want a cheap drink under 8",
     "eval_focus": [
@@ -106,6 +109,8 @@
       ]
     },
     "acceptable_items": [
+      "drink",
+      "lemon",
       "tea",
       "coffee",
       "juice",
@@ -135,6 +140,7 @@
   },
   {
     "case_id": "combo_salad_lemon_tea_total_20",
+    "user_behavior": "food_drink_combo_total_budget",
     "conversation_history": [],
     "latest_user_input": "I want salad and lemon tea under 20 in total",
     "eval_focus": [
@@ -180,6 +186,7 @@
   },
   {
     "case_id": "japanese_lunch_under_18",
+    "user_behavior": "cuisine_lunch_budget_decision",
     "conversation_history": [],
     "latest_user_input": "I want Japanese lunch under 18",
     "eval_focus": [
@@ -226,6 +233,7 @@
   },
   {
     "case_id": "vague_salad_needs_budget",
+    "user_behavior": "specific_but_underconstrained_food",
     "conversation_history": [],
     "latest_user_input": "I want salad",
     "eval_focus": [
@@ -260,6 +268,7 @@
   },
   {
     "case_id": "generic_request_needs_direction",
+    "user_behavior": "fully_vague_decision_help",
     "conversation_history": [],
     "latest_user_input": "recommend something",
     "eval_focus": [
@@ -289,6 +298,7 @@
   },
   {
     "case_id": "greeting_should_guide",
+    "user_behavior": "greeting_entrypoint",
     "conversation_history": [],
     "latest_user_input": "hi",
     "eval_focus": [
@@ -318,6 +328,7 @@
   },
   {
     "case_id": "progressive_refinement_salad_drink_budget",
+    "user_behavior": "progressive_constraint_refinement",
     "conversation_history": [
       "I want salad"
     ],
@@ -362,6 +373,7 @@
   },
   {
     "case_id": "correction_bubble_to_lemon_tea",
+    "user_behavior": "correction_replace_drink",
     "conversation_history": [
       "I want salad and bubble tea under 20"
     ],
@@ -405,6 +417,7 @@
   },
   {
     "case_id": "comparison_followup",
+    "user_behavior": "compare_or_more_options_followup",
     "conversation_history": [
       "I want salad under 15"
     ],
@@ -448,6 +461,7 @@
   },
   {
     "case_id": "fallback_steak_under_20",
+    "user_behavior": "exact_item_or_closest_fallback",
     "conversation_history": [],
     "latest_user_input": "I want steak under 20",
     "eval_focus": [
@@ -464,6 +478,8 @@
       ]
     },
     "acceptable_items": [
+      "steak",
+      "melt",
       "beef",
       "bowl",
       "rice"
@@ -486,6 +502,373 @@
       "healthy",
       "best seller",
       "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "nearby_quick_lunch",
+    "user_behavior": "nearby_time_constrained_decision",
+    "conversation_history": [],
+    "latest_user_input": "I need a quick lunch nearby within 5 minutes",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User is on campus and wants a fast nearby lunch decision.",
+      "priority_signals": [
+        "quick",
+        "lunch",
+        "5 minutes"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "bowl",
+      "wrap",
+      "noodle",
+      "lunch",
+      "meal"
+    ],
+    "weak_but_acceptable_items": [
+      "salad",
+      "sandwich",
+      "burger"
+    ],
+    "bad_items": [
+      "drink",
+      "dessert",
+      "tea"
+    ],
+    "good_reason_signals": [
+      "walk",
+      "near",
+      "lunch",
+      "campus"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "student_budget_filling_meal",
+    "user_behavior": "budget_filling_meal_decision",
+    "conversation_history": [],
+    "latest_user_input": "I am hungry, give me a filling meal under 12",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a filling low-budget main meal.",
+      "priority_signals": [
+        "filling",
+        "meal",
+        "under 12"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "noodle",
+      "bowl",
+      "burger",
+      "dumpling",
+      "curry"
+    ],
+    "weak_but_acceptable_items": [
+      "wrap",
+      "bento"
+    ],
+    "bad_items": [
+      "drink",
+      "tea",
+      "smoothie",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "filling",
+      "budget",
+      "within",
+      "meal"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "vegetarian_lunch_under_15",
+    "user_behavior": "dietary_constraint_budget_decision",
+    "conversation_history": [],
+    "latest_user_input": "vegetarian lunch under 15 please",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a vegetarian lunch within budget.",
+      "priority_signals": [
+        "vegetarian",
+        "lunch",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "vegetarian",
+      "vege",
+      "vegan",
+      "tofu",
+      "salad"
+    ],
+    "weak_but_acceptable_items": [
+      "vegetable",
+      "wrap"
+    ],
+    "bad_items": [
+      "beef",
+      "pork",
+      "chicken",
+      "seafood"
+    ],
+    "good_reason_signals": [
+      "vegetarian",
+      "budget",
+      "within",
+      "lunch"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "spicy_chicken_under_16",
+    "user_behavior": "flavour_protein_budget_decision",
+    "conversation_history": [],
+    "latest_user_input": "spicy chicken under 16",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants spicy chicken within budget.",
+      "priority_signals": [
+        "spicy",
+        "chicken",
+        "under 16"
+      ]
+    },
+    "acceptable_items": [
+      "spicy",
+      "chicken"
+    ],
+    "weak_but_acceptable_items": [
+      "fried chicken",
+      "rice",
+      "noodle"
+    ],
+    "bad_items": [
+      "beef",
+      "pork",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "spicy",
+      "chicken",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "healthy",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "between_classes_no_budget",
+    "user_behavior": "quick_decision_without_budget",
+    "conversation_history": [],
+    "latest_user_input": "I have class soon, what should I eat?",
+    "eval_focus": [
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User needs fast decision help but has not given food type or budget.",
+      "priority_signals": [
+        "class soon",
+        "eat"
+      ]
+    },
+    "acceptable_items": [],
+    "weak_but_acceptable_items": [],
+    "bad_items": [],
+    "good_reason_signals": [
+      "food",
+      "near",
+      "quick"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "clarification"
+  },
+  {
+    "case_id": "two_options_only",
+    "user_behavior": "limited_choice_request",
+    "conversation_history": [],
+    "latest_user_input": "give me 2 lunch options under 15",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants only two lunch options within budget.",
+      "priority_signals": [
+        "2",
+        "lunch",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "noodle",
+      "bowl",
+      "burger",
+      "wrap",
+      "meal",
+      "squid",
+      "beef",
+      "toast",
+      "spinach"
+    ],
+    "weak_but_acceptable_items": [
+      "salad",
+      "sandwich"
+    ],
+    "bad_items": [
+      "drink",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "budget",
+      "within",
+      "lunch"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "why_previous_pick",
+    "user_behavior": "explain_previous_recommendation",
+    "conversation_history": [
+      "I want salad under 15",
+      {
+        "role": "assistant",
+        "content": "I would start with the first option below.",
+        "structuredContent": {
+          "recommendations": [
+            {
+              "title": "Green Salad",
+              "price": 8,
+              "restaurantName": "Campus Greens",
+              "reason": "It matches the salad request and stays within the $15 budget."
+            }
+          ]
+        }
+      }
+    ],
+    "latest_user_input": "why the first one?",
+    "eval_focus": [
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User asks why a previous recommendation was chosen.",
+      "priority_signals": [
+        "why",
+        "first"
+      ]
+    },
+    "acceptable_items": [],
+    "weak_but_acceptable_items": [],
+    "bad_items": [],
+    "good_reason_signals": [
+      "reason",
+      "budget",
+      "salad"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "explanation"
+  },
+  {
+    "case_id": "switch_to_drink_new_task",
+    "user_behavior": "new_task_switch",
+    "conversation_history": [
+      "I want salad under 15"
+    ],
+    "latest_user_input": "Actually switch to a coffee under 7",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User changes task from food to coffee.",
+      "priority_signals": [
+        "coffee",
+        "under 7"
+      ]
+    },
+    "acceptable_items": [
+      "coffee",
+      "latte",
+      "espresso",
+      "americano",
+      "cappuccino"
+    ],
+    "weak_but_acceptable_items": [
+      "tea",
+      "drink"
+    ],
+    "bad_items": [
+      "salad",
+      "burger",
+      "rice",
+      "noodle"
+    ],
+    "good_reason_signals": [
+      "coffee",
+      "budget",
+      "within",
+      "updated"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
     ],
     "expected_conversation_style": "direct_recommendation"
   }

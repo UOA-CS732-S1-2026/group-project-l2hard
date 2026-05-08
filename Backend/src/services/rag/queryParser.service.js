@@ -148,15 +148,16 @@ const extractWalkingTimeDetails = (text = '') => {
 const hasNearbyLanguage = (text = '') => /\b(near me|nearby|close by|close to me|closest|nearest|around me)\b/i.test(String(text || ''));
 
 const extractBudgetDetails = (text = '') => {
+  const amountPattern = '(\\d+(?:\\.\\d+)?)(?!\\s*(?:min|mins|minute|minutes)\\b)';
   const patterns = [
-    { regex: /\b(?:under|below|less than|within)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'under' },
-    { regex: /\b(?:max(?:imum)?|no more than|up to)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'max' },
-    { regex: /\b(?:around|about)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'around' },
-    { regex: /\b(?:budget(?: is)?|have|only have|can spend)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'exact' },
-    { regex: /\b(?:total budget|budget total)\s*\$?\s*(\d+(?:\.\d+)?)\b/i, operator: 'exact_total' },
-    { regex: /\b(\d+(?:\.\d+)?)\s*(?:in total|total|altogether|all up)\b/i, operator: 'exact_total' },
+    { regex: new RegExp(`\\b(?:under|below|less than|within)\\s*\\$?\\s*${amountPattern}\\b`, 'i'), operator: 'under' },
+    { regex: new RegExp(`\\b(?:max(?:imum)?|no more than|up to)\\s*\\$?\\s*${amountPattern}\\b`, 'i'), operator: 'max' },
+    { regex: new RegExp(`\\b(?:around|about)\\s*\\$?\\s*${amountPattern}\\b`, 'i'), operator: 'around' },
+    { regex: new RegExp(`\\b(?:budget(?: is)?|have|only have|can spend)\\s*\\$?\\s*${amountPattern}\\b`, 'i'), operator: 'exact' },
+    { regex: new RegExp(`\\b(?:total budget|budget total)\\s*\\$?\\s*${amountPattern}\\b`, 'i'), operator: 'exact_total' },
+    { regex: new RegExp(`\\b${amountPattern}\\s*(?:in total|total|altogether|all up)\\b`, 'i'), operator: 'exact_total' },
     { regex: new RegExp(`^\\s*(\\d+(?:\\.\\d+)?)(?=\\s|$)(?!\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b)`, 'i'), operator: 'exact' },
-    { regex: /\$\s*(\d+(?:\.\d+)?)\b/i, operator: 'exact' },
+    { regex: new RegExp(`\\$\\s*${amountPattern}\\b`, 'i'), operator: 'exact' },
     { regex: /\b(\d+(?:\.\d+)?)\s*(?:dollars|dollar|bucks|nzd)\b/i, operator: 'exact' },
   ];
 
@@ -487,7 +488,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const requestedProteinTerms = shouldReplaceProteinContext
     ? unique(baseQuery.requestedProteinTerms || [])
     : unique([...(contextQuery.requestedProteinTerms || []), ...(baseQuery.requestedProteinTerms || [])]);
-  const requestedDrinkTerms = shouldReplaceDrinkContext
+  let requestedDrinkTerms = shouldReplaceDrinkContext
     ? unique(baseQuery.requestedDrinkTerms || [])
     : unique([...(contextQuery.requestedDrinkTerms || []), ...(baseQuery.requestedDrinkTerms || [])]);
   const requestedIngredientTerms = unique([...(contextQuery.requestedIngredientTerms || []), ...(baseQuery.requestedIngredientTerms || [])]);
@@ -501,10 +502,13 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   if (behaviorType === 'correction_request') {
     if (includesPhrase(correctionText, 'not bubble tea') || includesPhrase(correctionText, 'no bubble tea')) {
       requestedDrinks = requestedDrinks.filter((type) => type !== 'bubble_tea');
+      requestedDrinkTerms = requestedDrinkTerms.filter((term) => !['bubble tea', 'boba', 'milk tea'].includes(normalizeText(term)));
+      requestedDishTerms = requestedDishTerms.filter((term) => !['bubble_tea', 'bubble tea', 'boba', 'milk_tea', 'milk tea'].includes(normalizeText(term).replace(/\s+/g, '_')) && !['bubble tea', 'boba', 'milk tea'].includes(normalizeText(term)));
       removedDrinks.push('bubble_tea');
     }
     if (includesPhrase(correctionText, 'lemon tea')) {
       requestedDrinks = unique([...requestedDrinks.filter((type) => type !== 'bubble_tea'), 'tea']);
+      requestedDrinkTerms = unique([...requestedDrinkTerms, 'lemon tea', 'tea']);
       if (!requestedDishTerms.includes('tea')) requestedDishTerms.push('tea');
       if (!requestedDishTerms.includes('lemon_tea')) requestedDishTerms.push('lemon_tea');
       addedDrinks.push('lemon_tea');

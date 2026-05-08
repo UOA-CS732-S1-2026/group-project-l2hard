@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { getStructuredChatReply } from '../../src/services/forkcast-ai.service.js';
+import { runForkcastAgent } from '../../src/services/agent/core/agentRuntime.service.js';
 import { loadFileDataset } from '../../src/services/localDataset.service.js';
 import { scoreRetrievalQuality } from '../judges/scoreRetrievalQuality.js';
 import { scoreReasonQuality } from '../judges/scoreReasonQuality.js';
@@ -17,8 +17,21 @@ const reportsDir = path.join(evalDir, 'reports');
 const datasetPath = path.join(evalDir, 'datasets', 'food-ai-eval-set.v1.json');
 
 const readJson = async (filePath) => JSON.parse(await fs.readFile(filePath, 'utf8'));
+const normalizeHistoryMessage = (entry) => {
+  if (typeof entry === 'string') return { role: 'user', content: entry };
+  if (entry && typeof entry === 'object') {
+    return {
+      role: entry.role || 'user',
+      content: entry.content || entry.text || '',
+      structuredContent: entry.structuredContent,
+      referencedRecommendation: entry.referencedRecommendation,
+    };
+  }
+  return { role: 'user', content: String(entry || '') };
+};
+
 const buildMessages = (caseItem) => [
-  ...(caseItem.conversation_history || []).map((content) => ({ role: 'user', content })),
+  ...(caseItem.conversation_history || []).map(normalizeHistoryMessage),
   { role: 'user', content: caseItem.latest_user_input },
 ];
 
@@ -94,14 +107,14 @@ const main = async () => {
   const caseResults = [];
 
   for (const caseItem of cases) {
-    const response = await getStructuredChatReply({
+    const response = await runForkcastAgent({
       messages: buildMessages(caseItem),
       dataset,
-      returnEvalArtifacts: true,
+      debug: true,
       providerOverride: judgeProvider ? null : disabledProvider,
     });
 
-    const evalArtifacts = response.eval || {};
+    const evalArtifacts = response.evalArtifacts || response.eval || {};
     const retrieval = scoreRetrievalQuality({ caseItem, response, evalArtifacts });
     let reason = scoreReasonQuality({ caseItem, response, evalArtifacts });
     let conversation = scoreConversationUsefulness({ caseItem, response, evalArtifacts });

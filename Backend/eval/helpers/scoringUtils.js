@@ -6,13 +6,21 @@ const normalize = (value = '') =>
     .trim();
 
 export const textIncludesAny = (text = '', terms = []) => {
-  const normalizedText = normalize(text);
-  return terms.some((term) => normalizedText.includes(normalize(term)));
+  const normalizedText = ` ${normalize(text)} `;
+  return terms.some((term) => {
+    const normalizedTerm = normalize(term);
+    if (!normalizedTerm) return false;
+    return normalizedText.includes(` ${normalizedTerm} `);
+  });
 };
 
 export const countMatches = (text = '', terms = []) => {
-  const normalizedText = normalize(text);
-  return terms.filter((term) => normalizedText.includes(normalize(term))).length;
+  const normalizedText = ` ${normalize(text)} `;
+  return terms.filter((term) => {
+    const normalizedTerm = normalize(term);
+    if (!normalizedTerm) return false;
+    return normalizedText.includes(` ${normalizedTerm} `);
+  }).length;
 };
 
 export const buildRecommendationText = (recommendation = {}) =>

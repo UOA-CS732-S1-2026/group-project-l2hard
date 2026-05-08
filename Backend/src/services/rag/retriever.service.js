@@ -34,6 +34,7 @@ const JAPANESE_NEGATIVE_TERMS = ['burger', 'bao', 'bun', 'corn', 'dessert', 'fri
 const STEAK_FALLBACK_TERMS = ['steak', 'beef', 'grill'];
 const FOOD_SIGNAL_TERMS = ['sushi', 'sashimi', 'bento', 'rice', 'noodle', 'noodles', 'burger', 'fried shrimp', 'fried giant squid', 'squid', 'shrimp', 'chicken', 'beef', 'pork', 'dumpling', 'wrap', 'roll', 'baoger', 'bao', 'bun', 'salad', 'pasta', 'curry'];
 const DRINK_SIGNAL_TERMS = ['tea', 'milk tea', 'coffee', 'smoothie', 'juice', 'drink', 'frappuccino', 'latte', 'softdrink', 'soft drink', 'coca cola', 'cola', 'coke', 'boba', 'lemonade'];
+const QUICK_DECISION_DRINK_TERMS = ['tea', 'coffee', 'juice', 'smoothie', 'lemon', 'latte', 'frappuccino'];
 const PROFILE_MODIFIER_TERMS = {
   spicy: ['spicy', 'chilli', 'chili', 'sichuan', 'tom yum', 'hot and spicy'],
   sweet: ['sweet', 'dessert', 'cake', 'mochi', 'chocolate', 'caramel', 'brown sugar', 'taro', 'milk tea', 'smoothie'],
@@ -469,6 +470,11 @@ const scoreDrinkCandidate = (candidate = {}, query = {}) => {
     if (text.includes('lemon tea')) score += 7;
     else if (text.includes('tea')) score += 3;
     if (text.includes('bubble tea') || text.includes('boba')) score -= 10;
+  }
+
+  if (query.preferenceProfile?.primaryNeed === 'cheap_drink') {
+    if (includesAny(text, QUICK_DECISION_DRINK_TERMS)) score += 4;
+    else if (/\bdrink\b/.test(text)) score -= 2;
   }
 
   score += profilePreferenceScore(text, query.preferenceProfile);
