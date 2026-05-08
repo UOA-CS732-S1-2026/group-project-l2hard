@@ -24,15 +24,15 @@ describe('Phase 5 - conversation behavior integration', () => {
     await disconnectTestMongo();
   });
 
-  it('asks for the missing budget instead of recommending too early', async () => {
+  it('recommends from food intent even when budget is not provided', async () => {
     const response = await getStructuredChatReply({
       dataset,
       messages: [{ role: 'user', content: 'I want salad' }],
       providerOverride: blankProvider,
     });
 
-    expect(response.recommendations).toEqual([]);
-    expect(response.follow_up_question).toMatch(/budget/i);
+    expect(response.recommendations.length).toBeGreaterThan(0);
+    expect(response.follow_up_question).toBeNull();
   });
 
   it('recommends directly when the user already gave enough detail', async () => {
@@ -51,13 +51,14 @@ describe('Phase 5 - conversation behavior integration', () => {
       dataset,
       messages: [
         { role: 'user', content: 'I want salad' },
-        { role: 'assistant', content: 'What budget are you aiming for?' },
-        { role: 'user', content: '20 with drink' },
+        { role: 'assistant', content: 'I would start with a salad option.' },
+        { role: 'user', content: 'with drink' },
       ],
       providerOverride: blankProvider,
     });
 
     expect(response.follow_up_question).toMatch(/drink/i);
+    expect(response.recommendations.length).toBeGreaterThan(0);
     expect(response.reply_text.toLowerCase()).toContain('salad');
   });
 

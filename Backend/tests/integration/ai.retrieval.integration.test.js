@@ -5,6 +5,14 @@ import { retrieveCandidates } from '../../src/services/rag/retriever.service.js'
 
 let dataset;
 
+const candidateText = (item = {}) =>
+  [
+    item.name,
+    item.primaryDishType,
+    ...(item.dishTypes || []),
+    ...(item.proteinTags || []),
+  ].filter(Boolean).join(' ').toLowerCase();
+
 describe('Phase 4 - retrieval integration with real MongoDB', () => {
   beforeAll(async () => {
     await connectTestMongo();
@@ -63,7 +71,40 @@ describe('Phase 4 - retrieval integration with real MongoDB', () => {
     });
 
     expect(result.topMenuCandidates.length).toBeGreaterThan(0);
-    expect(result.debug.activeConstraintMode).toBe('relaxed_requested_term');
-    expect(result.topMenuCandidates[0].name.toLowerCase()).toMatch(/beef|baoger|burger/);
+    expect(result.debug.activeConstraintMode).toMatch(/relaxed_requested_term|relax_budget_keep_food_intent/);
+    expect(candidateText(result.topMenuCandidates[0])).toMatch(/beef|steak|baoger|burger/);
+  });
+
+  it('keeps burger intent when an exact cheeseburger title is missing', async () => {
+    const result = await retrieveCandidates({
+      dataset,
+      latestUserMessage: 'I want cheeseburger',
+      messages: [{ role: 'user', content: 'I want cheeseburger' }],
+      debug: true,
+    });
+
+    expect(result.query.requestedFoods).toContain('burger');
+    expect(result.topMenuCandidates.length).toBeGreaterThan(0);
+    expect(result.topMenuCandidates.every((item) => candidateText(item).includes('burger'))).toBe(true);
+    expect(result.topMenuCandidates.some((item) => /pasta|tea|tteokbokki|jjambong/.test(candidateText(item)))).toBe(false);
+  });
+
+  it('keeps the requested food family for exact-dish fallbacks', async () => {
+    const cases = [
+      { message: 'I want hamburger', expected: 'burger' },
+      { message: 'I want cheese burger', expected: 'burger' },
+    ];
+
+    for (const { message, expected } of cases) {
+      const result = await retrieveCandidates({
+        dataset,
+        latestUserMessage: message,
+        messages: [{ role: 'user', content: message }],
+        debug: true,
+      });
+
+      expect(result.topMenuCandidates.length).toBeGreaterThan(0);
+      expect(result.topMenuCandidates.every((item) => candidateText(item).includes(expected))).toBe(true);
+    }
   });
 });

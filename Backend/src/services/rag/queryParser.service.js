@@ -446,11 +446,10 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const intent = resolveIntent({ requestedFoods, requestedDrinks, proteins, broadCategories, cuisines, modifiers, comboRequested, budgetMentioned, raw: latestMessage });
   const needsDrinkTypeForCombo = comboRequested && requestedFoods.length > 0 && specificRequestedDrinks.length === 0;
   const needsFoodTypeForCombo = comboRequested && requestedDrinks.length > 0 && requestedFoods.length === 0 && proteins.length === 0;
-  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested;
+  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || broadCategories.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
-  else if (!budgetMentioned && hasMeaningfulSignal) clarificationMode = 'missing_budget';
   else if (needsDrinkTypeForCombo) clarificationMode = 'missing_drink_type';
   else if (needsFoodTypeForCombo) clarificationMode = 'missing_food_type';
   else if (!hasMeaningfulSignal) clarificationMode = behaviorType === 'exploratory_comparison' ? 'comparison_followup' : 'missing_both';
@@ -500,7 +499,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     isDrinkOnlyRequest: requestedDrinks.length > 0 && requestedFoods.length === 0 && !comboRequested,
     requiresMainDish: intent === 'food' || (intent === 'combo' && requestedFoods.length > 0),
     shouldRecommend: clarificationMode === null || behaviorType === 'correction_request' || behaviorType === 'exploratory_comparison',
-    shouldClarify: clarificationMode !== null && !(behaviorType === 'correction_request' && requestedFoods.length + requestedDrinks.length > 0 && budgetMentioned),
+    shouldClarify: clarificationMode !== null && !(behaviorType === 'correction_request' && requestedFoods.length + requestedDrinks.length > 0),
     clarificationMode,
     clarificationOptions: buildGenericOptions(baseQuery.lexiconSummary || buildTypeLexicon({})),
     behaviorType,
@@ -569,11 +568,10 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   });
   const needsDrinkTypeForCombo = comboRequested && slots.requestedFoods.length > 0 && specificRequestedDrinks.length === 0;
   const needsFoodTypeForCombo = comboRequested && slots.requestedDrinks.length > 0 && slots.requestedFoods.length === 0 && slots.proteins.length === 0;
-  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested;
+  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.broadCategories.length || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
-  else if (!budgetMentioned && hasMeaningfulSignal) clarificationMode = 'missing_budget';
   else if (needsDrinkTypeForCombo) clarificationMode = 'missing_drink_type';
   else if (needsFoodTypeForCombo) clarificationMode = 'missing_food_type';
   else if (!hasMeaningfulSignal) clarificationMode = 'missing_both';

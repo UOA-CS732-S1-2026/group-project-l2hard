@@ -12,6 +12,15 @@ describe('Forkcast agent planner', () => {
     expect(plan.toolsRequired).toContain('COMBO_BUILDER');
   });
 
+  it('selects food recommendation when a food request has no budget', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'I want salad' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.RECOMMEND_FOOD);
+    expect(plan.shouldClarify).toBe(false);
+  });
+
   it('selects dataset count action for count questions', () => {
     const plan = createPlan({
       messages: [{ role: 'user', content: 'How many restaurants do you have?' }],

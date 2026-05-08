@@ -25,6 +25,9 @@ export default function RecommendationCardHero({
 }) {
   const cardPriceText = getCardPriceText(priceInfo);
   const walkingTimeLabel = getWalkingTimeLabel(distanceLabel, distanceMinutes);
+  const primaryMapUrl = restaurants?.find((restaurant) => restaurant?.mapUrl && restaurant.mapUrl !== '#')?.mapUrl || '';
+  const titleClassName = 'max-w-[calc(100%-4.75rem)] text-[clamp(1.45rem,6vw,2rem)] font-bold leading-[1.08] tracking-tight text-white drop-shadow-lg sm:max-w-full sm:text-3xl';
+  const distanceClassName = 'inline-flex w-fit items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 text-xs font-bold text-orange-700 shadow-sm backdrop-blur-sm';
 
   return (
     <div className="relative h-72 overflow-hidden bg-linear-to-br from-orange-50 to-amber-50 sm:h-56">
@@ -44,15 +47,25 @@ export default function RecommendationCardHero({
           <div className="inline-flex items-center rounded-full bg-orange-500/90 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">🍽️ Combo Deal</div>
         ) : null}
 
-        <h3 className="max-w-[calc(100%-4.75rem)] text-[clamp(1.45rem,6vw,2rem)] font-bold leading-[1.08] tracking-tight text-white drop-shadow-lg sm:max-w-full sm:text-3xl">
-          {displayDish}
+        <h3 className={titleClassName}>
+          {primaryMapUrl ? (
+            <a href={primaryMapUrl} target="_blank" rel="noopener noreferrer" className="transition hover:text-orange-100 focus:outline-none focus:ring-2 focus:ring-white/70 focus:ring-offset-2 focus:ring-offset-black/30">
+              {displayDish}
+            </a>
+          ) : (
+            displayDish
+          )}
         </h3>
         <ReasonTags tags={reasonTags} />
 
         {!reasonTags?.length && fullReason ? <p className="max-w-2xl text-sm font-medium leading-6 text-white/95 drop-shadow">{fullReason}</p> : null}
 
         {walkingTimeLabel ? (
-          <div className="inline-flex w-fit items-center rounded-full border border-white/60 bg-white/90 px-3 py-1 text-xs font-bold text-orange-700 shadow-sm backdrop-blur-sm">📍 {walkingTimeLabel}</div>
+          primaryMapUrl ? (
+            <a href={primaryMapUrl} target="_blank" rel="noopener noreferrer" className={`${distanceClassName} transition hover:bg-white focus:outline-none focus:ring-2 focus:ring-white/70 focus:ring-offset-2 focus:ring-offset-black/30`}>📍 {walkingTimeLabel}</a>
+          ) : (
+            <div className={distanceClassName}>📍 {walkingTimeLabel}</div>
+          )
         ) : null}
 
         {priceInfo ? (

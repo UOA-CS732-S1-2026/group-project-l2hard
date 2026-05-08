@@ -35,7 +35,7 @@ const ADDON_PATTERNS = [
 export const isLowValueRecommendationItem = (item = {}) => {
   const price = Number(item.price);
 
-  if (Number.isFinite(price) && price <= MIN_RECOMMENDATION_PRICE) return true;
+  if (Number.isFinite(price) && price < MIN_RECOMMENDATION_PRICE) return true;
   if (item.isAddon) return true;
 
   const titleText = normalizeRecommendationText([

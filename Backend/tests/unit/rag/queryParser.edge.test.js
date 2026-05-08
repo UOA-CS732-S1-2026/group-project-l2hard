@@ -8,6 +8,13 @@ describe('Query parser edge cases', () => {
     expect(query.requestedFoods).toContain('salad');
   });
 
+  it('does not require budget when the user gives a useful food signal', () => {
+    const query = parseConversationQuery({ latestMessage: 'I want salad' });
+    expect(query.budget).toBeNull();
+    expect(query.requestedFoods).toContain('salad');
+    expect(query.shouldClarify).toBe(false);
+  });
+
   it('supports mixed Chinese-English drink budget requests', () => {
     const query = parseConversationQuery({ latestMessage: '想要 something cheap drink under 8' });
     expect(query.budget).toBe(8);
