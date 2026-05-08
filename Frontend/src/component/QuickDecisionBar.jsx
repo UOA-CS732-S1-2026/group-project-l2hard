@@ -73,6 +73,8 @@ export default function QuickDecisionBar({
   const safeDistanceOptions = distanceOptions.length ? distanceOptions : fallbackDistanceOptions;
 
   const [isDistanceOpen, setIsDistanceOpen] = useState(false);
+  const [minBudgetDraft, setMinBudgetDraft] = useState(String(minBudget ?? budgetMin));
+  const [maxBudgetDraft, setMaxBudgetDraft] = useState(String(maxBudget ?? budget ?? 15));
 
   const distanceRef = useRef(null);
 
@@ -94,21 +96,39 @@ export default function QuickDecisionBar({
   const effectiveMinBudget = minBudget ?? budgetMin;
   const effectiveMaxBudget = maxBudget ?? budget ?? 15;
 
-  const handleMinBudgetChange = (value) => {
-    const nextMinBudget = normalizeBudgetNumber(value, budgetMin);
-    const currentMaxBudget = normalizeBudgetNumber(effectiveMaxBudget, 15);
+  useEffect(() => {
+    setMinBudgetDraft(String(effectiveMinBudget));
+  }, [effectiveMinBudget]);
 
-    setMinBudget?.(Math.min(nextMinBudget, currentMaxBudget));
-    if (!setMinBudget) setBudget?.(String(Math.min(nextMinBudget, currentMaxBudget)));
+  useEffect(() => {
+    setMaxBudgetDraft(String(effectiveMaxBudget));
+  }, [effectiveMaxBudget]);
+
+  const commitMinBudget = () => {
+    const nextMinBudget = normalizeBudgetNumber(minBudgetDraft, budgetMin);
+    const currentMaxBudget = normalizeBudgetNumber(effectiveMaxBudget, 15);
+    const safeMinBudget = Math.min(nextMinBudget, currentMaxBudget);
+
+    setMinBudgetDraft(String(safeMinBudget));
+    setMinBudget?.(safeMinBudget);
+    if (!setMinBudget) setBudget?.(String(safeMinBudget));
   };
 
-  const handleMaxBudgetChange = (value) => {
-    const nextMaxBudget = normalizeBudgetNumber(value, 15);
+  const commitMaxBudget = () => {
+    const nextMaxBudget = normalizeBudgetNumber(maxBudgetDraft, 15);
     const currentMinBudget = normalizeBudgetNumber(effectiveMinBudget, budgetMin);
     const safeMaxBudget = Math.max(nextMaxBudget, currentMinBudget);
 
+    setMaxBudgetDraft(String(safeMaxBudget));
     setMaxBudget?.(safeMaxBudget);
     setBudget?.(safeMaxBudget);
+  };
+
+  const handleBudgetKeyDown = (event, commit) => {
+    if (event.key === 'Enter') {
+      event.currentTarget.blur();
+      commit();
+    }
   };
 
   const handlePickMeal = () => {
@@ -199,8 +219,10 @@ export default function QuickDecisionBar({
             min={budgetMin}
             max={budgetMax}
             step="1"
-            value={effectiveMinBudget}
-            onChange={(event) => handleMinBudgetChange(event.target.value)}
+            value={minBudgetDraft}
+            onChange={(event) => setMinBudgetDraft(event.target.value)}
+            onBlur={commitMinBudget}
+            onKeyDown={(event) => handleBudgetKeyDown(event, commitMinBudget)}
             className="min-w-0 rounded-lg border border-[#d8a062]/30 bg-white/70 px-2 py-1 text-center text-[12px] font-black text-[#351207] outline-none focus:border-[#c44a28] sm:text-sm lg:rounded-xl lg:py-1.5"
           />
           <span className="text-[11px] font-black uppercase tracking-wider text-[#9a7a68]">to</span>
@@ -211,8 +233,10 @@ export default function QuickDecisionBar({
             min={budgetMin}
             max={budgetMax}
             step="1"
-            value={effectiveMaxBudget}
-            onChange={(event) => handleMaxBudgetChange(event.target.value)}
+            value={maxBudgetDraft}
+            onChange={(event) => setMaxBudgetDraft(event.target.value)}
+            onBlur={commitMaxBudget}
+            onKeyDown={(event) => handleBudgetKeyDown(event, commitMaxBudget)}
             className="min-w-0 rounded-lg border border-[#d8a062]/30 bg-white/70 px-2 py-1 text-center text-[12px] font-black text-[#c44a28] outline-none focus:border-[#c44a28] sm:text-sm lg:rounded-xl lg:py-1.5"
           />
         </div>
