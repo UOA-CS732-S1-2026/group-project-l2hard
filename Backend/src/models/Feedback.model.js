@@ -40,6 +40,11 @@ const feedbackSchema = new Schema(
       ref: 'Menu',
       default: null,
     },
+    relatedItemName: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     status: {
       type: String,
       enum: ['new', 'reviewed', 'resolved', 'ignored'],

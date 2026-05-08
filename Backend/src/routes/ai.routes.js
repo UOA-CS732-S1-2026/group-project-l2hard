@@ -33,6 +33,7 @@ const getPreferenceProfile = async (userId) => {
     dislikedItems: profile.dislikedItems || [],
     preferredDrinks: profile.preferredDrinks || [],
     preferredModifiers: profile.preferredModifiers || [],
+    rankingSignals: profile.rankingSignals || {},
   };
 };
 

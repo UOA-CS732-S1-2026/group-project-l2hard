@@ -62,12 +62,21 @@ const profilePreferenceScore = (text = '', preferenceProfile = {}) => {
   const drinks = toArray(safePreferenceProfile.preferredDrinks);
   const dislikes = toArray(safePreferenceProfile.dislikedItems);
   const modifiers = toArray(safePreferenceProfile.preferredModifiers);
+  const rankingSignals = safePreferenceProfile.rankingSignals || {};
+  const negativeItems = toArray(rankingSignals.negativeItems);
+  const negativeTerms = toArray(rankingSignals.negativeTerms);
+  const positiveItems = toArray(rankingSignals.positiveItems);
+  const positiveTerms = toArray(rankingSignals.positiveTerms);
 
   cuisines.forEach((term) => { if (text.includes(normalizeText(term))) score += 2.5; });
   categories.forEach((term) => { if (text.includes(normalizeText(term))) score += 2.5; });
   drinks.forEach((term) => { if (text.includes(normalizeText(term))) score += 1.5; });
   modifiers.forEach((modifier) => { if (modifierMatchesText(text, modifier)) score += modifier === 'vegetarian' ? 4 : 2.5; });
   dislikes.forEach((term) => { if (text.includes(normalizeText(term))) score -= 8; });
+  positiveItems.forEach((term) => { if (text.includes(normalizeText(term))) score += 5; });
+  positiveTerms.forEach((term) => { if (text.includes(normalizeText(term))) score += 2; });
+  negativeItems.forEach((term) => { if (text.includes(normalizeText(term))) score -= 16; });
+  negativeTerms.forEach((term) => { if (text.includes(normalizeText(term))) score -= 6; });
 
   return score;
 };
@@ -186,8 +195,14 @@ const scoreSlotMatch = (text = '', query = {}) => {
 
 const hasFoodSignal = (text = '') => includesAny(text, FOOD_SIGNAL_TERMS);
 const hasDrinkSignal = (text = '') => includesAny(text, DRINK_SIGNAL_TERMS);
+const hasPrimaryDrinkSignal = (value = '') => includesAny(value, DRINK_SIGNAL_TERMS);
 
 const isDrinkLike = (metadata = {}) => {
+  const primaryText = normalizeText([
+    metadata.category,
+    metadata.normalizedCategory,
+    metadata.primaryDishType,
+  ].filter(Boolean).join(' '));
   const text = normalizeText([
     metadata.menuName,
     metadata.name,
@@ -198,8 +213,9 @@ const isDrinkLike = (metadata = {}) => {
     ...(metadata.proteinTags || []),
   ].filter(Boolean).join(' '));
 
-  if (hasFoodSignal(text)) return false;
   if (metadata.supportsDrinkIntent) return true;
+  if (hasPrimaryDrinkSignal(primaryText)) return true;
+  if (hasFoodSignal(text)) return false;
   return hasDrinkSignal(text);
 };
 
@@ -218,9 +234,16 @@ const isSnackOnly = (metadata = {}) => {
 
 
 const isPureDrinkCandidate = (candidate = {}) => {
+  const primaryText = normalizeText([
+    candidate.category,
+    candidate.normalizedCategory,
+    candidate.primaryDishType,
+  ].filter(Boolean).join(' '));
   const text = buildCandidateText(candidate);
+  if (candidate.supportsDrinkIntent) return true;
+  if (hasPrimaryDrinkSignal(primaryText)) return true;
   if (hasFoodSignal(text)) return false;
-  return Boolean(candidate.supportsDrinkIntent) || hasDrinkSignal(text);
+  return hasDrinkSignal(text);
 };
 
 const isComboMealCandidate = (candidate = {}) => {
@@ -599,7 +622,7 @@ const buildFallbackComboCandidate = (foodCandidates = [], drinkCandidates = [], 
 
 const buildComboSlotRequests = (query = {}) => [
   ...toArray(query.requestedFoods).map((slot) => ({ kind: 'food', slot, terms: getFoodTerms([slot]) })),
-  ...toArray(query.requestedDrinks)
+  ...toArray(query.requestedDrinkTerms?.length ? query.requestedDrinkTerms : query.requestedDrinks)
     .filter((slot) => slot && slot !== 'drink')
     .map((slot) => ({ kind: 'drink', slot, terms: getDrinkTerms([slot]) })),
 ];

@@ -64,6 +64,10 @@ const userProfileSchema = new Schema(
             type: Schema.Types.Mixed,
             default: {}
         },
+        rankingSignals: {
+            type: Schema.Types.Mixed,
+            default: {}
+        },
         resetToDefault: {
             type: Boolean,
             default: false

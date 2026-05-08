@@ -210,9 +210,11 @@ const buildFallbackReason = (item, query) => {
 const buildFallbackComboOutput = (retrievalResult) => {
   const combo = retrievalResult.comboCandidate;
   if (!combo?.food || !combo?.drink) return null;
+  const foodName = combo.food.name || 'the food option';
+  const drinkName = combo.drink.name || 'the drink';
 
   return {
-    reply_text: 'I would start with this food and drink pairing because it fits your request.',
+    reply_text: `I would start with ${foodName} and ${drinkName} because that covers the food and drink you asked for.`,
     recommendations: [
       {
         menu_id: String(combo.food.id),

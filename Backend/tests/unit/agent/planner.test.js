@@ -51,4 +51,17 @@ describe('Forkcast agent planner', () => {
 
     expect(plan.actionType).toBe(ACTION_TYPES.EXPLAIN_RECOMMENDATION);
   });
+
+  it('does not turn thanks into another recommendation', () => {
+    const plan = createPlan({
+      messages: [
+        { role: 'user', content: 'rice and lemon tea' },
+        { role: 'model', content: 'I would start with rice and lemon tea.' },
+        { role: 'user', content: 'thanks' },
+      ],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.ACKNOWLEDGE_MESSAGE);
+    expect(plan.toolsRequired).not.toContain('MENU_RETRIEVAL');
+  });
 });
