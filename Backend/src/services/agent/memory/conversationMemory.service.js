@@ -14,6 +14,16 @@ const buildConversationSummary = (message = '') => {
   return cleaned.length > 48 ? `${cleaned.slice(0, 45).trim()}...` : cleaned;
 };
 
+const buildAssistantMessageText = (assistantResponse = {}) => {
+  const replyText = String(assistantResponse?.reply_text || '').trim();
+  const followUpQuestion = String(assistantResponse?.follow_up_question || '').trim();
+
+  return [replyText, followUpQuestion]
+    .filter(Boolean)
+    .filter((part, index, parts) => parts.findIndex((item) => item === part) === index)
+    .join('\n\n');
+};
+
 const findExistingConversation = async ({ sessionId, userId }) => {
   if (!sessionId) return null;
 
@@ -52,13 +62,14 @@ export const saveAgentConversationTurn = async ({ userId, sessionId, userMessage
         agentMeta: {},
       });
     }
-    if (assistantResponse?.reply_text) {
+    const assistantText = buildAssistantMessageText(assistantResponse);
+    if (assistantText) {
       docs.push({
         conversationId: activeConversation._id,
         senderType: 'assistant',
         role: 'assistant',
-        text: assistantResponse.reply_text,
-        content: assistantResponse.reply_text,
+        text: assistantText,
+        content: assistantText,
         structuredContent: assistantResponse,
         agentMeta,
       });

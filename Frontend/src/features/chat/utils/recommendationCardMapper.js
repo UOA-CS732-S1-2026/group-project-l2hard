@@ -131,6 +131,7 @@ export const mapRecommendationToCard = (recommendation = {}, index = 0) => {
     priceInfo: priceBreakdown
       ? {
           isCombo: Boolean(priceBreakdown.isCombo),
+          items: Array.isArray(priceBreakdown.items) ? priceBreakdown.items : [],
           item1Price: priceBreakdown.item1Price ?? null,
           item2Price: priceBreakdown.item2Price ?? null,
           totalPrice: priceBreakdown.totalPrice ?? (Number.isFinite(numericPrice) ? numericPrice : null),
@@ -138,6 +139,7 @@ export const mapRecommendationToCard = (recommendation = {}, index = 0) => {
         }
       : {
           isCombo: false,
+          items: [],
           item1Price: null,
           item2Price: null,
           totalPrice: Number.isFinite(numericPrice) ? numericPrice : null,

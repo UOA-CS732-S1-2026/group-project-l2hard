@@ -45,7 +45,7 @@ class DeepSeekProvider {
         messages: [
           { role: 'system', content: `${systemPrompt}\n\n${jsonSchemaDescription}`.trim() },
           ...messages.map((message) => ({
-            role: message.role === 'assistant' ? 'assistant' : 'user',
+            role: message.role === 'assistant' || message.role === 'model' ? 'assistant' : 'user',
             content: String(message.content || ''),
           })),
         ],

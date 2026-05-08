@@ -100,7 +100,7 @@ const extractNegativeSlotsFromMap = (text, termMap) => {
   Object.entries(termMap).forEach(([slot, terms]) => {
     const matchedTerms = terms.filter((term) => {
       const safeTerm = escapeRegex(normalizeForSlotMatching(term));
-      const pattern = new RegExp(`\\b(no|without|exclude|avoid|not)\\s+(${safeTerm})\\b`, 'i');
+      const pattern = new RegExp(`\\b(no|without|exclude|avoid|not|don'?t\\s+want|don\\s+t\\s+want|do\\s+not\\s+want)\\s+(${safeTerm})\\b`, 'i');
       return pattern.test(normalized);
     });
 

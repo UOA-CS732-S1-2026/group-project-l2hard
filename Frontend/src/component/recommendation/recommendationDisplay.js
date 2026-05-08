@@ -11,6 +11,8 @@ export const getCardPriceText = (priceInfo) => {
   if (!priceInfo) return '';
 
   if (priceInfo.isCombo) {
+    if (priceInfo.displayText) return priceInfo.displayText;
+
     const firstPrice = formatPrice(priceInfo.item1Price);
     const secondPrice = formatPrice(priceInfo.item2Price);
     const totalPrice = formatPrice(priceInfo.totalPrice);

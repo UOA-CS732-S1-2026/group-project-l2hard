@@ -39,4 +39,16 @@ describe('Forkcast agent planner', () => {
 
     expect(plan.actionType).toBe(ACTION_TYPES.HANDLE_CORRECTION);
   });
+
+  it('treats why-the-first-one as an explanation follow-up', () => {
+    const plan = createPlan({
+      messages: [
+        { role: 'user', content: 'Recommend me a cheap lunch near campus.' },
+        { role: 'model', content: 'I would start with the first option below.' },
+        { role: 'user', content: 'Why the first one?' },
+      ],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.EXPLAIN_RECOMMENDATION);
+  });
 });
