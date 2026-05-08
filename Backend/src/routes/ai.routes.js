@@ -32,6 +32,7 @@ const getPreferenceProfile = async (userId) => {
     favoriteFoodCategories: profile.favoriteFoodCategories || [],
     dislikedItems: profile.dislikedItems || [],
     preferredDrinks: profile.preferredDrinks || [],
+    preferredModifiers: profile.preferredModifiers || [],
   };
 };
 

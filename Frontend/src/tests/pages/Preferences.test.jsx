@@ -17,6 +17,7 @@ const mockProfile = {
   defaultMaxBudget: 20,
   defaultBudget: 20,
   defaultDistance: 10,
+  preferredModifiers: ['spicy', 'vegetarian'],
 };
 
 describe('Preferences', () => {
@@ -28,6 +29,8 @@ describe('Preferences', () => {
     expect(await screen.findByText(/Preferences loaded successfully/i)).toBeInTheDocument();
     expect(screen.getAllByText('Sushi')[0]).toBeInTheDocument();
     expect(screen.getAllByText('Noodles')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Spicy')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Vegetarian')[0]).toBeInTheDocument();
     expect(screen.getAllByText('$8 - $20')[0]).toBeInTheDocument();
   });
 
@@ -50,12 +53,14 @@ describe('Preferences', () => {
     await userEvent.click(screen.getByRole('button', { name: /Edit Preferences/i }));
     expect(screen.getByText('Editing enabled')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Burger/i }));
+    await userEvent.click(screen.getByRole('button', { name: /Sweet/i }));
     fireEvent.change(screen.getByLabelText(/Maximum/i), { target: { value: '35' } });
     fireEvent.change(screen.getAllByRole('spinbutton')[2], { target: { value: '15' } });
     await userEvent.click(screen.getByRole('button', { name: /Save Preferences/i }));
 
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({
       preferredCuisine: expect.arrayContaining(['burger']),
+      preferredModifiers: expect.arrayContaining(['spicy', 'vegetarian', 'sweet']),
       defaultMinBudget: 8,
       defaultMaxBudget: 35,
       defaultBudget: 35,
@@ -74,6 +79,7 @@ describe('Preferences', () => {
 
     await waitFor(() => expect(updateProfile).toHaveBeenCalledWith(expect.objectContaining({
       preferredCuisine: ['burger', 'noodles', 'drinks'],
+      preferredModifiers: ['vegetarian'],
       defaultMinBudget: 6,
       defaultMaxBudget: 20,
       defaultBudget: 20,

@@ -46,7 +46,8 @@ const serializeProfile = (profile) => ({
     defaultMinBudget: profile.defaultMinBudget ?? 5,
     defaultMaxBudget: profile.defaultMaxBudget ?? profile.defaultBudget ?? 20,
     defaultDistance: normalizeDistanceMinutes(profile.defaultDistance) ?? 10,
-    favoriteFoodCategories: profile.favoriteFoodCategories
+    favoriteFoodCategories: profile.favoriteFoodCategories,
+    preferredModifiers: profile.preferredModifiers || []
 });
 
 // 把请求里的数组统一清洗成字符串数组：
@@ -112,7 +113,8 @@ export const updateProfile = async (req, res) => {
             defaultMinBudget,
             defaultMaxBudget,
             defaultDistance,
-            favoriteFoodCategories
+            favoriteFoodCategories,
+            preferredModifiers
         } = req.body;
 
         // 更新前先拿到当前用户的 profile；如果不存在则自动创建。
@@ -139,6 +141,16 @@ export const updateProfile = async (req, res) => {
             }
 
             profile.favoriteFoodCategories = normalizedFavoriteFoodCategories;
+        }
+
+        if (preferredModifiers !== undefined) {
+            const normalizedPreferredModifiers = normalizeStringArray(preferredModifiers);
+
+            if (!normalizedPreferredModifiers) {
+                return errorResponse(res, "preferredModifiers must be an array");
+            }
+
+            profile.preferredModifiers = normalizedPreferredModifiers;
         }
 
         if (defaultBudget !== undefined) {

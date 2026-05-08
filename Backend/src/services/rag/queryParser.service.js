@@ -77,6 +77,7 @@ const MODIFIER_SYNONYMS = {
   cheap: ['cheap', 'low budget', 'budget'],
   spicy: ['spicy', 'chilli', 'chili'],
   sweet: ['sweet', 'dessert like'],
+  vegetarian: ['vegetarian', 'veggie', 'vege', 'plant based', 'plant-based'],
   filling: ['filling', 'heavy', 'big meal', 'full meal'],
 };
 
@@ -361,6 +362,10 @@ const buildPreferenceProfile = ({ requestedFoods = [], requestedDrinks = [], cui
   }
 
   if (proteins.length) positiveSignals.push(...proteins);
+  if (modifiers.includes('vegetarian')) {
+    positiveSignals.push('vegetarian', 'vegan', 'tofu', 'veggie', 'falafel');
+    negativeSignals.push('beef', 'pork', 'chicken', 'seafood');
+  }
   positiveSignals.push(...requestedFoods, ...requestedDrinks, ...cuisines);
 
   return {
