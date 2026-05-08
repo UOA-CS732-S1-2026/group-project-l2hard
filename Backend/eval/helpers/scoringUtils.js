@@ -33,6 +33,15 @@ export const buildRecommendationText = (recommendation = {}) =>
     .filter(Boolean)
     .join(' ');
 
+export const buildRecommendationItemText = (recommendation = {}) =>
+  [
+    recommendation?.title,
+    recommendation?.restaurantName,
+    recommendation?.category,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
 export const averageScore = (scores = []) => {
   if (!scores.length) return 0;
   return Number((scores.reduce((sum, value) => sum + value, 0) / scores.length).toFixed(2));

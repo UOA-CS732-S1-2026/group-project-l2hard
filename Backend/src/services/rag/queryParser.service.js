@@ -10,6 +10,7 @@ import {
   matchProteinTerms,
   matchDrinkTerms,
   matchFoodTerms,
+  normalizeNoisyMenuText,
   normalizeForSlotMatching,
 } from './slotMatcher.service.js';
 
@@ -74,7 +75,7 @@ const CUISINE_SYNONYMS = {
 const MODIFIER_SYNONYMS = {
   light: ['light', 'fresh', 'refreshing', 'not heavy', 'easy to eat'],
   healthy: ['healthy', 'clean eating', 'diet friendly'],
-  cheap: ['cheap', 'low budget', 'budget'],
+  cheap: ['cheap', 'low budget', 'budget', 'broke', 'budget friendly', 'budget-friendly'],
   spicy: ['spicy', 'chilli', 'chili'],
   sweet: ['sweet', 'dessert like'],
   vegetarian: ['vegetarian', 'veggie', 'vege', 'plant based', 'plant-based'],
@@ -83,12 +84,11 @@ const MODIFIER_SYNONYMS = {
 
 const BROAD_CATEGORY_SYNONYMS = {
   drink: ['drink', 'drinks', 'beverage', 'beverages'],
-  meal: ['meal', 'main', 'main dish', 'lunch', 'dinner', 'food'],
+  meal: ['meal', 'main', 'main dish', 'lunch', 'dinner', 'food', 'eat'],
 };
 
 const normalizeText = (value = '') =>
-  String(value || '')
-    .toLowerCase()
+  normalizeNoisyMenuText(value)
     .replace(/&/g, ' and ')
     .replace(/[$,]/g, ' ')
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -145,7 +145,7 @@ const extractWalkingTimeDetails = (text = '') => {
   return null;
 };
 
-const hasNearbyLanguage = (text = '') => /\b(near me|nearby|close by|close to me|closest|nearest|around me)\b/i.test(String(text || ''));
+const hasNearbyLanguage = (text = '') => /\b(near me|nearby|close by|close to me|closest|nearest|around me|near campus|around campus|on campus)\b/i.test(String(text || ''));
 
 const extractBudgetDetails = (text = '') => {
   const amountPattern = '(\\d+(?:\\.\\d+)?)(?!\\s*(?:min|mins|minute|minutes)\\b)';
@@ -171,15 +171,31 @@ const extractBudgetDetails = (text = '') => {
 };
 
 const extractRecommendationCount = (text = '') => {
+  const wordNumbers = {
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+  };
+  const coerceCount = (value) => {
+    const normalized = String(value || '').toLowerCase();
+    const numeric = Number(normalized);
+    if (Number.isFinite(numeric)) return Math.max(1, Math.min(5, numeric));
+    return wordNumbers[normalized] || null;
+  };
+  const countTokenPattern = `(?:\\d{1,2}|${Object.keys(wordNumbers).join('|')})`;
   const patterns = [
-    new RegExp(`\\b(?:only\\s+)?(?:want|need|show|give|recommend|return|list)\\s+(?:me\\s+)?(\\d{1,2})\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i'),
-    new RegExp(`\\b(\\d{1,2})\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i'),
+    new RegExp(`\\b(?:only\\s+)?(?:want|need|show|give|recommend|return|list)\\s+(?:me\\s+)?(${countTokenPattern})(?:\\s+\\w+){0,3}\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i'),
+    new RegExp(`\\b(${countTokenPattern})(?:\\s+\\w+){0,3}\\s*${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i'),
+    new RegExp(`\\b(?:just\\s+)?(?:give|show|recommend)\\s+(?:me\\s+)?(${countTokenPattern})\\b`, 'i'),
   ];
 
   for (const pattern of patterns) {
     const match = String(text || '').match(pattern);
-    if (match) return Math.max(1, Math.min(5, Number(match[1])));
+    if (match) return coerceCount(match[1]);
   }
+
   return null;
 };
 
@@ -290,7 +306,7 @@ const parseSlots = (raw = '', dataset) => {
   const requestedFoods = unique([
     ...resolvedTypes.filter((type) => !DRINK_TYPES.has(type) && !proteinSet.has(type)),
     ...menuSlots.requestedFoods,
-  ]);
+  ]).filter((food) => !menuSlots.excludedProteins.includes(food));
 
   const safeRequestedFoods = requestedFoods.filter((food) => !menuSlots.excludedFoods.includes(food));
   const safeRequestedDrinks = requestedDrinks.filter((drink) => !menuSlots.excludedDrinks.includes(drink));
@@ -335,7 +351,7 @@ const resolveIntent = ({ requestedFoods = [], requestedDrinks = [], proteins = [
   return 'general';
 };
 
-const buildPreferenceProfile = ({ requestedFoods = [], requestedDrinks = [], cuisines = [], modifiers = [], proteins = [], intent = 'general', raw = '' } = {}) => {
+const buildPreferenceProfile = ({ requestedFoods = [], requestedDrinks = [], cuisines = [], modifiers = [], proteins = [], broadCategories = [], intent = 'general', raw = '' } = {}) => {
   const positiveSignals = [];
   const negativeSignals = [];
   const mustNotInclude = [];
@@ -353,6 +369,18 @@ const buildPreferenceProfile = ({ requestedFoods = [], requestedDrinks = [], cui
     primaryNeed = 'cheap_drink';
     positiveSignals.push('drink', 'tea', 'coffee', 'juice', 'smoothie');
     fallbackStrategy = 'cheap_drink_first';
+  }
+
+  if (intent === 'food' && (modifiers.includes('cheap') || /\bbroke\b/i.test(raw))) {
+    primaryNeed = 'cheap_food';
+    positiveSignals.push('rice', 'noodle', 'noodles', 'burger', 'dumpling', 'toast', 'meal');
+    negativeSignals.push('drink', 'dessert', 'beer', 'wine', 'cake');
+    fallbackStrategy = 'cheap_main_dish_first';
+  } else if (intent === 'food' && broadCategories.includes('meal') && !requestedFoods.length && !proteins.length && !cuisines.length) {
+    primaryNeed = 'generic_food';
+    positiveSignals.push('rice', 'noodle', 'noodles', 'burger', 'wrap', 'bowl', 'meal');
+    negativeSignals.push('drink', 'dessert', 'beer', 'wine');
+    fallbackStrategy = 'main_dish_first';
   }
 
   if (cuisines.includes('japanese')) {
@@ -563,7 +591,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   else if (needsFoodTypeForCombo) clarificationMode = 'missing_food_type';
   else if (!hasMeaningfulSignal) clarificationMode = behaviorType === 'exploratory_comparison' ? 'comparison_followup' : 'missing_both';
 
-  const preferenceProfile = buildPreferenceProfile({ requestedFoods, requestedDrinks, cuisines, modifiers, proteins, intent, raw: combinedRaw });
+  const preferenceProfile = buildPreferenceProfile({ requestedFoods, requestedDrinks, cuisines, modifiers, proteins, broadCategories, intent, raw: combinedRaw });
 
   return {
     ...baseQuery,
@@ -654,7 +682,7 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
 };
 
 export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_request' } = {}) => {
-  const raw = String(rawMessage || '').trim();
+  const raw = normalizeNoisyMenuText(String(rawMessage || '')).trim();
   const tokens = tokenize(raw);
   const keywords = tokens.filter((token) => !STOP_WORDS.has(token));
   const budgetDetails = extractBudgetDetails(raw);
@@ -697,6 +725,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     cuisines: slots.cuisines,
     modifiers: slots.modifiers,
     proteins: slots.proteins,
+    broadCategories: slots.broadCategories,
     intent,
     raw,
   });

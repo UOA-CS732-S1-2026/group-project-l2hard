@@ -58,4 +58,30 @@ describe('query parser slot robustness', () => {
     expect(query.shouldClarify).toBe(false);
   });
 
+  it('normalizes common food and command typos before slot parsing', () => {
+    const query = parseQuery('reccomend chiken noodls under 15');
+
+    expect(query.keywords).toContain('chicken');
+    expect(query.proteins).toContain('chicken');
+    expect(query.requestedFoods).toContain('noodles');
+    expect(query.budget).toBe(15);
+    expect(query.shouldClarify).toBe(false);
+  });
+
+  it('normalizes noisy drink and dietary wording', () => {
+    const query = parseQuery('vegitarian lunch with bubletea under 20');
+
+    expect(query.modifiers).toContain('vegetarian');
+    expect(query.requestedDrinks).toContain('bubble_tea');
+    expect(query.budget).toBe(20);
+    expect(query.isComboRequest).toBe(true);
+  });
+
+  it('normalizes compact drink typos', () => {
+    const query = parseQuery('cofee or lemontea near by');
+
+    expect(query.requestedDrinks).toEqual(expect.arrayContaining(['coffee', 'tea']));
+    expect(query.wantsNearby).toBe(true);
+  });
+
 });

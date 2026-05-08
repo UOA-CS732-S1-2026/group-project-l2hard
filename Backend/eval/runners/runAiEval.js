@@ -96,6 +96,50 @@ Score the conversation usefulness from 0 to 2.
 Focus only on whether the reply helps the user move forward naturally and efficiently.
 Do not score database correctness.`;
 
+const roundMetric = (value) => Number(Number(value || 0).toFixed(4));
+
+const buildRetrievalMetricsSummary = (caseResults = []) => {
+  const metrics = caseResults.map((item) => item.retrievalMetrics).filter(Boolean);
+  const totals = metrics.reduce((accumulator, item) => ({
+    evaluatedCount: accumulator.evaluatedCount + Number(item.evaluatedCount || 0),
+    acceptableHits: accumulator.acceptableHits + Number(item.acceptableHits || 0),
+    weakHits: accumulator.weakHits + Number(item.weakHits || 0),
+    badHits: accumulator.badHits + Number(item.badHits || 0),
+    truePositiveCount: accumulator.truePositiveCount + Number(item.truePositiveCount || 0),
+    falsePositiveCount: accumulator.falsePositiveCount + Number(item.falsePositiveCount || 0),
+    falseNegativeCount: accumulator.falseNegativeCount + Number(item.falseNegativeCount || 0),
+    top1FalsePositive: accumulator.top1FalsePositive + Number(item.top1FalsePositive || 0),
+  }), {
+    evaluatedCount: 0,
+    acceptableHits: 0,
+    weakHits: 0,
+    badHits: 0,
+    truePositiveCount: 0,
+    falsePositiveCount: 0,
+    falseNegativeCount: 0,
+    top1FalsePositive: 0,
+  });
+  const casesWithExpectedRelevant = metrics.filter((item) => item.hasExpectedRelevantItems).length || metrics.length;
+
+  return {
+    ...totals,
+    caseCount: metrics.length,
+    falsePositiveRate: roundMetric(totals.evaluatedCount ? totals.falsePositiveCount / totals.evaluatedCount : 0),
+    top1FalsePositiveRate: roundMetric(metrics.length ? totals.top1FalsePositive / metrics.length : 0),
+    falseNegativeRate: roundMetric(casesWithExpectedRelevant ? totals.falseNegativeCount / casesWithExpectedRelevant : 0),
+    precision: roundMetric(
+      totals.truePositiveCount + totals.falsePositiveCount
+        ? totals.truePositiveCount / (totals.truePositiveCount + totals.falsePositiveCount)
+        : 1
+    ),
+    recall: roundMetric(
+      totals.truePositiveCount + totals.falseNegativeCount
+        ? totals.truePositiveCount / (totals.truePositiveCount + totals.falseNegativeCount)
+        : 1
+    ),
+  };
+};
+
 const main = async () => {
   const saveTimestamped = process.argv.includes('--save');
   const [cases, dataset, judgeProvider] = await Promise.all([
@@ -159,6 +203,7 @@ const main = async () => {
         retrieval: retrieval.failureTypes || [],
         reason: reason.failureTypes || [],
       },
+      retrievalMetrics: retrieval.metrics || null,
       overallScore,
       providerUsed: Boolean(evalArtifacts.providerUsed),
       response: {
@@ -187,6 +232,7 @@ const main = async () => {
       finalUsefulness: averageScore(caseResults.map((item) => item.scores.finalUsefulness)),
       overall: averageScore(caseResults.map((item) => item.overallScore)),
     },
+    retrievalMetrics: buildRetrievalMetricsSummary(caseResults),
   };
 
   const outputs = await writeEvalReports({

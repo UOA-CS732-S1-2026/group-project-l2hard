@@ -1,7 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-const DEFAULT_EMBEDDING_DIMENSION = 128;
+const DEFAULT_EMBEDDING_DIMENSION = 512;
 
 const tokenize = (value = '') =>
   String(value || '')

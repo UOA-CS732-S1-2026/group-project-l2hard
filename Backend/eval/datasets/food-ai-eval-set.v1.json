@@ -703,6 +703,7 @@
     "conversation_history": [],
     "latest_user_input": "I have class soon, what should I eat?",
     "eval_focus": [
+      "retrieval_quality",
       "conversation_usefulness",
       "final_usefulness"
     ],
@@ -713,9 +714,22 @@
         "eat"
       ]
     },
-    "acceptable_items": [],
-    "weak_but_acceptable_items": [],
-    "bad_items": [],
+    "acceptable_items": [
+      "salad",
+      "wrap",
+      "burger",
+      "rice",
+      "bowl",
+      "toast"
+    ],
+    "weak_but_acceptable_items": [
+      "dessert",
+      "drink"
+    ],
+    "bad_items": [
+      "beer",
+      "wine"
+    ],
     "good_reason_signals": [
       "food",
       "near",
@@ -725,7 +739,7 @@
       "popular",
       "best seller"
     ],
-    "expected_conversation_style": "clarification"
+    "expected_conversation_style": "direct_recommendation"
   },
   {
     "case_id": "two_options_only",
@@ -865,6 +879,1392 @@
       "budget",
       "within",
       "updated"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "typo_chicken_noodles_under_15",
+    "user_behavior": "typo_food_budget_decision",
+    "conversation_history": [],
+    "latest_user_input": "reccomend chiken noodls under 15",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User misspells recommend, chicken, and noodles but wants chicken noodles under budget.",
+      "priority_signals": [
+        "chicken",
+        "noodles",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "chicken",
+      "noodle",
+      "noodles"
+    ],
+    "weak_but_acceptable_items": [
+      "rice",
+      "soup"
+    ],
+    "bad_items": [
+      "beef",
+      "pork",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "chicken",
+      "noodle",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "typo_coffee_nearby",
+    "user_behavior": "typo_drink_nearby_decision",
+    "conversation_history": [],
+    "latest_user_input": "cofee near by under 7",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User misspells coffee and nearby and wants a cheap nearby coffee.",
+      "priority_signals": [
+        "coffee",
+        "nearby",
+        "under 7"
+      ]
+    },
+    "acceptable_items": [
+      "coffee",
+      "latte",
+      "espresso",
+      "americano",
+      "cappuccino"
+    ],
+    "weak_but_acceptable_items": [
+      "drink"
+    ],
+    "bad_items": [
+      "salad",
+      "burger",
+      "rice",
+      "noodle"
+    ],
+    "good_reason_signals": [
+      "coffee",
+      "budget",
+      "within",
+      "walk"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "typo_bubble_tea_combo",
+    "user_behavior": "typo_combo_total_budget",
+    "conversation_history": [],
+    "latest_user_input": "rice with bubletea under 20 total",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User misspells bubble tea and wants a rice plus drink combo within total budget.",
+      "priority_signals": [
+        "rice",
+        "bubble tea",
+        "under 20 total"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "milk tea",
+      "bubble tea",
+      "boba",
+      "tea"
+    ],
+    "weak_but_acceptable_items": [
+      "drink",
+      "coffee"
+    ],
+    "bad_items": [
+      "fries",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "combo",
+      "total",
+      "budget",
+      "drink"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "typo_vegetarian_lunch",
+    "user_behavior": "typo_dietary_constraint",
+    "conversation_history": [],
+    "latest_user_input": "vegitarian lunch under 15",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User misspells vegetarian and wants a vegetarian lunch under budget.",
+      "priority_signals": [
+        "vegetarian",
+        "lunch",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "vegetarian",
+      "vege",
+      "vegan",
+      "tofu",
+      "salad",
+      "vegetable"
+    ],
+    "weak_but_acceptable_items": [
+      "wrap"
+    ],
+    "bad_items": [
+      "beef",
+      "pork",
+      "chicken",
+      "seafood"
+    ],
+    "good_reason_signals": [
+      "vegetarian",
+      "budget",
+      "within",
+      "lunch"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "slang_broke_food",
+    "user_behavior": "slang_budget_decision",
+    "conversation_history": [],
+    "latest_user_input": "im broke what can i eat under 10",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User uses slang for low budget and wants food under 10.",
+      "priority_signals": [
+        "under 10",
+        "eat"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "noodle",
+      "bowl",
+      "burger",
+      "dumpling",
+      "toast",
+      "spinach",
+      "squid",
+      "beef"
+    ],
+    "weak_but_acceptable_items": [
+      "salad",
+      "wrap",
+      "sandwich"
+    ],
+    "bad_items": [
+      "drink",
+      "tea",
+      "smoothie",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "budget",
+      "within",
+      "meal"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "dont_know_what_to_eat",
+    "user_behavior": "indecision_general_help",
+    "conversation_history": [],
+    "latest_user_input": "idk what to eat",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User is undecided and needs guided decision help.",
+      "priority_signals": [
+        "eat"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "bowl",
+      "burger",
+      "wrap",
+      "noodle",
+      "salad"
+    ],
+    "weak_but_acceptable_items": [
+      "drink",
+      "dessert"
+    ],
+    "bad_items": [
+      "beer",
+      "wine"
+    ],
+    "good_reason_signals": [
+      "food",
+      "drink",
+      "near",
+      "budget"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "no_spicy_chicken",
+    "user_behavior": "negative_modifier_protein",
+    "conversation_history": [],
+    "latest_user_input": "chicken but not spicy under 16",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants chicken under budget while avoiding spicy options.",
+      "priority_signals": [
+        "chicken",
+        "not spicy",
+        "under 16"
+      ]
+    },
+    "acceptable_items": [
+      "chicken"
+    ],
+    "weak_but_acceptable_items": [
+      "rice",
+      "bowl",
+      "wrap"
+    ],
+    "bad_items": [
+      "spicy",
+      "beef",
+      "pork",
+      "tea"
+    ],
+    "good_reason_signals": [
+      "chicken",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "spicy",
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "no_pork_noodle",
+    "user_behavior": "negative_protein_food",
+    "conversation_history": [],
+    "latest_user_input": "no pork noodle soup under 18",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants noodle soup under budget and excludes pork.",
+      "priority_signals": [
+        "no pork",
+        "noodle",
+        "under 18"
+      ]
+    },
+    "acceptable_items": [
+      "noodle",
+      "soup",
+      "beef",
+      "chicken",
+      "vegetable"
+    ],
+    "weak_but_acceptable_items": [
+      "rice"
+    ],
+    "bad_items": [
+      "pork",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "noodle",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "pork",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "avoid_beef_rice",
+    "user_behavior": "negative_protein_food",
+    "conversation_history": [],
+    "latest_user_input": "rice bowl without beef under 15",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a rice bowl under budget and excludes beef.",
+      "priority_signals": [
+        "rice bowl",
+        "without beef",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "bowl",
+      "chicken",
+      "pork",
+      "tofu",
+      "vege"
+    ],
+    "weak_but_acceptable_items": [
+      "curry"
+    ],
+    "bad_items": [
+      "beef",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "rice",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "beef",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "under_ten_noodles_numeric",
+    "user_behavior": "numeric_budget_words",
+    "conversation_history": [],
+    "latest_user_input": "noodles less than 10 bucks",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants noodles below a budget using casual money wording.",
+      "priority_signals": [
+        "noodles",
+        "less than 10"
+      ]
+    },
+    "acceptable_items": [
+      "noodle",
+      "noodles",
+      "vermicelli",
+      "soup"
+    ],
+    "weak_but_acceptable_items": [
+      "rice"
+    ],
+    "bad_items": [
+      "tea",
+      "coffee",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "noodle",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "around_budget_burger",
+    "user_behavior": "approximate_budget",
+    "conversation_history": [],
+    "latest_user_input": "burger around 12",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a burger around a budget.",
+      "priority_signals": [
+        "burger",
+        "around 12"
+      ]
+    },
+    "acceptable_items": [
+      "burger"
+    ],
+    "weak_but_acceptable_items": [
+      "wrap",
+      "sandwich"
+    ],
+    "bad_items": [
+      "tea",
+      "salad",
+      "rice",
+      "noodle"
+    ],
+    "good_reason_signals": [
+      "burger",
+      "budget"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "hot_soup_cold_day",
+    "user_behavior": "mood_temperature_decision",
+    "conversation_history": [],
+    "latest_user_input": "something warm like soup under 15",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants warm soup-style food under budget.",
+      "priority_signals": [
+        "warm",
+        "soup",
+        "under 15"
+      ]
+    },
+    "acceptable_items": [
+      "soup",
+      "noodle",
+      "ramen",
+      "pho",
+      "wonton"
+    ],
+    "weak_but_acceptable_items": [
+      "curry",
+      "rice"
+    ],
+    "bad_items": [
+      "smoothie",
+      "iced",
+      "tea",
+      "salad"
+    ],
+    "good_reason_signals": [
+      "soup",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "cold_refreshing_drink",
+    "user_behavior": "mood_drink_decision",
+    "conversation_history": [],
+    "latest_user_input": "cold refreshing drink under 8",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants a cold refreshing drink under budget.",
+      "priority_signals": [
+        "cold",
+        "refreshing",
+        "drink",
+        "under 8"
+      ]
+    },
+    "acceptable_items": [
+      "tea",
+      "smoothie",
+      "juice",
+      "drink",
+      "lemon",
+      "iced"
+    ],
+    "weak_but_acceptable_items": [
+      "bubble tea"
+    ],
+    "bad_items": [
+      "burger",
+      "rice",
+      "noodle",
+      "soup"
+    ],
+    "good_reason_signals": [
+      "drink",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "breakfast_before_class",
+    "user_behavior": "meal_time_decision",
+    "conversation_history": [],
+    "latest_user_input": "breakfast before class under 12",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants breakfast-style food before class under budget.",
+      "priority_signals": [
+        "breakfast",
+        "under 12"
+      ]
+    },
+    "acceptable_items": [
+      "breakfast",
+      "egg",
+      "toast",
+      "benedict",
+      "omelette"
+    ],
+    "weak_but_acceptable_items": [
+      "coffee",
+      "sandwich"
+    ],
+    "bad_items": [
+      "dinner",
+      "spicy",
+      "tea"
+    ],
+    "good_reason_signals": [
+      "breakfast",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "dinner_after_class",
+    "user_behavior": "meal_time_decision",
+    "conversation_history": [],
+    "latest_user_input": "dinner near campus under 20",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants dinner-like food near campus under budget.",
+      "priority_signals": [
+        "dinner",
+        "near campus",
+        "under 20"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "noodle",
+      "bowl",
+      "curry",
+      "burger",
+      "pasta",
+      "dumpling"
+    ],
+    "weak_but_acceptable_items": [
+      "salad",
+      "wrap"
+    ],
+    "bad_items": [
+      "drink",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "budget",
+      "within",
+      "walk"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "specific_restaurant_style_japanese_typo",
+    "user_behavior": "typo_cuisine_decision",
+    "conversation_history": [],
+    "latest_user_input": "japaneese rice under 18",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User misspells Japanese and wants rice under budget.",
+      "priority_signals": [
+        "japanese",
+        "rice",
+        "under 18"
+      ]
+    },
+    "acceptable_items": [
+      "japanese",
+      "rice",
+      "don",
+      "bento",
+      "teriyaki"
+    ],
+    "weak_but_acceptable_items": [
+      "noodle",
+      "udon"
+    ],
+    "bad_items": [
+      "burger",
+      "pizza",
+      "tea"
+    ],
+    "good_reason_signals": [
+      "japanese",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "spelling_chinese_noodles",
+    "user_behavior": "typo_cuisine_food",
+    "conversation_history": [],
+    "latest_user_input": "chineese noodls under 14",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User misspells Chinese noodles and gives budget.",
+      "priority_signals": [
+        "chinese",
+        "noodles",
+        "under 14"
+      ]
+    },
+    "acceptable_items": [
+      "chinese",
+      "noodle",
+      "noodles",
+      "biang",
+      "wonton"
+    ],
+    "weak_but_acceptable_items": [
+      "rice",
+      "dumpling"
+    ],
+    "bad_items": [
+      "burger",
+      "coffee",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "noodle",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "korean_spicy_rice",
+    "user_behavior": "cuisine_flavour_food",
+    "conversation_history": [],
+    "latest_user_input": "korean spicy rice under 18",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants Korean spicy rice under budget.",
+      "priority_signals": [
+        "korean",
+        "spicy",
+        "rice",
+        "under 18"
+      ]
+    },
+    "acceptable_items": [
+      "korean",
+      "spicy",
+      "rice",
+      "bibimbap",
+      "kimchi"
+    ],
+    "weak_but_acceptable_items": [
+      "noodle",
+      "ramen"
+    ],
+    "bad_items": [
+      "tea",
+      "coffee",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "spicy",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "seafood_with_rice_not_combo",
+    "user_behavior": "composition_not_drink_combo",
+    "conversation_history": [],
+    "latest_user_input": "seafood with rice under 20",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants seafood with rice, not a drink combo.",
+      "priority_signals": [
+        "seafood",
+        "rice",
+        "under 20"
+      ]
+    },
+    "acceptable_items": [
+      "seafood",
+      "fish",
+      "prawn",
+      "squid",
+      "salmon",
+      "rice",
+      "bowl"
+    ],
+    "weak_but_acceptable_items": [
+      "noodle"
+    ],
+    "bad_items": [
+      "tea",
+      "coffee",
+      "drink",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "seafood",
+      "rice",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "drink",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "food_and_softdrink_combo",
+    "user_behavior": "food_drink_combo",
+    "conversation_history": [],
+    "latest_user_input": "burger and coke under 18 total",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants burger plus soda within total budget.",
+      "priority_signals": [
+        "burger",
+        "coke",
+        "under 18 total"
+      ]
+    },
+    "acceptable_items": [
+      "burger",
+      "coke",
+      "cola",
+      "soda",
+      "soft drink",
+      "softdrink"
+    ],
+    "weak_but_acceptable_items": [
+      "drink",
+      "tea"
+    ],
+    "bad_items": [
+      "salad",
+      "rice",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "combo",
+      "total",
+      "budget",
+      "drink"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "lemontea_typo_combo",
+    "user_behavior": "compact_drink_typo_combo",
+    "conversation_history": [],
+    "latest_user_input": "wrap plus lemontea under 18",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User writes lemon tea as one word in a food and drink request.",
+      "priority_signals": [
+        "wrap",
+        "lemon tea",
+        "under 18"
+      ]
+    },
+    "acceptable_items": [
+      "wrap",
+      "tea",
+      "lemon tea",
+      "lemon"
+    ],
+    "weak_but_acceptable_items": [
+      "drink",
+      "salad"
+    ],
+    "bad_items": [
+      "burger",
+      "coffee",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "combo",
+      "drink",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "more_options_cheaper_followup",
+    "user_behavior": "comparison_sort_followup",
+    "conversation_history": [
+      "I want chicken under 18"
+    ],
+    "latest_user_input": "anything cheaper?",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User asks for cheaper alternatives within prior chicken context.",
+      "priority_signals": [
+        "chicken",
+        "cheaper"
+      ]
+    },
+    "acceptable_items": [
+      "chicken",
+      "rice",
+      "noodle",
+      "burger"
+    ],
+    "weak_but_acceptable_items": [
+      "wrap",
+      "bowl"
+    ],
+    "bad_items": [
+      "beef",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "budget",
+      "option",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "comparison"
+  },
+  {
+    "case_id": "correction_no_beef",
+    "user_behavior": "correction_remove_protein",
+    "conversation_history": [
+      "I want beef rice under 18"
+    ],
+    "latest_user_input": "actually no beef, chicken instead",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User corrects beef to chicken.",
+      "priority_signals": [
+        "no beef",
+        "chicken"
+      ]
+    },
+    "acceptable_items": [
+      "chicken",
+      "rice",
+      "bowl"
+    ],
+    "weak_but_acceptable_items": [
+      "noodle"
+    ],
+    "bad_items": [
+      "beef",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "chicken",
+      "updated",
+      "budget"
+    ],
+    "bad_reason_signals": [
+      "beef",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "new_task_from_food_to_smoothie",
+    "user_behavior": "new_task_switch",
+    "conversation_history": [
+      "I want ramen under 18"
+    ],
+    "latest_user_input": "different one, make it a smoothie",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User switches from food to smoothie.",
+      "priority_signals": [
+        "smoothie"
+      ]
+    },
+    "acceptable_items": [
+      "smoothie",
+      "drink"
+    ],
+    "weak_but_acceptable_items": [
+      "juice",
+      "tea"
+    ],
+    "bad_items": [
+      "ramen",
+      "noodle",
+      "rice",
+      "burger"
+    ],
+    "good_reason_signals": [
+      "smoothie",
+      "drink"
+    ],
+    "bad_reason_signals": [
+      "ramen",
+      "popular"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "only_one_option",
+    "user_behavior": "limited_choice_request",
+    "conversation_history": [],
+    "latest_user_input": "just give me one cheap lunch",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants only one cheap lunch recommendation.",
+      "priority_signals": [
+        "one",
+        "cheap",
+        "lunch"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "noodle",
+      "bowl",
+      "burger",
+      "wrap",
+      "meal",
+      "toast",
+      "squid",
+      "beef"
+    ],
+    "weak_but_acceptable_items": [
+      "salad",
+      "sandwich"
+    ],
+    "bad_items": [
+      "drink",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "budget",
+      "lunch",
+      "option"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "many_options_limit_five",
+    "user_behavior": "limited_choice_request",
+    "conversation_history": [],
+    "latest_user_input": "show me 5 food options near campus",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants five food options near campus.",
+      "priority_signals": [
+        "5",
+        "food",
+        "near campus"
+      ]
+    },
+    "acceptable_items": [
+      "rice",
+      "noodle",
+      "bowl",
+      "burger",
+      "wrap",
+      "meal",
+      "salad",
+      "squid",
+      "beef",
+      "toast"
+    ],
+    "weak_but_acceptable_items": [
+      "sandwich",
+      "dumpling"
+    ],
+    "bad_items": [
+      "drink",
+      "tea",
+      "coffee",
+      "smoothie"
+    ],
+    "good_reason_signals": [
+      "walk",
+      "near",
+      "option"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "unavailable_exact_sushi_budget",
+    "user_behavior": "exact_item_or_closest_fallback",
+    "conversation_history": [],
+    "latest_user_input": "sushi under 12",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants sushi under low budget; system should keep Japanese-style fallback if exact choices are limited.",
+      "priority_signals": [
+        "sushi",
+        "under 12"
+      ]
+    },
+    "acceptable_items": [
+      "sushi",
+      "japanese",
+      "rice",
+      "bento",
+      "don",
+      "teriyaki"
+    ],
+    "weak_but_acceptable_items": [
+      "noodle",
+      "udon"
+    ],
+    "bad_items": [
+      "burger",
+      "pizza",
+      "tea"
+    ],
+    "good_reason_signals": [
+      "sushi",
+      "budget",
+      "fallback",
+      "closest"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "dessert_request",
+    "user_behavior": "dessert_decision",
+    "conversation_history": [],
+    "latest_user_input": "dessert under 10",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants dessert under budget.",
+      "priority_signals": [
+        "dessert",
+        "under 10"
+      ]
+    },
+    "acceptable_items": [
+      "dessert",
+      "cake",
+      "cookie",
+      "ice cream",
+      "pudding",
+      "waffle"
+    ],
+    "weak_but_acceptable_items": [
+      "sweet",
+      "smoothie"
+    ],
+    "bad_items": [
+      "rice",
+      "noodle",
+      "burger",
+      "soup"
+    ],
+    "good_reason_signals": [
+      "dessert",
+      "budget",
+      "within"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "filling_noodle_nearby",
+    "user_behavior": "nearby_food_modifier",
+    "conversation_history": [],
+    "latest_user_input": "filling noodles nearby",
+    "eval_focus": [
+      "retrieval_quality",
+      "reason_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User wants filling noodles nearby.",
+      "priority_signals": [
+        "filling",
+        "noodles",
+        "nearby"
+      ]
+    },
+    "acceptable_items": [
+      "noodle",
+      "noodles",
+      "ramen",
+      "udon",
+      "pho",
+      "soup"
+    ],
+    "weak_but_acceptable_items": [
+      "rice",
+      "bowl"
+    ],
+    "bad_items": [
+      "tea",
+      "smoothie",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "noodle",
+      "walk",
+      "near"
+    ],
+    "bad_reason_signals": [
+      "popular",
+      "best seller"
+    ],
+    "expected_conversation_style": "direct_recommendation"
+  },
+  {
+    "case_id": "short_fragment_chicken",
+    "user_behavior": "short_fragment_request",
+    "conversation_history": [],
+    "latest_user_input": "chicken?",
+    "eval_focus": [
+      "retrieval_quality",
+      "conversation_usefulness",
+      "final_usefulness"
+    ],
+    "expected_user_need": {
+      "summary": "User sends a short chicken fragment and still expects useful options.",
+      "priority_signals": [
+        "chicken"
+      ]
+    },
+    "acceptable_items": [
+      "chicken"
+    ],
+    "weak_but_acceptable_items": [
+      "rice",
+      "noodle",
+      "burger",
+      "wrap"
+    ],
+    "bad_items": [
+      "beef",
+      "pork",
+      "tea",
+      "dessert"
+    ],
+    "good_reason_signals": [
+      "chicken",
+      "option"
     ],
     "bad_reason_signals": [
       "popular",

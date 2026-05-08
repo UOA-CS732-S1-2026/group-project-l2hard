@@ -18,9 +18,49 @@ import {
 
 const escapeRegex = (value = '') => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+const NOISY_TERM_REPLACEMENTS = [
+  [/\brec+omm?e?nd(?:ation|ations)?\b/g, 'recommendation'],
+  [/\brecomend(?:ation|ations)?\b/g, 'recommendation'],
+  [/\bsug+est(?:ion|ions)?\b/g, 'suggestion'],
+  [/\bchik+en\b/g, 'chicken'],
+  [/\bchiken\b/g, 'chicken'],
+  [/\bnoodls?\b/g, 'noodles'],
+  [/\bnoodels?\b/g, 'noodles'],
+  [/\bburgr\b/g, 'burger'],
+  [/\bhambuger\b/g, 'hamburger'],
+  [/\bsald\b/g, 'salad'],
+  [/\bcof+e+\b/g, 'coffee'],
+  [/\blattee\b/g, 'latte'],
+  [/\bveg(?:e)?t[ae]rian\b/g, 'vegetarian'],
+  [/\bvegitarian\b/g, 'vegetarian'],
+  [/\bveggie\b/g, 'vegetarian'],
+  [/\bspicey\b/g, 'spicy'],
+  [/\bchineese\b/g, 'chinese'],
+  [/\bjapaneese\b/g, 'japanese'],
+  [/\bkoreean\b/g, 'korean'],
+  [/\bbuble\s*tea\b/g, 'bubble tea'],
+  [/\bbubbletea\b/g, 'bubble tea'],
+  [/\bboba\s*tea\b/g, 'boba tea'],
+  [/\bmilktea\b/g, 'milk tea'],
+  [/\blemontea\b/g, 'lemon tea'],
+  [/\bsmoothy\b/g, 'smoothie'],
+  [/\bsush\b/g, 'sushi'],
+  [/\bdumplin(?:g|gs)?\b/g, 'dumpling'],
+  [/\bfrise\b/g, 'fries'],
+  [/\bcheep\b/g, 'cheap'],
+  [/\bbuget\b/g, 'budget'],
+  [/\bnear\s*by\b/g, 'nearby'],
+  [/\bminuite?s?\b/g, 'minutes'],
+];
+
+export const normalizeNoisyMenuText = (value = '') =>
+  NOISY_TERM_REPLACEMENTS.reduce(
+    (text, [pattern, replacement]) => text.replace(pattern, replacement),
+    String(value || '').toLowerCase()
+  );
+
 export const normalizeForSlotMatching = (value = '') =>
-  String(value || '')
-    .toLowerCase()
+  normalizeNoisyMenuText(value)
     .replace(/&/g, ' and ')
     .replace(/\bw\/\b/g, ' with ')
     .replace(/[$,]/g, ' ')

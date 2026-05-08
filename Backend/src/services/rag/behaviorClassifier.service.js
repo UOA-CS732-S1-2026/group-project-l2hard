@@ -1,6 +1,7 @@
+import { normalizeNoisyMenuText } from './slotMatcher.service.js';
+
 const normalizeText = (value = '') =>
-  String(value || '')
-    .toLowerCase()
+  normalizeNoisyMenuText(value)
     .replace(/&/g, ' and ')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
