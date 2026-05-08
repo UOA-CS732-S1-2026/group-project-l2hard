@@ -71,7 +71,8 @@ const buildReasonCoverage = (candidate = {}, query = {}) => {
 const buildSingleReason = (candidate = {}, query = {}) => {
   const parts = [];
   const text = getCandidateText(candidate);
-  const budget = Number(query?.budget);
+  const hasBudget = query?.budget !== null && query?.budget !== undefined && Number.isFinite(Number(query.budget));
+  const budget = hasBudget ? Number(query.budget) : null;
   const price = Number(candidate?.price);
   const budgetLabel = query.budgetSource === 'profile' && !query.budgetMentioned
     ? `saved ${formatPrice(budget)} price preference`
@@ -113,7 +114,7 @@ const buildSingleReason = (candidate = {}, query = {}) => {
     parts.push('I kept the drink side away from bubble tea after your correction');
   }
 
-  if (Number.isFinite(price) && Number.isFinite(budget)) {
+  if (Number.isFinite(price) && hasBudget) {
     if (query.budgetScope === 'total' && query.isComboRequest) parts.push(`It leaves room within your ${query.budgetSource === 'profile' && !query.budgetMentioned ? 'saved price preference' : `${formatPrice(budget)} total budget`}`);
     else if (price <= budget) {
       if (query.preferenceProfile?.primaryNeed === 'cheap_drink') {
@@ -168,6 +169,27 @@ const buildComboReason = (foodCandidate = {}, drinkCandidate = {}, query = {}, m
   return `${parts.slice(0, 4).join('. ')}.`;
 };
 
+const buildExactFallbackInfo = (query = {}, recommendations = []) => {
+  const exactTerms = uniqueHumanized(query.requestedExactDishTerms);
+  if (!exactTerms.length || !recommendations.length) return null;
+
+  const recommendationTitles = recommendations.map((item) => normalize(item.title || item.name || '')).join(' ');
+  const exactMatchExists = exactTerms.some((term) => recommendationTitles.includes(normalize(term)));
+  if (exactMatchExists) return null;
+
+  const proteinTerms = uniqueHumanized(query.requestedProteinTerms);
+  const proteins = proteinTerms.length
+    ? proteinTerms
+    : uniqueHumanized(query.proteins || query.requestedProteins);
+  const foods = removeGenericOverlaps([...proteinTerms], query.requestedFoods);
+  const fallbackLabel = [...proteins, ...foods].filter(Boolean).join(' ').trim();
+
+  return {
+    exactLabel: exactTerms[0],
+    fallbackLabel: fallbackLabel || 'the closest matching',
+  };
+};
+
 const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNoMatch = false, comboCandidate = null } = {}) => {
   if (query.behaviorType === 'correction_request') {
     if (query.correctedEntities?.removedDrinkTypes?.includes('bubble_tea')) {
@@ -184,6 +206,10 @@ const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNo
       : 'I would start with the option below. I can also switch to something different if you want.';
   }
   if (isNoMatch) return 'I could not find an exact match yet, but I can still narrow it down with one more detail.';
+  const exactFallbackInfo = buildExactFallbackInfo(query, recommendations);
+  if (exactFallbackInfo) {
+    return `I could not find an exact ${exactFallbackInfo.exactLabel}, so I kept this to ${exactFallbackInfo.fallbackLabel} options instead.`;
+  }
   if (isCombo && comboCandidate?.matchMeta?.missingRequestedDrink) {
     const budgetPhrase = query.budget != null ? ' that stays within the price target' : '';
     return `I found a combo${budgetPhrase}, but the drink side uses a fallback because ${humanize(comboCandidate.matchMeta.missingRequestedDrink)} is missing in the data.`;
@@ -394,7 +420,12 @@ const buildClarificationResponse = (query = {}) => {
 const ensureCompleteReply = ({ replyText, followUpQuestion, recommendations = [], query, comboCandidate = null }) => {
   const safeReply = typeof replyText === 'string' ? replyText.trim() : '';
   const safeFollowUp = typeof followUpQuestion === 'string' ? followUpQuestion.trim() : '';
-  const shouldOverrideLead = !safeReply || safeReply.length <= 12 || query?.behaviorType === 'exploratory_comparison' || query?.behaviorType === 'correction_request';
+  const shouldOverrideLead =
+    !safeReply ||
+    safeReply.length <= 12 ||
+    query?.behaviorType === 'exploratory_comparison' ||
+    query?.behaviorType === 'correction_request' ||
+    Boolean(buildExactFallbackInfo(query, recommendations));
   if (!shouldOverrideLead && safeReply.length > 12) return { replyText: safeReply, followUpQuestion: safeFollowUp || null };
   if (recommendations.length) {
     const defaultFollowUp = query?.behaviorType === 'exploratory_comparison'
