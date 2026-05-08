@@ -18,14 +18,36 @@ const errorResponse = (res, msg, code = 400) => {
     });
 };
 
+const normalizeDistanceMinutes = (value) => {
+    const numeric = Number(value);
+
+    if (!Number.isFinite(numeric)) {
+        return null;
+    }
+
+    // Older UI versions stored metres, such as 500 / 1000 / 2000.
+    // Convert those legacy values into a walking-minute range so profile, homepage, chat, and dashboard use one unit.
+    const minutes = numeric > 60 ? Math.round(numeric / 100) : Math.round(numeric);
+    return Math.max(5, Math.min(30, minutes));
+};
+
+const normalizeBudgetValue = (value) => {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return null;
+    return Math.max(0, Number(numeric.toFixed(2)));
+};
+
 // 只返回前端真正需要的资料字段，避免把整个 mongoose 文档直接暴露出去。
 const serializeProfile = (profile) => ({
     _id: profile._id,
     userId: profile.userId,
     preferredCuisine: profile.preferredCuisine,
     defaultBudget: profile.defaultBudget,
-    defaultDistance: profile.defaultDistance,
-    favoriteFoodCategories: profile.favoriteFoodCategories
+    defaultMinBudget: profile.defaultMinBudget ?? 5,
+    defaultMaxBudget: profile.defaultMaxBudget ?? profile.defaultBudget ?? 20,
+    defaultDistance: normalizeDistanceMinutes(profile.defaultDistance) ?? 10,
+    favoriteFoodCategories: profile.favoriteFoodCategories,
+    preferredModifiers: profile.preferredModifiers || []
 });
 
 // 把请求里的数组统一清洗成字符串数组：
@@ -78,6 +100,8 @@ export const getProfile = async (req, res) => {
  * @route PUT /api/profile
  * @param {string[]=} preferredCuisine 偏好菜系列表，可选
  * @param {number=} defaultBudget 默认预算，可选
+ * @param {number=} defaultMinBudget 默认最低预算，可选
+ * @param {number=} defaultMaxBudget 默认最高预算，可选
  * @param {number=} defaultDistance 默认搜索距离，可选
  * @param {string[]=} favoriteFoodCategories 喜爱的食物分类列表，可选
  */
@@ -86,8 +110,11 @@ export const updateProfile = async (req, res) => {
         const {
             preferredCuisine,
             defaultBudget,
+            defaultMinBudget,
+            defaultMaxBudget,
             defaultDistance,
-            favoriteFoodCategories
+            favoriteFoodCategories,
+            preferredModifiers
         } = req.body;
 
         // 更新前先拿到当前用户的 profile；如果不存在则自动创建。
@@ -116,13 +143,54 @@ export const updateProfile = async (req, res) => {
             profile.favoriteFoodCategories = normalizedFavoriteFoodCategories;
         }
 
+        if (preferredModifiers !== undefined) {
+            const normalizedPreferredModifiers = normalizeStringArray(preferredModifiers);
+
+            if (!normalizedPreferredModifiers) {
+                return errorResponse(res, "preferredModifiers must be an array");
+            }
+
+            profile.preferredModifiers = normalizedPreferredModifiers;
+        }
+
         if (defaultBudget !== undefined) {
             // 数值字段不在 controller 里手动校验，交给 mongoose schema 做约束。
             profile.defaultBudget = defaultBudget;
         }
 
+        if (defaultMinBudget !== undefined || defaultMaxBudget !== undefined) {
+            const nextMinBudget = defaultMinBudget !== undefined
+                ? normalizeBudgetValue(defaultMinBudget)
+                : normalizeBudgetValue(profile.defaultMinBudget ?? 5);
+            const nextMaxBudget = defaultMaxBudget !== undefined
+                ? normalizeBudgetValue(defaultMaxBudget)
+                : normalizeBudgetValue(profile.defaultMaxBudget ?? profile.defaultBudget ?? 20);
+
+            if (nextMinBudget === null) {
+                return errorResponse(res, "defaultMinBudget must be a number");
+            }
+
+            if (nextMaxBudget === null) {
+                return errorResponse(res, "defaultMaxBudget must be a number");
+            }
+
+            if (nextMaxBudget < nextMinBudget) {
+                return errorResponse(res, "defaultMaxBudget must be greater than or equal to defaultMinBudget");
+            }
+
+            profile.defaultMinBudget = nextMinBudget;
+            profile.defaultMaxBudget = nextMaxBudget;
+            profile.defaultBudget = nextMaxBudget;
+        }
+
         if (defaultDistance !== undefined) {
-            profile.defaultDistance = defaultDistance;
+            const normalizedDistance = normalizeDistanceMinutes(defaultDistance);
+
+            if (normalizedDistance === null) {
+                return errorResponse(res, "defaultDistance must be a number");
+            }
+
+            profile.defaultDistance = normalizedDistance;
         }
 
         // 统一在最后 save，一次性提交本次修改。

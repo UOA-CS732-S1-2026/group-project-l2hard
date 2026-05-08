@@ -5,10 +5,11 @@ import QuickDecisionBar from '../component/QuickDecisionBar';
 import RecommendationCard from '../component/RecommendationCard';
 import { FOOD_CARD_BACKGROUND_SRC } from '../constants/foodCard';
 import { getHomepageOffers, getHomepageOptions } from '../services/menuApi';
+import { getProfile } from '../services/profileApi.js';
 import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../services/favoriteApi.js';
 import { isLoggedIn } from '../utils/auth.js';
 import { useToast } from '../hooks/useToast.js';
-import { getBrowserLocation, isValidLocation } from '../utils/location';
+import { getBrowserLocation, isValidLocation, saveBrowserLocation } from '../utils/location';
 
 const DEFAULT_CATEGORY_OPTIONS = [
   { id: 'noodles', icon: '🍜', label: 'Noodles', count: 0 },
@@ -24,6 +25,9 @@ const DEFAULT_DISTANCE_OPTIONS = [
   { value: '25', label: 'Within 25 min' },
   { value: '30', label: 'Within 30 min' },
 ];
+
+const HERO_BACKGROUND_FADE_DISTANCE = 420;
+const HERO_BACKGROUND_MIN_OPACITY = 0.25;
 
 const BASE_SORT_OPTIONS = [
   { value: 'recommended', label: 'Recommended' },
@@ -86,25 +90,41 @@ const buildRestaurants = (offer) => {
 
 const normalizeDistanceValue = (rawDistance, fallback = '10') => {
   const allowed = ['5', '10', '15', '20', '25', '30'];
-  const value = String(rawDistance ?? fallback);
+  const numeric = Number(rawDistance);
+  const normalizedValue =
+    Number.isFinite(numeric) && numeric > 60 ? String(Math.round(numeric / 100)) : String(rawDistance ?? fallback);
+  const value = normalizedValue;
   return allowed.includes(value) ? value : fallback;
 };
+
+const normalizeDistanceOptions = (options = DEFAULT_DISTANCE_OPTIONS) =>
+  options
+    .map((option) => {
+      const value = normalizeDistanceValue(option.value, '');
+      return value ? { value, label: `Within ${value} min` } : null;
+    })
+    .filter(Boolean);
 
 export default function Homepage() {
   const location = useLocation();
   const navigate = useNavigate();
   const incomingContext = location.state || null;
 
-  const [budget, setBudget] = useState(15);
+  const [minBudget, setMinBudget] = useState(6);
+  const [maxBudget, setMaxBudget] = useState(15);
   const [category, setCategory] = useState('noodles');
   const [distance, setDistance] = useState('10');
   const [categoryOptions, setCategoryOptions] = useState(DEFAULT_CATEGORY_OPTIONS);
   const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
-  const [budgetRange, setBudgetRange] = useState({ min: 5, max: 100, default: 15 });
+  const [budgetRange, setBudgetRange] = useState({ min: 6, max: 100, defaultMin: 6, defaultMax: 15 });
   const [currentOffers, setCurrentOffers] = useState([]);
+  const [offersMeta, setOffersMeta] = useState(null);
   const [sortMode, setSortMode] = useState('recommended');
+  const [refreshSeed, setRefreshSeed] = useState(0);
+  const [excludedOfferIds, setExcludedOfferIds] = useState([]);
   const [userLocation, setUserLocation] = useState(null);
   const [locationStatus, setLocationStatus] = useState('idle');
+  const [locationError, setLocationError] = useState('');
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
@@ -113,6 +133,43 @@ export default function Homepage() {
   const { showToast } = useToast();
 
   const lastAppliedContextRef = useRef('');
+  const offerScrollerRef = useRef(null);
+  const pageScrollerRef = useRef(null);
+  const [heroBackgroundOpacity, setHeroBackgroundOpacity] = useState(1);
+
+  const scrollOffers = (direction) => {
+    offerScrollerRef.current?.scrollBy({
+      left: direction * Math.min(window.innerWidth * 0.9, 520),
+      behavior: 'smooth',
+    });
+  };
+
+  const clampBudgetValue = (value, fallback) => {
+    const numeric = Number(value);
+    if (!Number.isFinite(numeric)) return fallback;
+    return Math.max(budgetRange.min, Math.min(budgetRange.max, Math.round(numeric)));
+  };
+
+  const handleMinBudgetChange = (value) => {
+    const nextMinBudget = clampBudgetValue(value, budgetRange.min);
+    setMinBudget(Math.min(nextMinBudget, maxBudget));
+  };
+
+  const handleMaxBudgetChange = (value) => {
+    const nextMaxBudget = clampBudgetValue(value, budgetRange.defaultMax || 15);
+    setMaxBudget(Math.max(nextMaxBudget, minBudget));
+  };
+
+  const handleRefreshOffers = () => {
+    const visibleIds = currentOffers
+      .map((offer) => offer?.menuId || offer?.id)
+      .filter(Boolean)
+      .map(String);
+
+    setSortMode('recommended');
+    setExcludedOfferIds((current) => [...new Set([...current, ...visibleIds])]);
+    setRefreshSeed((current) => current + 1);
+  };
 
 
   const loadSavedMenuIds = async () => {
@@ -133,6 +190,42 @@ export default function Homepage() {
       setSavedMenuIds([]);
     }
   };
+
+  useEffect(() => {
+    const scroller = pageScrollerRef.current;
+    let animationFrameId = 0;
+
+    const updateHeroBackgroundOpacity = () => {
+      const scrollY = scroller?.scrollTop ?? window.scrollY;
+      const progress = Math.min(Math.max(scrollY / HERO_BACKGROUND_FADE_DISTANCE, 0), 1);
+      const nextOpacity = 1 - progress * (1 - HERO_BACKGROUND_MIN_OPACITY);
+      setHeroBackgroundOpacity(nextOpacity);
+      animationFrameId = 0;
+    };
+
+    const handleScroll = () => {
+      if (animationFrameId) return;
+      animationFrameId = window.requestAnimationFrame(updateHeroBackgroundOpacity);
+    };
+
+    updateHeroBackgroundOpacity();
+
+    if (scroller) {
+      scroller.addEventListener('scroll', handleScroll, { passive: true });
+    } else {
+      window.addEventListener('scroll', handleScroll, { passive: true });
+    }
+
+    return () => {
+      if (animationFrameId) window.cancelAnimationFrame(animationFrameId);
+
+      if (scroller) {
+        scroller.removeEventListener('scroll', handleScroll);
+      } else {
+        window.removeEventListener('scroll', handleScroll);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     loadSavedMenuIds();
@@ -186,29 +279,24 @@ export default function Homepage() {
     }
   };
 
-  useEffect(() => {
-    let isMounted = true;
+  const requestUserLocation = async () => {
+    setLocationStatus('loading');
+    setLocationError('');
 
-    const loadUserLocation = async () => {
-      setLocationStatus('loading');
-      const result = await getBrowserLocation();
-      if (!isMounted) return;
+    const result = await getBrowserLocation();
 
-      if (isValidLocation(result.location)) {
-        setUserLocation(result.location);
-        setLocationStatus('ready');
-      } else {
-        setUserLocation(null);
-        setLocationStatus('unavailable');
-      }
-    };
+    if (isValidLocation(result.location)) {
+      setUserLocation(result.location);
+      saveBrowserLocation(result.location);
+      setLocationStatus('ready');
+      setLocationError('');
+      return;
+    }
 
-    loadUserLocation();
-
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+    setUserLocation(null);
+    setLocationStatus('unavailable');
+    setLocationError(result.error || 'Location is unavailable. Distance will fall back to campus.');
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -216,7 +304,17 @@ export default function Homepage() {
     const loadHomepageOptions = async () => {
       try {
         setIsOptionsLoading(true);
-        const data = await getHomepageOptions();
+        const [optionsResult, profileResult] = await Promise.allSettled([
+          getHomepageOptions(),
+          isLoggedIn() ? getProfile() : Promise.resolve(null),
+        ]);
+
+        if (optionsResult.status === 'rejected') {
+          throw optionsResult.reason;
+        }
+
+        const data = optionsResult.value;
+        const profile = profileResult.status === 'fulfilled' ? profileResult.value?.data : null;
 
         if (!isMounted) return;
 
@@ -230,19 +328,42 @@ export default function Homepage() {
         );
 
         setCategoryOptions(nextCategoryOptions);
-        setDistanceOptions(
-          data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS
+        setDistanceOptions(normalizeDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS));
+        const nextBudgetRange = data?.budget || { min: 6, max: 100, defaultMin: 6, defaultMax: 15 };
+
+        setBudgetRange(nextBudgetRange);
+
+        const profileCategory = nextCategoryOptions.find((option) =>
+          [...(profile?.favoriteFoodCategories || []), ...(profile?.preferredCuisine || [])]
+            .map(String)
+            .includes(option.id)
+        )?.id;
+
+        setCategory((currentCategory) =>
+          profileCategory ||
+          (nextCategoryOptions.some((option) => option.id === currentCategory)
+            ? currentCategory
+            : nextCategoryOptions[0]?.id || 'noodles')
         );
-        setBudgetRange(data?.budget || { min: 5, max: 100, default: 15 });
 
-        if (!nextCategoryOptions.some((option) => option.id === category)) {
-          setCategory(nextCategoryOptions[0]?.id || 'noodles');
-        }
+        const profileMinBudget = Number(profile?.defaultMinBudget);
+        const profileMaxBudget = Number(profile?.defaultMaxBudget ?? profile?.defaultBudget);
+        const nextMinBudget = Number.isFinite(profileMinBudget)
+          ? profileMinBudget
+          : nextBudgetRange.defaultMin || nextBudgetRange.min || 6;
+        const nextMaxBudget = Number.isFinite(profileMaxBudget)
+          ? profileMaxBudget
+          : nextBudgetRange.defaultMax || nextBudgetRange.default || 15;
+        const safeMinBudget = Math.max(nextBudgetRange.min || 0, Math.min(nextMinBudget, nextBudgetRange.max || 100));
+        const safeMaxBudget = Math.max(safeMinBudget, Math.min(nextMaxBudget, nextBudgetRange.max || 100));
 
-        if (data?.budget?.default) {
-          setBudget(data.budget.default);
+        setMinBudget(safeMinBudget);
+        setMaxBudget(safeMaxBudget);
+
+        if (profile?.defaultDistance) {
+          setDistance(normalizeDistanceValue(profile.defaultDistance, '10'));
         }
-      } catch (loadError) {
+      } catch {
         if (!isMounted) return;
         setError('Recommendations are temporarily unavailable. Please check that the backend server is running, then try again.');
       } finally {
@@ -264,12 +385,17 @@ export default function Homepage() {
     if (lastAppliedContextRef.current === contextKey) return;
     lastAppliedContextRef.current = contextKey;
 
-    const nextBudget = Number(incomingContext.budget);
+    const nextMinBudget = Number(incomingContext.minBudget);
+    const nextMaxBudget = Number(incomingContext.maxBudget ?? incomingContext.budget);
     const nextDistance = normalizeDistanceValue(incomingContext.distance, distance);
     const nextCategory = incomingContext.category || incomingContext.cuisine || category;
 
-    if (Number.isFinite(nextBudget)) {
-      setBudget(nextBudget);
+    if (Number.isFinite(nextMinBudget)) {
+      setMinBudget(nextMinBudget);
+    }
+
+    if (Number.isFinite(nextMaxBudget)) {
+      setMaxBudget(Math.max(nextMaxBudget, Number.isFinite(nextMinBudget) ? nextMinBudget : minBudget));
     }
 
     setDistance(nextDistance);
@@ -277,7 +403,12 @@ export default function Homepage() {
     if (categoryOptions.some((option) => option.id === nextCategory)) {
       setCategory(nextCategory);
     }
-  }, [incomingContext, isOptionsLoading, categoryOptions, category, distance]);
+  }, [incomingContext, isOptionsLoading, categoryOptions, category, distance, minBudget]);
+
+  useEffect(() => {
+    setExcludedOfferIds([]);
+    setRefreshSeed(0);
+  }, [budgetRange.min, budgetRange.max, category, distance, minBudget, maxBudget, userLocation]);
 
   useEffect(() => {
     let isMounted = true;
@@ -285,15 +416,25 @@ export default function Homepage() {
     const loadHomepageOffers = async () => {
       try {
         setIsOffersLoading(true);
-        const data = await getHomepageOffers({ category, budget, distance, userLocation });
+        const data = await getHomepageOffers({
+          category,
+          minBudget,
+          maxBudget,
+          distance,
+          userLocation,
+          excludeIds: excludedOfferIds,
+          refreshSeed,
+        });
 
         if (!isMounted) return;
 
         setCurrentOffers(data?.offers || []);
+        setOffersMeta(data?.meta || null);
         setError('');
-      } catch (loadError) {
+      } catch {
         if (!isMounted) return;
         setCurrentOffers([]);
+        setOffersMeta(null);
         setError('Recommendations are temporarily unavailable. Please try again in a moment.');
       } finally {
         if (isMounted) setIsOffersLoading(false);
@@ -307,7 +448,7 @@ export default function Homepage() {
     return () => {
       isMounted = false;
     };
-  }, [budget, category, distance, isOptionsLoading, userLocation]);
+  }, [category, distance, excludedOfferIds, isOptionsLoading, maxBudget, minBudget, refreshSeed, userLocation]);
 
   const categoryLabel = useMemo(
     () => categoryOptions.find((option) => option.id === category)?.label || category,
@@ -321,54 +462,49 @@ export default function Homepage() {
 
   return (
     <div className="fixed inset-0 flex flex-col md:flex-row w-full overflow-hidden bg-[#fdf5e6]">
-      <div className="absolute inset-0 z-0 pointer-events-none">
-        <img
-          src="/menu-bg.png"
-          className="absolute inset-0 w-full h-full object-cover opacity-90"
-          alt=""
-          aria-hidden="true"
-        />
-      </div>
-
       <Navbar />
 
       <main className="flex-1 flex flex-col relative h-full min-w-0 min-h-0 overflow-hidden z-10">
-        <div className="flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
+        <div className="absolute inset-0 z-0 pointer-events-none">
+          <img
+            src="/menu-bg.png"
+            className="absolute inset-0 w-full h-full object-cover object-[center_top] transition-opacity duration-300 ease-out"
+            style={{ opacity: heroBackgroundOpacity }}
+            alt=""
+            aria-hidden="true"
+          />
+        </div>
+        <div ref={pageScrollerRef} className="mobile-scroll-y flex-1 overflow-y-auto p-5 sm:p-8 md:p-12 custom-scrollbar z-10">
           <div className="max-w-6xl mx-auto pb-4">
-            <section className="mb-8 rounded-[2rem] border border-orange-100/80 bg-white/72 p-6 shadow-[0_24px_70px_-35px_rgba(120,80,30,0.45)] backdrop-blur-xl md:p-8">
-              <p className="mb-3 text-xs font-black uppercase tracking-[0.28em] text-orange-600/80">
-                Forkcast around UoA
+            <section className="mb-5 rounded-[2rem] border border-white/35 bg-white/38 p-5 shadow-[0_18px_55px_-42px_rgba(120,80,30,0.35)] backdrop-blur-[3px] sm:mb-8 sm:p-6 md:p-8">
+              <p className="mb-3 text-[11px] font-black uppercase tracking-[0.22em] text-[#bf4a2a] sm:mb-5 sm:text-xs sm:tracking-[0.28em] md:text-sm">
+                Forkcast &middot; UoA Campus
               </p>
-              <h1 className="max-w-3xl text-4xl font-black leading-tight text-stone-900 md:text-5xl">
-                Find your next meal in seconds.
+              <h1 className="max-w-3xl font-display text-[clamp(3.2rem,14vw,4.7rem)] font-black leading-[0.93] text-[#351207] sm:text-6xl sm:leading-[0.96] md:text-[3.9rem] lg:text-7xl xl:text-8xl">
+                <span className="block whitespace-nowrap">Find your</span>
+                <span className="block whitespace-nowrap">next meal</span>
+                <span className="block whitespace-nowrap italic text-[#c44a28]">in seconds.</span>
               </h1>
-              <p className="mt-4 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">
-                Tell Forkcast your budget, food mood, and walking time. Get grounded recommendations from real menu data.
-              </p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <a href="/chat" className="rounded-2xl bg-orange-600 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-orange-700">
+              <p className="mt-5 max-w-2xl text-sm font-bold leading-6 text-[#6f3d26] sm:mt-8 sm:text-base sm:leading-8 md:text-xl">
+  Budget, food mood, walking time.<br className="hidden sm:block" />
+  Real options from real menus, right now.
+</p>
+              <div className="mt-5 flex flex-wrap items-center gap-4 sm:mt-8 sm:gap-5">
+                <button type="button" onClick={() => navigate('/chat')} className="rounded-full bg-[#c44a28] px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-[#a83c21] sm:px-9 sm:py-4 sm:text-base">
                   Ask Forkcast
-                </a>
-                <a href="#quick-finder" className="rounded-2xl border border-orange-200 bg-orange-50 px-5 py-3 text-sm font-black text-orange-700 transition hover:bg-orange-100">
-                  Try quick decision
+                </button>
+                <a href="#quick-finder" className="border-b-2 border-[#dd7a33] text-sm font-black text-[#dd7a33] transition hover:text-[#bf4a2a] sm:text-base md:text-lg">
+                  Quick decision &rarr;
                 </a>
               </div>
             </section>
 
             <section id="quick-finder" className="mb-6">
-              <div className="mb-4">
-                <h2 className="text-xl md:text-2xl font-bold text-stone-800">
-                  Quick meal decision 👋
-                </h2>
-                <p className="text-sm md:text-base text-stone-500 font-medium mt-1">
-                  Choose your budget, food mood, and walking time. Forkcast will pick nearby options from real menu data.
-                </p>
-              </div>
 
-              <h3 className="text-3xl md:text-4xl text-stone-800 italic leading-tight mb-8 md:mb-10">
-                "I have <span className="text-orange-600 font-bold">${budget}</span>
-                <br className="hidden sm:block" />
-                and want <span className="text-orange-600 font-bold">{categoryLabel}</span>."
+              <h3 className="font-script text-3xl md:text-4xl font-black text-[#351207] italic leading-tight mb-8 md:mb-10 [text-shadow:1.8px_0_0_currentColor]">
+                "I have <span className="mx-1 inline-block text-orange-600 font-bold">${minBudget}-${maxBudget}</span>
+                <br />
+                <span className="sm:inline">and want <span className="mx-1 inline-block text-orange-600 font-bold">{categoryLabel}</span>."</span>
               </h3>
             </section>
 
@@ -384,25 +520,21 @@ export default function Homepage() {
                 {locationStatus !== 'ready' ? (
                   <button
                     type="button"
-                    onClick={async () => {
-                      setLocationStatus('loading');
-                      const result = await getBrowserLocation();
-                      if (isValidLocation(result.location)) {
-                        setUserLocation(result.location);
-                        setLocationStatus('ready');
-                      } else {
-                        setUserLocation(null);
-                        setLocationStatus('unavailable');
-                      }
-                    }}
-                    className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100"
+                    onClick={requestUserLocation}
+                    disabled={locationStatus === 'loading'}
+                    className="rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-orange-700 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    Use my location
+                    {locationStatus === 'loading' ? 'Checking...' : 'Use my location'}
                   </button>
+                ) : null}
+                {locationError ? (
+                  <span className="basis-full rounded-2xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-bold text-amber-800 sm:basis-auto">
+                    {locationError}
+                  </span>
                 ) : null}
               </div>
 
-              <div className="flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-orange-100/90 bg-white/85 p-1.5 shadow-sm backdrop-blur-md">
+              <div className="mobile-scroll-x flex max-w-full items-center gap-2 overflow-x-auto rounded-full border border-orange-100/90 bg-white/85 p-1.5 shadow-sm backdrop-blur-sm md:backdrop-blur-md">
                 <span className="shrink-0 px-2 text-[11px] font-black uppercase tracking-[0.18em] text-stone-400">
                   Sort
                 </span>
@@ -438,50 +570,107 @@ export default function Homepage() {
                 >
                   {getPriceSortLabel(sortMode)}
                 </button>
+                <button
+                  type="button"
+                  onClick={handleRefreshOffers}
+                  disabled={isOffersLoading || currentOffers.length === 0}
+                  className="shrink-0 rounded-full bg-orange-50/80 px-3.5 py-1.5 text-xs font-black text-orange-700 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  title="Refresh recommendations"
+                >
+                  Refresh
+                </button>
               </div>
             </div>
+
+            {sortedOffers.length > 1 ? (
+              <div className="mb-3 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollOffers(-1)}
+                  className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-orange-100 bg-white/90 text-lg font-black text-orange-700 shadow-sm transition hover:bg-orange-50 active:scale-95"
+                  aria-label="Scroll recommendations left"
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollOffers(1)}
+                  className="hidden sm:flex h-10 w-10 items-center justify-center rounded-full border border-orange-100 bg-white/90 text-lg font-black text-orange-700 shadow-sm transition hover:bg-orange-50 active:scale-95"
+                  aria-label="Scroll recommendations right"
+                >
+                  ›
+                </button>
+              </div>
+            ) : null}
 
             {error ? (
               <div role="alert" className="mb-6 text-orange-700 font-bold p-5 bg-orange-50/90 border border-orange-200 rounded-2xl shadow-sm backdrop-blur-sm">
                 {error}
               </div>
             ) : null}
+            {offersMeta?.exhausted && !isOffersLoading ? (
+              <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm font-bold text-amber-800 shadow-sm backdrop-blur-sm">
+                These are the strongest matches for your filters. Try widening the budget, distance, or food type for more variety.
+              </div>
+            ) : null}
 
-            <div className="flex flex-col gap-6 md:gap-8 relative z-10">
+            <div
+              ref={offerScrollerRef}
+              className="recommendation-scroll relative z-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-4 pr-[28vw] [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:gap-5 sm:pr-[24vw] md:gap-6 md:pr-[20vw] lg:pr-0"
+              aria-label="Homepage recommendations"
+            >
+              {sortedOffers.length > 1 && !isOffersLoading ? (
+                <div className="pointer-events-none sticky right-3 top-8 z-20 order-last hidden h-10 shrink-0 items-center gap-1.5 rounded-full border border-orange-200 bg-orange-50/95 px-3 text-xs font-black text-orange-700 shadow-md backdrop-blur-sm sm:flex lg:hidden">
+                  Swipe
+                  <span aria-hidden="true">→</span>
+                </div>
+              ) : null}
               {isOffersLoading ? (
-                Array.from({ length: 3 }).map((_, index) => (
-                  <div
-                    key={index}
-                    className="h-96 animate-pulse rounded-[28px] bg-white/80 shadow-sm"
+                <div
+                  role="status"
+                  aria-label="Loading homepage recommendations"
+                  className="flex h-96 min-w-[66vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
+                >
+                  <img
+                    src="/loading_image.png"
+                    alt=""
+                    aria-hidden="true"
+                    className="h-20 w-20 animate-spin object-contain opacity-80"
                   />
-                ))
+                </div>
               ) : currentOffers.length > 0 ? (
                 sortedOffers.map((offer) => (
-                  <RecommendationCard
+                  <div
                     key={offer.id}
-                    id={offer.menuId || offer.id}
-                    dish={offer.name}
-                    title={offer.name}
-                    reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
-                    fullReason={offer.suggestion}
-                    priceInfo={buildPriceInfo(offer)}
-                    heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
-                    heroImageKey={offer.imageGroupKey || offer.image_group_key}
-                    body={offer.suggestion}
-                    distanceLabel={offer.distanceLabel || offer.distance}
-                    distanceMinutes={offer.distanceMinutes}
-                    restaurants={buildRestaurants(offer).map((restaurant) => ({
-                      ...restaurant,
-                      distanceLabel: offer.distanceLabel || offer.distance,
-                      distanceMinutes: offer.distanceMinutes,
-                    }))}
-                    isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
-                    isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
-                    onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
-                  />
+                    className="min-w-[66vw] snap-start sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
+                  >
+                    <RecommendationCard
+                      id={offer.menuId || offer.id}
+                      dish={offer.name}
+                      title={offer.name}
+                      reasonTags={offer.reasonTags || [offer.categoryLabel].filter(Boolean)}
+                      fullReason={offer.suggestion}
+                      priceInfo={buildPriceInfo(offer)}
+                      heroImage={offer.imageUrl || FOOD_CARD_BACKGROUND_SRC}
+                      heroImageKey={offer.imageGroupKey || offer.image_group_key}
+                      body={offer.suggestion}
+                      distanceLabel={offer.distanceLabel || offer.distance}
+                      distanceMinutes={offer.distanceMinutes}
+                      restaurants={buildRestaurants(offer).map((restaurant) => ({
+                        ...restaurant,
+                        distanceLabel: offer.distanceLabel || offer.distance,
+                        distanceMinutes: offer.distanceMinutes,
+                      }))}
+                      isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
+                      isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
+                      onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
+                      showFeedbackButtons
+                      feedbackPage="homepage"
+                    />
+                  </div>
                 ))
               ) : (
-                <div className="text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
+                <div className="min-w-full text-orange-700 font-bold p-8 md:p-10 bg-orange-50/90 border border-orange-200 rounded-2xl md:rounded-3xl shadow-sm text-center backdrop-blur-sm transition-all">
                   <span className="text-2xl md:text-3xl block mb-2 md:mb-3">🥺</span>
                   No perfect match yet. Try a higher budget, longer walking time, or another food type.
                 </div>
@@ -490,10 +679,14 @@ export default function Homepage() {
           </div>
         </div>
 
-        <div className="shrink-0 w-full p-4 pb-8 md:p-8 bg-white/85 backdrop-blur-2xl border-t border-orange-100/80 shadow-[0_-20px_50px_rgba(249,115,22,0.1)] z-50">
+        <div className="shrink-0 w-full p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] sm:p-4 sm:pb-5 md:p-8 bg-[#fff7e7]/70 md:bg-[#fff7e7]/58 backdrop-blur-[2px] md:backdrop-blur-[3px] border-t border-[#d8a062]/28 shadow-sm md:shadow-[0_-18px_48px_-36px_rgba(111,61,38,0.45)] z-50">
           <QuickDecisionBar
-            budget={budget}
-            setBudget={setBudget}
+            budget={maxBudget}
+            setBudget={setMaxBudget}
+            minBudget={minBudget}
+            setMinBudget={handleMinBudgetChange}
+            maxBudget={maxBudget}
+            setMaxBudget={handleMaxBudgetChange}
             category={category}
             setCategory={setCategory}
             distance={distance}

@@ -22,6 +22,19 @@ import {
 import { isLoggedIn } from '../utils/auth.js';
 import { useToast } from '../hooks/useToast.js';
 
+const formatWalkingTime = (value) => {
+  const rawValue = String(value ?? '').toLowerCase();
+  const numeric = Number.parseFloat(rawValue.replace(/[^\d.]/g, ''));
+  if (!Number.isFinite(numeric) || numeric <= 0) return '';
+
+  const minutes = rawValue.includes('km')
+    ? Math.round((numeric * 1000) / 100)
+    : numeric > 60
+      ? Math.round(numeric / 100)
+      : Math.round(numeric);
+  return `${Math.max(1, minutes)} min walk`;
+};
+
 const normalizeFavoriteItem = (item) => {
   const menu = item?.menu || null;
   const restaurant = menu?.restaurant || null;
@@ -30,6 +43,7 @@ const normalizeFavoriteItem = (item) => {
   const menuId = menu?._id || null;
   const restaurantName = restaurant?.name || '';
   const distanceFromCampus = restaurant?.location?.distanceFromCampus ?? null;
+  const walkingTimeLabel = formatWalkingTime(distanceFromCampus);
 
   const lowerSource = String(menuName).toLowerCase();
   let cuisine = 'Other';
@@ -51,9 +65,7 @@ const normalizeFavoriteItem = (item) => {
     restaurantName ? `Restaurant: ${restaurantName}` : null,
     menu?.price != null ? `Price: $${Number(menu.price).toFixed(2)}` : null,
     menu?.rating != null ? `Rating: ${menu.rating}` : null,
-    distanceFromCampus != null
-      ? `Distance from campus: ${distanceFromCampus}`
-      : null,
+    walkingTimeLabel ? `Walking time: ${walkingTimeLabel}` : null,
   ].filter(Boolean);
 
   return {
@@ -86,16 +98,12 @@ const normalizeFavoriteItem = (item) => {
             name: restaurantName,
             mapUrl: '#',
             type: 'restaurant',
-            distanceLabel:
-              distanceFromCampus != null
-                ? `${distanceFromCampus} from campus`
-                : null,
+            distanceLabel: walkingTimeLabel || null,
           },
         ]
       : [],
     restaurantName: restaurantName || 'Campus food spot',
-    distanceLabel:
-      distanceFromCampus != null ? `${distanceFromCampus} from campus` : '',
+    distanceLabel: walkingTimeLabel,
     cuisine,
     savedAt: item?.savedAt || null,
     rating: menu?.rating ?? null,
@@ -104,16 +112,18 @@ const normalizeFavoriteItem = (item) => {
 };
 
 const StatCard = ({ icon: Icon, label, value, accent = 'text-orange-500' }) => (
-  <div className="rounded-[1.75rem] border border-orange-100/70 bg-white/80 p-5 shadow-sm backdrop-blur-xl">
+  <div className="relative overflow-hidden rounded-[2.4rem] rounded-br-[5rem] border border-orange-100/70 bg-[#fffdf8]/86 p-6 shadow-[0_16px_40px_rgba(93,64,55,0.08)] backdrop-blur-xl transition hover:-translate-y-0.5 hover:shadow-[0_22px_52px_rgba(93,64,55,0.12)]">
+    <span className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-orange-200/60" />
+    <span className="pointer-events-none absolute bottom-0 right-0 h-16 w-24 rounded-tl-full bg-stone-200/70" />
     <div
-      className={`mb-3 inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-orange-50 ${accent}`}
+      className={`relative mb-5 inline-flex h-12 w-12 items-center justify-center rounded-[1.35rem] rounded-br-[2rem] bg-orange-50 ${accent}`}
     >
       <Icon size={21} />
     </div>
-    <div className="text-4xl font-black tracking-tight text-stone-900">
+    <div className="font-rounded relative text-4xl font-bold leading-none text-stone-900 drop-shadow-[0_1px_0_rgba(255,255,255,0.9)] md:text-5xl">
       {value}
     </div>
-    <div className="mt-1 text-xs font-black uppercase tracking-[0.22em] text-stone-400">
+    <div className="relative mt-3 text-xs font-black uppercase tracking-[0.22em] text-stone-400">
       {label}
     </div>
   </div>

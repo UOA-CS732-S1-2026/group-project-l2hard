@@ -1,6 +1,9 @@
+import mongoose from 'mongoose';
 import Feedback from '../models/Feedback.model.js';
 import Menu from '../models/Menu.model.js';
 import Restaurant from '../models/Restaurant.model.js';
+
+const FEEDBACK_STATUSES = ['new', 'reviewed', 'resolved', 'ignored'];
 
 const successResponse = (res, data, msg = 'success', code = 200) =>
   res.status(code).json({ code, msg, data });
@@ -29,17 +32,112 @@ const normalizeRestaurantPayload = (payload = {}) => ({
   isAvailable: payload.isAvailable !== false,
 });
 
+const normalizeMenuPayload = (payload = {}) => ({
+  restaurantId: payload.restaurantId,
+  name: payload.name,
+  category: payload.category || 'general',
+  price: Number(payload.price || 0),
+  rating: Number(payload.rating || 3),
+  isAvailable: payload.isAvailable !== false,
+  normalizedCategory: payload.normalizedCategory || null,
+  primaryDishType: payload.primaryDishType || null,
+  dishTypes: payload.dishTypes || [],
+  proteinTags: payload.proteinTags || [],
+  cuisineTags: payload.cuisineTags || [],
+  mealTags: payload.mealTags || [],
+});
+
+const ensureRestaurantExists = async (restaurantId) => {
+  if (!restaurantId) {
+    return { error: 'restaurantId is required', code: 400 };
+  }
+
+  if (!mongoose.Types.ObjectId.isValid(restaurantId)) {
+    return { error: 'Invalid restaurantId format', code: 400 };
+  }
+
+  const restaurant = await Restaurant.findById(restaurantId).select('_id').lean();
+  if (!restaurant) {
+    return { error: 'Restaurant not found', code: 404 };
+  }
+
+  return { restaurant };
+};
+
+const normalizeStatusKey = (status) => {
+  const key = String(status || '').trim().toLowerCase();
+  return FEEDBACK_STATUSES.includes(key) ? key : 'new';
+};
+
+const getMenuGroupLabel = (menu = {}) => {
+  const dishType = Array.isArray(menu.dishTypes) ? menu.dishTypes.find(Boolean) : '';
+  const label = menu.normalizedCategory || menu.category || menu.primaryDishType || dishType || 'Uncategorized';
+  return String(label).trim().toLowerCase() || 'uncategorized';
+};
+
 export const getAdminDashboard = async (req, res) => {
   try {
-    const [restaurantCount, menuCount, feedbackCount, newFeedbackCount, unavailableMenuCount] = await Promise.all([
+    const [
+      restaurantCount,
+      menuCount,
+      feedbackCount,
+      newFeedbackCount,
+      unavailableMenuCount,
+      recentNewFeedback,
+      unavailableMenus,
+      feedbackStatusRows,
+      menuGroupSourceRows,
+    ] = await Promise.all([
       Restaurant.countDocuments(),
       Menu.countDocuments(),
       Feedback.countDocuments(),
       Feedback.countDocuments({ status: 'new' }),
       Menu.countDocuments({ isAvailable: false }),
+      Feedback.find({ status: 'new' })
+        .populate('userId', 'username email')
+        .sort({ createdAt: -1 })
+        .limit(3)
+        .lean(),
+      Menu.find({ isAvailable: false })
+        .populate('restaurantId', 'name')
+        .sort({ updatedAt: -1 })
+        .limit(3)
+        .lean(),
+      Feedback.find().select('status').lean(),
+      Menu.find().select('normalizedCategory category primaryDishType dishTypes').lean(),
     ]);
 
-    return successResponse(res, { restaurantCount, menuCount, feedbackCount, newFeedbackCount, unavailableMenuCount });
+    const feedbackStatusCounts = FEEDBACK_STATUSES.reduce((counts, status) => ({ ...counts, [status]: 0 }), {});
+    feedbackStatusRows.forEach((item) => {
+      const status = normalizeStatusKey(item.status);
+      feedbackStatusCounts[status] += 1;
+    });
+
+    const menuGroupCounts = new Map();
+    menuGroupSourceRows.forEach((menu) => {
+      const label = getMenuGroupLabel(menu);
+      menuGroupCounts.set(label, (menuGroupCounts.get(label) || 0) + 1);
+    });
+    const topMenuGroups = [...menuGroupCounts.entries()]
+      .sort((first, second) => second[1] - first[1])
+      .slice(0, 4)
+      .map(([label, count]) => ({
+        label,
+        count,
+        percentage: menuCount ? Math.round((count / menuCount) * 100) : 0,
+      }));
+
+    return successResponse(res, {
+      restaurantCount,
+      menuCount,
+      feedbackCount,
+      newFeedbackCount,
+      unavailableMenuCount,
+      recentNewFeedback,
+      unavailableMenus,
+      feedbackStatusCounts,
+      topMenuGroups,
+    });
   } catch (error) {
     return errorResponse(res, error.message, 500);
   }
@@ -47,8 +145,19 @@ export const getAdminDashboard = async (req, res) => {
 
 export const listAdminRestaurants = async (req, res) => {
   try {
-    const restaurants = await Restaurant.find().sort({ updatedAt: -1 }).lean();
-    return successResponse(res, restaurants);
+    const [restaurants, menuCountRows] = await Promise.all([
+      Restaurant.find().sort({ updatedAt: -1 }).lean(),
+      Menu.aggregate([
+        { $group: { _id: '$restaurantId', count: { $sum: 1 } } },
+      ]),
+    ]);
+    const menuCounts = new Map(menuCountRows.map((row) => [String(row._id), row.count]));
+    const restaurantsWithMenuCounts = restaurants.map((restaurant) => ({
+      ...restaurant,
+      menuCount: menuCounts.get(String(restaurant._id)) || 0,
+    }));
+
+    return successResponse(res, restaurantsWithMenuCounts);
   } catch (error) {
     return errorResponse(res, error.message, 500);
   }
@@ -98,21 +207,12 @@ export const listAdminMenus = async (req, res) => {
 
 export const createAdminMenu = async (req, res) => {
   try {
-    const menu = await Menu.create({
-      restaurantId: req.body.restaurantId,
-      name: req.body.name,
-      category: req.body.category || 'general',
-      price: Number(req.body.price || 0),
-      rating: Number(req.body.rating || 3),
-      isAvailable: req.body.isAvailable !== false,
-      normalizedCategory: req.body.normalizedCategory || null,
-      primaryDishType: req.body.primaryDishType || null,
-      dishTypes: req.body.dishTypes || [],
-      proteinTags: req.body.proteinTags || [],
-      cuisineTags: req.body.cuisineTags || [],
-      mealTags: req.body.mealTags || [],
-    });
-    return successResponse(res, menu, 'Menu created successfully', 201);
+    const restaurantCheck = await ensureRestaurantExists(req.body.restaurantId);
+    if (restaurantCheck.error) return errorResponse(res, restaurantCheck.error, restaurantCheck.code);
+
+    const menu = await Menu.create(normalizeMenuPayload(req.body));
+    const populatedMenu = await menu.populate('restaurantId', 'name');
+    return successResponse(res, populatedMenu, 'Menu created successfully', 201);
   } catch (error) {
     return errorResponse(res, error.message, error.name === 'ValidationError' ? 400 : 500);
   }
@@ -120,7 +220,12 @@ export const createAdminMenu = async (req, res) => {
 
 export const updateAdminMenu = async (req, res) => {
   try {
-    const menu = await Menu.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const payload = normalizeMenuPayload(req.body);
+    const restaurantCheck = await ensureRestaurantExists(payload.restaurantId);
+    if (restaurantCheck.error) return errorResponse(res, restaurantCheck.error, restaurantCheck.code);
+
+    const menu = await Menu.findByIdAndUpdate(req.params.id, payload, { new: true, runValidators: true })
+      .populate('restaurantId', 'name');
     if (!menu) return errorResponse(res, 'Menu not found', 404);
     return successResponse(res, menu, 'Menu updated successfully');
   } catch (error) {
@@ -138,9 +243,21 @@ export const disableAdminMenu = async (req, res) => {
   }
 };
 
+const FEEDBACK_SORTS = {
+  newest: { createdAt: -1 },
+  oldest: { createdAt: 1 },
+  rating_high: { rating: -1, createdAt: -1 },
+  rating_low: { rating: 1, createdAt: -1 },
+};
+
 export const listAdminFeedback = async (req, res) => {
   try {
-    const feedback = await Feedback.find().populate('userId', 'username email').sort({ createdAt: -1 }).limit(200).lean();
+    const status = String(req.query.status || 'all');
+    const sortKey = String(req.query.sort || 'newest');
+    const query = FEEDBACK_STATUSES.includes(status) ? { status } : {};
+    const sort = FEEDBACK_SORTS[sortKey] || FEEDBACK_SORTS.newest;
+
+    const feedback = await Feedback.find(query).populate('userId', 'username email').sort(sort).limit(200).lean();
     return successResponse(res, feedback);
   } catch (error) {
     return errorResponse(res, error.message, 500);
@@ -149,11 +266,19 @@ export const listAdminFeedback = async (req, res) => {
 
 export const updateAdminFeedbackStatus = async (req, res) => {
   try {
+    const status = String(req.body.status || '').trim();
+    if (!FEEDBACK_STATUSES.includes(status) || status === 'new') {
+      return errorResponse(res, 'Invalid feedback status', 400);
+    }
+
+    const update = { status };
+    if (typeof req.body.adminNote === 'string') update.adminNote = req.body.adminNote;
+
     const feedback = await Feedback.findByIdAndUpdate(
       req.params.id,
-      { status: req.body.status, adminNote: req.body.adminNote ?? undefined },
+      update,
       { new: true, runValidators: true }
-    );
+    ).populate('userId', 'username email');
     if (!feedback) return errorResponse(res, 'Feedback not found', 404);
     return successResponse(res, feedback, 'Feedback updated successfully');
   } catch (error) {

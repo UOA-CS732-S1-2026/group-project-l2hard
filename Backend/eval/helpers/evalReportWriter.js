@@ -2,6 +2,7 @@ import fs from 'fs/promises';
 import path from 'path';
 
 const formatDimensionLine = (label, value) => `- ${label}: ${Number(value || 0).toFixed(2)}`;
+const formatRateLine = (label, value) => `- ${label}: ${(Number(value || 0) * 100).toFixed(1)}%`;
 
 export const writeEvalReports = async ({
   report,
@@ -24,6 +25,18 @@ export const writeEvalReports = async ({
     formatDimensionLine('Overall average', report.averages.overall),
     '',
     `- Cases run: ${report.caseResults.length}`,
+    '',
+    '## Retrieval Robustness',
+    `- Evaluated recommendations: ${report.retrievalMetrics?.evaluatedCount || 0}`,
+    `- True positives: ${report.retrievalMetrics?.truePositiveCount || 0}`,
+    `- False positives: ${report.retrievalMetrics?.falsePositiveCount || 0}`,
+    `- False negatives: ${report.retrievalMetrics?.falseNegativeCount || 0}`,
+    `- Top-1 false positives: ${report.retrievalMetrics?.top1FalsePositive || 0}`,
+    formatRateLine('Precision', report.retrievalMetrics?.precision),
+    formatRateLine('Recall', report.retrievalMetrics?.recall),
+    formatRateLine('False positive rate', report.retrievalMetrics?.falsePositiveRate),
+    formatRateLine('False negative rate', report.retrievalMetrics?.falseNegativeRate),
+    formatRateLine('Top-1 false positive rate', report.retrievalMetrics?.top1FalsePositiveRate),
     '',
     '## Weak cases',
     ...(weakCases.length

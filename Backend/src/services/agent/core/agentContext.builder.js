@@ -6,6 +6,7 @@ export const buildAgentContextFromRequest = ({ req, dataset } = {}) => ({
   debug: req?.query?.debug === 'true' || req?.body?.debug === true,
   returnEvalArtifacts: req?.query?.eval === 'true' || req?.body?.returnEvalArtifacts === true,
   userLocation: parseUserLocationFromRequest(req),
+  preferenceProfile: req?.preferenceProfile || null,
   sessionId: req?.body?.sessionId || req?.body?.conversationId || null,
-  userId: req?.user?._id || req?.user?.id || req?.body?.userId || null,
+  userId: req?.user?._id || req?.user?.id || null,
 });

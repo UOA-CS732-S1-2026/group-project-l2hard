@@ -4,7 +4,7 @@ export const scoreFinalUsefulness = ({ caseItem, response }) => {
   const style = caseItem.expected_conversation_style;
   const notes = [];
 
-  if (style === 'clarification' || style === 'comparison') {
+  if (style === 'clarification' || style === 'comparison' || style === 'explanation') {
     const score = replyText || response?.follow_up_question ? 2 : 0;
     notes.push(score === 2 ? 'The turn still helps the user continue the task.' : 'The turn does not give the user a useful next step.');
     return { score, label: ['weak', 'mixed', 'strong'][score], notes };
@@ -19,9 +19,10 @@ export const scoreFinalUsefulness = ({ caseItem, response }) => {
   }
 
   const wantsCombo = caseItem.case_id.includes('combo') || caseItem.latest_user_input.toLowerCase().includes(' and ');
+  const hasComboCard = recommendations.some((item) => item?.recommendationType === 'combo' || item?.price_breakdown?.isCombo);
   let score = 1;
 
-  if (wantsCombo && recommendations.length >= 2) {
+  if (wantsCombo && (recommendations.length >= 2 || hasComboCard)) {
     score = 2;
     notes.push('The final output gives the user a fuller decision-ready result.');
   } else if (!wantsCombo && recommendations.length >= 1 && replyText) {

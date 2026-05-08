@@ -1,6 +1,7 @@
+import { normalizeNoisyMenuText } from './slotMatcher.service.js';
+
 const normalizeText = (value = '') =>
-  String(value || '')
-    .toLowerCase()
+  normalizeNoisyMenuText(value)
     .replace(/&/g, ' and ')
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -14,6 +15,10 @@ const META_FOLLOWUP_PHRASES = [
   'why this',
   'why that',
   'why this one',
+  'why the first one',
+  'why first one',
+  'why option one',
+  'why option 1',
   'why recommend',
   'why did you',
   'what is the reason',
@@ -84,7 +89,7 @@ export const classifyTurnBehavior = ({ latestMessage = '', conversationContext =
   if (
     includesAny(latest, CORRECTION_PHRASES) ||
     /^(no|nah|not really|nope)\b/i.test(latestMessage) ||
-    /\b(no|without)\s+(drink|drinks|coffee|tea|bubble tea|boba|milk tea|food|meat|beef|pork|chicken|spicy)\b/i.test(latestMessage)
+    /\b(no|not|without)\s+(drink|drinks|coffee|tea|bubble tea|boba|milk tea|food|meat|beef|pork|chicken|spicy)\b/i.test(latestMessage)
   ) {
     return 'correction_request';
   }

@@ -2,6 +2,7 @@ import express from 'express';
 import mongoose from 'mongoose';
 import { optionalProtect } from '../middleware/auth.middleware.js';
 import Conversation from '../models/Conversation.model.js';
+import UserProfile from '../models/UserProfile.model.js';
 import { loadDataset } from '../services/dataset.service.js';
 import { generateConversationTitle } from '../services/forkcast-ai.service.js';
 import { buildAgentContextFromRequest, runForkcastAgent } from '../services/agent/index.js';
@@ -9,6 +10,31 @@ import { buildAgentContextFromRequest, runForkcastAgent } from '../services/agen
 const router = express.Router();
 
 const isObjectId = (value) => mongoose.Types.ObjectId.isValid(String(value || ''));
+
+const normalizeDistanceMinutes = (value) => {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return null;
+  const minutes = numeric > 60 ? Math.round(numeric / 100) : Math.round(numeric);
+  return Math.max(5, Math.min(30, minutes));
+};
+
+const getPreferenceProfile = async (userId) => {
+  if (!userId) return null;
+  const profile = await UserProfile.findOne({ userId }).lean();
+  if (!profile) return null;
+
+  return {
+    preferredCuisine: profile.preferredCuisine || [],
+    defaultBudget: profile.defaultBudget ?? null,
+    defaultMinBudget: profile.defaultMinBudget ?? null,
+    defaultMaxBudget: profile.defaultMaxBudget ?? profile.defaultBudget ?? null,
+    defaultDistance: normalizeDistanceMinutes(profile.defaultDistance),
+    favoriteFoodCategories: profile.favoriteFoodCategories || [],
+    dislikedItems: profile.dislikedItems || [],
+    preferredDrinks: profile.preferredDrinks || [],
+    preferredModifiers: profile.preferredModifiers || [],
+  };
+};
 
 const validateConversationOwnership = async (req, res, next) => {
   const conversationId = req.body?.conversationId;
@@ -35,7 +61,11 @@ router.post('/chat', optionalProtect, validateConversationOwnership, async (req,
       return res.status(400).json({ error: 'No chat messages were provided.' });
     }
 
-    const dataset = await loadDataset();
+    const [dataset, preferenceProfile] = await Promise.all([
+      loadDataset(),
+      getPreferenceProfile(req.user?._id),
+    ]);
+    req.preferenceProfile = preferenceProfile;
     const agentContext = buildAgentContextFromRequest({ req, dataset });
     const response = await runForkcastAgent(agentContext);
 

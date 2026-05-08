@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Feedback from '../models/Feedback.model.js';
 
 const successResponse = (res, data, msg = 'success', code = 200) =>
@@ -5,6 +6,12 @@ const successResponse = (res, data, msg = 'success', code = 200) =>
 
 const errorResponse = (res, msg, code = 400) =>
   res.status(code).json({ code, msg, data: null });
+
+const toOptionalObjectId = (value) => {
+  if (!value) return null;
+  const stringValue = String(value);
+  return mongoose.Types.ObjectId.isValid(stringValue) ? stringValue : null;
+};
 
 export const createFeedback = async (req, res) => {
   try {
@@ -20,8 +27,8 @@ export const createFeedback = async (req, res) => {
       rating: Number(req.body?.rating) || 4,
       message,
       page: req.body?.page || 'feedback',
-      relatedConversationId: req.body?.relatedConversationId || null,
-      relatedMenuId: req.body?.relatedMenuId || null,
+      relatedConversationId: toOptionalObjectId(req.body?.relatedConversationId),
+      relatedMenuId: toOptionalObjectId(req.body?.relatedMenuId),
     });
 
     return successResponse(res, feedback, 'Feedback submitted successfully', 201);

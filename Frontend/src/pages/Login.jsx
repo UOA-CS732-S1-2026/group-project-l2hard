@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { User, Lock, ArrowLeft } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import { loginWithPassword, loginWithGoogle } from '../services/authApi.js';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../hooks/useAuth.js';
 
 const Login = () => {
   const navigate = useNavigate();
@@ -100,7 +100,7 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-body relative overflow-hidden">
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
           src="/menu-bg.png"
@@ -122,10 +122,10 @@ const Login = () => {
             <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white text-2xl shadow-inner">
               🍜
             </div>
-            <span className="text-3xl font-bold tracking-tight text-white">Forkcast</span>
+            <span className="font-brand text-3xl font-bold text-white">Forkcast</span>
           </div>
           <div className="relative z-10 mb-10">
-            <h2 className="text-5xl font-extrabold text-white leading-tight tracking-tight mb-4">
+            <h2 className="font-brand text-5xl font-extrabold text-white leading-tight mb-4">
               Welcome <span className="text-orange-400">Back</span>
             </h2>
             <p className="text-white/80 text-lg max-w-md">
@@ -144,7 +144,7 @@ const Login = () => {
               Back to Home
             </Link>
 
-            <h1 className="text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight mb-2 lg:mb-3">
+            <h1 className="font-brand text-3xl lg:text-4xl font-extrabold text-stone-900 mb-2 lg:mb-3">
               Sign In
             </h1>
             <p className="text-sm lg:text-base text-stone-600 mb-8 lg:mb-10">
@@ -185,13 +185,12 @@ const Login = () => {
                   <label htmlFor="login-password" className="block text-sm font-bold text-stone-700">
                     Password
                   </label>
-                  <a
-                    href="#"
-                    aria-label="Password reset is not available yet"
+                  <Link
+                    to="/forgot-password"
                     className="text-xs text-orange-600 font-semibold hover:text-orange-700"
                   >
                     Forgot?
-                  </a>
+                  </Link>
                 </div>
                 <div className="relative group">
                   <Lock

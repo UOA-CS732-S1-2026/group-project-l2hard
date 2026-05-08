@@ -32,7 +32,7 @@ export default function PageChatSidebar({
 
     const confirmed = window.confirm(
       loggedIn
-        ? 'Delete all synced chats from your account? This cannot be undone.'
+        ? 'Delete all saved chats from your account? This cannot be undone.'
         : 'Clear all local recent chats? This cannot be undone.'
     );
 
@@ -79,7 +79,7 @@ export default function PageChatSidebar({
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#8d6e63] text-xl text-white shadow-md">
             🍜
           </div>
-          <span className="text-3xl font-black tracking-tight text-[#4e342e] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)] [text-shadow:0_2px_0_rgba(255,255,255,0.55),0_5px_10px_rgba(78,52,46,0.28)]">
+          <span className="font-brand text-3xl font-black tracking-tight text-[#4e342e] drop-shadow-[0_1px_0_rgba(255,255,255,0.7)] [text-shadow:0_2px_0_rgba(255,255,255,0.55),0_5px_10px_rgba(78,52,46,0.28)]">
             Forkcast
           </span>
           <button
@@ -120,7 +120,7 @@ export default function PageChatSidebar({
 
 
           <div className="mb-3 rounded-2xl border border-white/60 bg-white/45 px-3 py-2 text-[11px] font-semibold text-stone-500">
-            {loggedIn ? 'Synced to your MongoDB account history.' : 'Local only. Login to save chats.'}
+            {loggedIn ? 'Saved to your account history.' : 'Local only. Login to save chats.'}
           </div>
 
           <ul className="space-y-1">

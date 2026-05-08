@@ -4,7 +4,19 @@ import { deriveRestaurantMetadata, normalizeMenuMetadata } from './normalization
 import { attachMenuImage } from './menuImage.service.js';
 import { attachMajorCategory } from './menuCategory.service.js';
 
-export const loadDataset = async () => {
+const DATASET_CACHE_TTL_MS = 5 * 60 * 1000;
+
+let datasetCache = null;
+let datasetCacheExpiresAt = 0;
+let datasetCachePromise = null;
+
+export const clearDatasetCache = () => {
+  datasetCache = null;
+  datasetCacheExpiresAt = 0;
+  datasetCachePromise = null;
+};
+
+const buildDataset = async () => {
   const [restaurantData, menuData] = await Promise.all([
     Restaurant.find({ isAvailable: true }).lean(),
     Menu.find({ isAvailable: true }).lean(),
@@ -85,6 +97,30 @@ export const loadDataset = async () => {
     availableRestaurants,
     availableMenuItems,
   };
+};
+
+export const loadDataset = async ({ forceRefresh = false } = {}) => {
+  const now = Date.now();
+
+  if (!forceRefresh && datasetCache && now < datasetCacheExpiresAt) {
+    return datasetCache;
+  }
+
+  if (!forceRefresh && datasetCachePromise) {
+    return datasetCachePromise;
+  }
+
+  datasetCachePromise = buildDataset()
+    .then((dataset) => {
+      datasetCache = dataset;
+      datasetCacheExpiresAt = Date.now() + DATASET_CACHE_TTL_MS;
+      return dataset;
+    })
+    .finally(() => {
+      datasetCachePromise = null;
+    });
+
+  return datasetCachePromise;
 };
 
 const countIntentSignals = [
