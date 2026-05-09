@@ -3,6 +3,7 @@ import {
   formatMinutesUntilClose,
   getOpenOnArrivalStatus,
   getRestaurantOpeningStatus,
+  getRestaurantOpeningStatusAtLocalTime,
 } from '../../openingHours.service.js';
 
 const DEFAULT_MINIMUM_VISIT_MINUTES = Number(process.env.FORKCAST_MIN_VISIT_BUFFER_MINUTES || 10);
@@ -12,6 +13,14 @@ const normalizeText = (value = '') => String(value || '').toLowerCase().replace(
 const toArray = (value) => Array.isArray(value) ? value : [];
 
 const formatTime = (value) => value || 'unknown time';
+const hasTargetOpeningTime = (query = {}) => Boolean(query.targetOpeningTime || query.openAfterTime);
+const getTargetOpeningTime = (query = {}) => query.targetOpeningTime || query.openAfterTime || null;
+const formatOpeningIntentLabel = (query = {}) => {
+  const targetTime = getTargetOpeningTime(query);
+  if (!targetTime) return 'now';
+  if (query.openingTimeDetails?.mode === 'after' || query.openAfterTime) return `after ${targetTime}`;
+  return `at ${targetTime}`;
+};
 const formatDistance = (distanceInfo = {}) => {
   if (distanceInfo.distanceMinutes == null) return 'distance unknown';
   return `${distanceInfo.distanceMinutes} min walk`;
@@ -61,14 +70,25 @@ const buildStatusRows = ({ restaurants = [], query = {}, userLocation = null }) 
   return sourceRestaurants
   .filter((restaurant) => restaurantMatchesQuery(restaurant, query))
   .map((restaurant) => {
-    const openingStatus = restaurant.openingStatus || getRestaurantOpeningStatus(restaurant);
+    const targetTime = getTargetOpeningTime(query);
+    const openingStatus = targetTime
+      ? getRestaurantOpeningStatusAtLocalTime(restaurant, { time: targetTime })
+      : (restaurant.openingStatus || getRestaurantOpeningStatus(restaurant));
     const distanceInfo = buildDistanceInfo({ userLocation, restaurant });
     const travelMinutes = query.maxWalkingMinutes ?? distanceInfo.distanceMinutes ?? null;
-    const arrivalStatus = getOpenOnArrivalStatus({
-      restaurant: { ...restaurant, openingStatus },
-      travelMinutes,
-      minimumVisitMinutes: DEFAULT_MINIMUM_VISIT_MINUTES,
-    });
+    const arrivalStatus = targetTime
+      ? {
+        isOpenOnArrival: openingStatus.isOpenNow === true,
+        reason: openingStatus.isOpenNow ? 'open_at_target_time' : 'closed_at_target_time',
+        travelMinutes: Number.isFinite(Number(travelMinutes)) ? Number(travelMinutes) : null,
+        minimumVisitMinutes: DEFAULT_MINIMUM_VISIT_MINUTES,
+        minutesUntilClose: openingStatus.minutesUntilClose ?? null,
+      }
+      : getOpenOnArrivalStatus({
+        restaurant: { ...restaurant, openingStatus },
+        travelMinutes,
+        minimumVisitMinutes: DEFAULT_MINIMUM_VISIT_MINUTES,
+      });
 
     return {
       id: String(restaurant._id),
@@ -94,11 +114,13 @@ const formatOpenRow = (row) => {
   return `- ${row.name}: ${closeText}${suffix}; ${distanceText}.`;
 };
 
-const formatClosedRow = (row) => {
+const formatClosedRow = (row, { targetMode = false } = {}) => {
   const todayHours = row.opensAt && row.openingStatus?.close
     ? `today's listed hours are ${row.opensAt}-${row.openingStatus.close}`
     : 'no valid hours for today';
-  return `- ${row.name}: closed now; ${todayHours}.`;
+  return targetMode
+    ? `- ${row.name}: not listed open at that time; ${todayHours}.`
+    : `- ${row.name}: closed now; ${todayHours}.`;
 };
 
 const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) => {
@@ -119,30 +141,36 @@ const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) 
     .sort((a, b) => String(a.name).localeCompare(String(b.name)));
 
   const currentTime = rows.find((row) => row.openingStatus?.checkedAtLocalTime)?.openingStatus?.checkedAtLocalTime || null;
-  const travelContext = query.maxWalkingMinutes != null
-    ? `I treated your ${query.maxWalkingMinutes} min window as the travel limit and kept a ${DEFAULT_MINIMUM_VISIT_MINUTES} min safety buffer.`
-    : userLocation
-      ? `I used your location and kept a ${DEFAULT_MINIMUM_VISIT_MINUTES} min safety buffer before closing.`
-      : `I kept a ${DEFAULT_MINIMUM_VISIT_MINUTES} min safety buffer before closing. Add your location for stronger arrival checks.`;
+  const travelContext = hasTargetOpeningTime(query)
+    ? (userLocation
+      ? 'I ranked the open options by walking distance when distance data was available.'
+      : 'Add your location for stronger walking-distance ranking.')
+    : query.maxWalkingMinutes != null
+      ? `I treated your ${query.maxWalkingMinutes} min window as the travel limit and kept a ${DEFAULT_MINIMUM_VISIT_MINUTES} min safety buffer.`
+      : userLocation
+        ? `I used your location and kept a ${DEFAULT_MINIMUM_VISIT_MINUTES} min safety buffer before closing.`
+        : `I kept a ${DEFAULT_MINIMUM_VISIT_MINUTES} min safety buffer before closing. Add your location for stronger arrival checks.`;
 
   const lines = [];
-  lines.push(currentTime ? `Checked against Auckland time around ${currentTime}.` : 'Checked against Auckland opening hours.');
+  const intentLabel = formatOpeningIntentLabel(query);
+  lines.push(currentTime ? `Checked Auckland opening hours for ${intentLabel} today.` : 'Checked against Auckland opening hours.');
 
   if (safeRows.length) {
-    lines.push(`Safe to go now${OPEN_ONLY_ENABLED ? ' and eligible for recommendations' : ''}:`);
+    lines.push(`${hasTargetOpeningTime(query) ? `Open ${intentLabel}` : 'Safe to go now'}${OPEN_ONLY_ENABLED && !hasTargetOpeningTime(query) ? ' and eligible for recommendations' : ''}:`);
     lines.push(...safeRows.slice(0, 6).map(formatOpenRow));
   } else {
     lines.push('I cannot find a shop that is safely open long enough from the current data.');
   }
 
-  if (closingTooSoonRows.length) {
+  if (!hasTargetOpeningTime(query) && closingTooSoonRows.length) {
     lines.push('Open now, but too risky because they close soon:');
     lines.push(...closingTooSoonRows.slice(0, 5).map(formatOpenRow));
   }
 
   if (closedRows.length) {
-    lines.push('Closed now:');
-    lines.push(...closedRows.slice(0, 6).map(formatClosedRow));
+    const targetMode = hasTargetOpeningTime(query);
+    lines.push(targetMode ? `Not open ${intentLabel}:` : 'Closed now:');
+    lines.push(...closedRows.slice(0, 6).map((row) => formatClosedRow(row, { targetMode })));
   }
 
   lines.push(travelContext);
@@ -160,8 +188,8 @@ export async function execute(context = {}, plan = {}) {
       reply_text: reply,
       recommendations: [],
       follow_up_question: rows.some((row) => row.isSafeToVisit)
-        ? 'Want me to recommend food only from those safe-to-visit open places?'
-        : 'Want me to check a different food type or a longer walking window?',
+        ? 'Want me to recommend food only from those open places?'
+        : 'Want me to check a different food type, time, or walking window?',
     },
     evalArtifacts: {
       query: plan.query,

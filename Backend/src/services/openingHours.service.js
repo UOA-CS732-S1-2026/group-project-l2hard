@@ -94,18 +94,8 @@ const getMinutesUntilClose = (slot, minutesSinceMidnight, { isPreviousDay = fals
   return Math.max(0, slot.closeMinutes - minutesSinceMidnight);
 };
 
-export const formatMinutesUntilClose = (minutes) => {
-  const value = Number(minutes);
-  if (!Number.isFinite(value)) return null;
-  if (value < 60) return `${Math.max(0, Math.round(value))} min`;
-  const hours = Math.floor(value / 60);
-  const remainingMinutes = Math.round(value % 60);
-  return remainingMinutes ? `${hours} hr ${remainingMinutes} min` : `${hours} hr`;
-};
-
-export const getRestaurantOpeningStatus = (restaurant = {}, { now = new Date(), timezone = DEFAULT_TIMEZONE } = {}) => {
+const buildOpeningStatusForParts = ({ restaurant = {}, day, dayIndex, minutesSinceMidnight, timeLabel } = {}) => {
   const openingHours = Array.isArray(restaurant.openingHours) ? restaurant.openingHours : [];
-  const { day, dayIndex, minutesSinceMidnight, timeLabel } = getZonedParts(now, timezone);
   const previousDay = DAY_KEYS[(dayIndex + 6) % 7];
   const todaySlot = getSlotForDay(openingHours, day);
   const previousSlot = getSlotForDay(openingHours, previousDay);
@@ -149,6 +139,39 @@ export const getRestaurantOpeningStatus = (restaurant = {}, { now = new Date(), 
     minutesUntilClose: null,
     source: todaySlot ? 'today_outside_hours' : 'no_hours_for_today',
   };
+};
+
+const parseClockLabelToMinutes = (value) => parseTimeToMinutes(value);
+
+export const formatMinutesUntilClose = (minutes) => {
+  const value = Number(minutes);
+  if (!Number.isFinite(value)) return null;
+  if (value < 60) return `${Math.max(0, Math.round(value))} min`;
+  const hours = Math.floor(value / 60);
+  const remainingMinutes = Math.round(value % 60);
+  return remainingMinutes ? `${hours} hr ${remainingMinutes} min` : `${hours} hr`;
+};
+
+export const getRestaurantOpeningStatus = (restaurant = {}, { now = new Date(), timezone = DEFAULT_TIMEZONE } = {}) => {
+  const parts = getZonedParts(now, timezone);
+  return buildOpeningStatusForParts({ restaurant, ...parts });
+};
+
+export const getRestaurantOpeningStatusAtLocalTime = (restaurant = {}, { time = null, now = new Date(), timezone = DEFAULT_TIMEZONE } = {}) => {
+  const targetMinutes = parseClockLabelToMinutes(time);
+  const parts = getZonedParts(now, timezone);
+
+  if (targetMinutes === null) {
+    return getRestaurantOpeningStatus(restaurant, { now, timezone });
+  }
+
+  return buildOpeningStatusForParts({
+    restaurant,
+    day: parts.day,
+    dayIndex: parts.dayIndex,
+    minutesSinceMidnight: targetMinutes,
+    timeLabel: time,
+  });
 };
 
 export const attachOpeningStatus = (restaurant = {}, options = {}) => {

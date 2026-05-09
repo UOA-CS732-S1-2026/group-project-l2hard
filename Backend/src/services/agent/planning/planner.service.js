@@ -44,8 +44,8 @@ const summarizeActiveConstraints = (query = {}) => Object.entries({
 const explainActionDecision = ({ query = {}, datasetCountIntent = null, actionType }) => {
   if (actionType === ACTION_TYPES.ACKNOWLEDGE_MESSAGE) return `Detected a short acknowledgement, so ${actionType} responds without making a new recommendation.`;
   if (datasetCountIntent) return `Detected a dataset-count question, so ${actionType} can answer without retrieval.`;
+  if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return `Detected a follow-up explanation request, so ${actionType} reuses prior recommendations and includes closing details when requested.`;
   if (query.openingHoursIntent) return `Detected an opening-hours question, so ${actionType} answers shop status and closing times before recommendation fallback.`;
-  if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return `Detected a follow-up explanation request, so ${actionType} reuses prior recommendations before retrieving again.`;
   if (query.shouldClarify) return `Query parser marked the request as ambiguous, so ${actionType} asks or provides a provisional clarification.`;
   if (query.behaviorType === 'correction_request' || query.isCorrection) return `Detected a correction or negative constraint, so ${actionType} reranks around the corrected request.`;
   if (query.behaviorType === 'exploratory_comparison' || query.isComparison) return `Detected comparison language, so ${actionType} returns comparable options.`;
@@ -58,8 +58,8 @@ const explainActionDecision = ({ query = {}, datasetCountIntent = null, actionTy
 const decideActionType = ({ query, datasetCountIntent }) => {
   if (isAcknowledgementMessage(query.raw || query.normalized)) return ACTION_TYPES.ACKNOWLEDGE_MESSAGE;
   if (datasetCountIntent) return ACTION_TYPES.ANSWER_DATASET_COUNT;
-  if (query.openingHoursIntent) return ACTION_TYPES.ANSWER_OPENING_HOURS;
   if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return ACTION_TYPES.EXPLAIN_RECOMMENDATION;
+  if (query.openingHoursIntent) return ACTION_TYPES.ANSWER_OPENING_HOURS;
   if (query.shouldClarify) return ACTION_TYPES.ASK_CLARIFICATION;
   if (query.behaviorType === 'correction_request' || query.isCorrection) return ACTION_TYPES.HANDLE_CORRECTION;
   if (query.behaviorType === 'exploratory_comparison' || query.isComparison) return ACTION_TYPES.COMPARE_OPTIONS;

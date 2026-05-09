@@ -145,19 +145,56 @@ const extractWalkingTimeDetails = (text = '') => {
   return null;
 };
 
-const hasNearbyLanguage = (text = '') => /\b(near me|nearby|close by|close to me|closest|nearest|around me|near campus|around campus|on campus)\b/i.test(String(text || ''));
+const hasNearbyLanguage = (text = '') => /\b(near me|nearby|close by|close to me|closest|nearest|around me|near campus|around campus|on campus|not too far|too far|walk far|far walk|short walk|don'?t want to walk far|do not want to walk far)\b/i.test(String(text || ''));
+
+const OPENING_TIME_PATTERN = /\b(?:open(?:ed|ing)?|still open|open now|closed?|closes?|closing|closing time|close time|opening hours?|hours?|shut)\b/i;
+
+const normalizeClockTime = ({ hour, minute = 0, meridiem = '' } = {}) => {
+  const rawHour = Number(hour);
+  const rawMinute = Number(minute || 0);
+  if (!Number.isFinite(rawHour) || !Number.isFinite(rawMinute)) return null;
+
+  let normalizedHour = rawHour;
+  const suffix = String(meridiem || '').toLowerCase();
+  if (suffix === 'pm' && normalizedHour < 12) normalizedHour += 12;
+  if (suffix === 'am' && normalizedHour === 12) normalizedHour = 0;
+  if (!suffix && normalizedHour < 7) normalizedHour += 12;
+
+  if (normalizedHour < 0 || normalizedHour > 23 || rawMinute < 0 || rawMinute > 59) return null;
+  return `${String(normalizedHour).padStart(2, '0')}:${String(rawMinute).padStart(2, '0')}`;
+};
+
+const extractOpeningTimeDetails = (text = '') => {
+  const value = String(text || '');
+  const patterns = [
+    { regex: /\bafter\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i, mode: 'after' },
+    { regex: /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i, mode: 'at' },
+    { regex: /\bby\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i, mode: 'by' },
+  ];
+
+  for (const { regex, mode } of patterns) {
+    const match = value.match(regex);
+    if (match) {
+      const time = normalizeClockTime({ hour: match[1], minute: match[2] || 0, meridiem: match[3] || '' });
+      if (time) return { mode, time, raw: match[0] };
+    }
+  }
+
+  return null;
+};
 
 const detectOpeningHoursIntent = (text = '') => {
   const value = String(text || '').toLowerCase();
-  const hasHoursWord = /(opening hours?|hours?|closing time|close time|what time)/i.test(value);
-  const hasOpenCloseWord = /(open|opened|still open|open now|closed|close|closes|closing|shut)/i.test(value);
-  const hasShopTarget = /(shop|shops|restaurant|restaurants|store|stores|place|places|vendor|vendors|food place|cafe|cafes)/i.test(value);
-  const asksNow = /(now|currently|right now|today|tonight|still)/i.test(value);
-  const asksSpecificClose = /what time.*(close|closes|closed|shut)|when.*(close|closes|closed|shut)/i.test(value);
-  const asksOpen = /(is|are|any|which|what|who).*(open|closed|close|closes|closing)/i.test(value);
+  const openingTimeDetails = extractOpeningTimeDetails(value);
+  const hasOpenCloseWord = OPENING_TIME_PATTERN.test(value);
+  const hasShopTarget = /\b(shop|shops|restaurant|restaurants|store|stores|place|places|vendor|vendors|food place|cafe|cafes|food)\b/i.test(value);
+  const asksNow = /\b(now|currently|right now|today|tonight|still)\b/i.test(value);
+  const asksSpecificClose = /\b(what time|when|how long)\b.*\b(close|closes|closed|closing|shut)\b/i.test(value);
+  const asksOpen = /\b(is|are|any|anything|which|what|who)\b.*\b(open|closed|close|closes|closing)\b/i.test(value);
 
-  if (asksSpecificClose || (hasHoursWord && hasOpenCloseWord)) return true;
-  if (hasShopTarget && hasOpenCloseWord && (asksNow || asksOpen)) return true;
+  if (openingTimeDetails && /\b(open|anything|any|place|places|restaurant|restaurants|food|drink)\b/i.test(value)) return true;
+  if (asksSpecificClose || asksOpen) return true;
+  if (hasShopTarget && hasOpenCloseWord && (asksNow || value.includes('after'))) return true;
   return false;
 };
 
@@ -598,7 +635,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const intent = resolveIntent({ requestedFoods, requestedDrinks, proteins, broadCategories, cuisines, modifiers, comboRequested, budgetMentioned, raw: latestMessage });
   const needsDrinkTypeForCombo = false;
   const needsFoodTypeForCombo = false;
-  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || broadCategories.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested;
+  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || broadCategories.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested || baseQuery.openingHoursIntent || contextQuery.openingHoursIntent;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
@@ -620,6 +657,9 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     maxWalkingMinutes,
     wantsNearby,
     openingHoursIntent: Boolean(baseQuery.openingHoursIntent || contextQuery.openingHoursIntent),
+    openingTimeDetails: baseQuery.openingTimeDetails || contextQuery.openingTimeDetails || null,
+    openAfterTime: baseQuery.openAfterTime || contextQuery.openAfterTime || null,
+    targetOpeningTime: baseQuery.targetOpeningTime || contextQuery.targetOpeningTime || null,
     budgetScope,
     explicitTotalBudget,
     intent,
@@ -700,6 +740,7 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
 export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_request' } = {}) => {
   const raw = normalizeNoisyMenuText(String(rawMessage || '')).trim();
   const tokens = tokenize(raw);
+  const openingTimeDetails = extractOpeningTimeDetails(raw);
   const openingHoursIntent = detectOpeningHoursIntent(raw);
   const keywords = tokens.filter((token) => !STOP_WORDS.has(token));
   const budgetDetails = extractBudgetDetails(raw);
@@ -727,7 +768,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   });
   const needsDrinkTypeForCombo = false;
   const needsFoodTypeForCombo = false;
-  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.broadCategories.length || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested;
+  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.broadCategories.length || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested || openingHoursIntent;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
@@ -760,6 +801,9 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     maxWalkingMinutes,
     wantsNearby,
     openingHoursIntent,
+    openingTimeDetails,
+    openAfterTime: openingTimeDetails?.mode === 'after' ? openingTimeDetails.time : null,
+    targetOpeningTime: openingTimeDetails?.time || null,
     budgetScope,
     explicitTotalBudget,
     intent,
