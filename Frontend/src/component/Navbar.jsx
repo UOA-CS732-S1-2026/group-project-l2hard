@@ -17,7 +17,7 @@ import {
 import { useAuth } from '../hooks/useAuth.js';
 import brandIcon from '../assets/forkcast-brand-icon.png';
 
-const APP_VERSION = 'V2.0.3';
+const APP_VERSION = 'V2.0.4';
 
 const NavItem = ({ Icon, label, active = false, onClick }) => (
   <button
