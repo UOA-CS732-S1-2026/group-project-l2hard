@@ -51,4 +51,33 @@ describe('Response composer clarification turns', () => {
     expect(response.recommendations).toHaveLength(1);
     expect(response.follow_up_question).toMatch(/budget, closer location, or a lighter option/i);
   });
+
+  it('does not present non-ramen items as a ramen fallback', () => {
+    const query = parseConversationQuery({
+      latestMessage: 'I want ramen around $15',
+      messages: [{ role: 'user', content: 'I want ramen around $15' }],
+    });
+
+    const response = composeStructuredResponse({
+      query,
+      topMenuCandidates: [
+        {
+          id: '1',
+          name: 'Small Teriyaki Pork on Rice',
+          price: 7,
+          restaurantName: 'Go Ramen',
+          normalizedCategory: 'rice',
+          primaryDishType: 'rice',
+          dishTypes: ['rice'],
+          proteinTags: ['pork'],
+          cuisineTags: ['japanese'],
+        },
+      ],
+      llmOutput: null,
+    });
+
+    expect(response.recommendations).toEqual([]);
+    expect(response.reply_text).toMatch(/could not find.*ramen/i);
+    expect(response.follow_up_question).toMatch(/closest similar/i);
+  });
 });

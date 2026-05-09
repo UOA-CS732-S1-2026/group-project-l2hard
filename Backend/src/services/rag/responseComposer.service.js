@@ -198,6 +198,19 @@ const buildExactFallbackInfo = (query = {}, recommendations = []) => {
   };
 };
 
+const STRICT_EXACT_DISH_TERMS = new Set(['ramen', 'udon', 'soba', 'pho']);
+
+const hasExactTitleMatch = (exactTerms = [], recommendations = []) => {
+  const recommendationTitles = recommendations.map((item) => normalize(item.title || item.name || '')).join(' ');
+  return exactTerms.some((term) => recommendationTitles.includes(normalize(term)));
+};
+
+const shouldSuppressStrictExactFallback = (query = {}, recommendations = []) => {
+  const exactTerms = uniqueHumanized(query.requestedExactDishTerms);
+  if (!exactTerms.some((term) => STRICT_EXACT_DISH_TERMS.has(normalize(term)))) return false;
+  return recommendations.length > 0 && !hasExactTitleMatch(exactTerms, recommendations);
+};
+
 const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNoMatch = false, comboCandidate = null } = {}) => {
   if (query.behaviorType === 'correction_request') {
     if (query.correctedEntities?.removedDrinkTypes?.includes('bubble_tea')) {
@@ -501,7 +514,7 @@ const buildNoMatchResponse = (query = {}) => {
     return {
       reply_text: `I could not find a clear ${foodLabel} match in the current menu data.`,
       recommendations: [],
-      follow_up_question: 'Do you want the closest similar food type instead?',
+      follow_up_question: `Do you want me to look for the closest similar ${uniqueHumanized(query.requestedFoods)[0] || 'food'} option instead?`,
     };
   }
 
@@ -538,6 +551,9 @@ export const composeStructuredResponse = ({ query, topMenuCandidates = [], combo
   }
 
   const recommendations = topMenuCandidates.slice(0, recommendationLimit).map((candidate) => buildSingleRecommendation(candidate, query, normalizedLlm.reasonByMenuId));
+  if (shouldSuppressStrictExactFallback(query, recommendations)) {
+    return buildNoMatchResponse(query);
+  }
   const completed = ensureCompleteReply({ replyText: normalizedLlm.replyText || buildLeadText({ query, recommendations }), followUpQuestion: normalizedLlm.followUpQuestion || null, recommendations, query });
   return { reply_text: completed.replyText, recommendations, follow_up_question: completed.followUpQuestion };
 };
