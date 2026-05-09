@@ -1,4 +1,5 @@
 import { TOOL_TYPES } from '../tools/toolTypes.js';
+import { formatMinutesUntilClose } from '../../openingHours.service.js';
 
 const latestUserText = (messages = []) => [...messages].reverse().find((message) => message.role === 'user')?.content || '';
 
@@ -33,6 +34,29 @@ const formatPrice = (value) => {
   return Number.isFinite(numeric) ? `$${numeric.toFixed(2)}` : null;
 };
 
+const asksAboutClosing = (text = '') => /\b(how long|close|closes|closing|until|before it closes|time left)\b/i.test(String(text || ''));
+
+const getClosingSource = (target = {}) => {
+  const restaurantSources = Array.isArray(target.restaurants) ? target.restaurants : [];
+  return [target, ...restaurantSources].find((item) =>
+    item?.closesTodayAt || item?.minutesUntilClose != null || item?.openOnArrivalStatus?.minutesUntilClose != null
+  ) || target;
+};
+
+const buildClosingText = (target = {}, latestMessage = '') => {
+  if (!asksAboutClosing(latestMessage)) return '';
+
+  const source = getClosingSource(target);
+  const closesAt = source?.closesTodayAt || source?.closingTime || source?.closesAt || null;
+  const minutesUntilClose = source?.minutesUntilClose ?? source?.openOnArrivalStatus?.minutesUntilClose ?? null;
+  const remainingText = formatMinutesUntilClose(minutesUntilClose);
+
+  if (closesAt && remainingText) return ` It closes at ${closesAt}, so you have about ${remainingText} left.`;
+  if (closesAt) return ` It closes at ${closesAt}.`;
+  if (remainingText) return ` You have about ${remainingText} before it closes.`;
+  return ' I do not have a reliable closing time for that restaurant in the current data.';
+};
+
 const buildRecommendationExplanation = ({ messages = [], latestMessage = '' } = {}) => {
   const recommendations = getPreviousRecommendations(messages);
   if (!recommendations.length) return null;
@@ -51,9 +75,10 @@ const buildRecommendationExplanation = ({ messages = [], latestMessage = '' } = 
   const priceText = price ? ` It is priced at ${price}.` : '';
   const distanceText = target.distanceLabel ? ` ${target.distanceLabel}.` : '';
   const reasonText = reason ? ` The main reason is: ${reason}` : '';
+  const closingText = buildClosingText(target, latestMessage);
 
   return {
-    reply_text: `${title} was the ${getOrdinalLabel(targetIndex)} pick because it matched the request from the previous turn.${reasonText}${priceText}${distanceText}${restaurantText}`.replace(/\s+/g, ' ').trim(),
+    reply_text: `${title} was the ${getOrdinalLabel(targetIndex)} pick because it matched the request from the previous turn.${reasonText}${priceText}${distanceText}${closingText}${restaurantText}`.replace(/\s+/g, ' ').trim(),
     recommendations: [],
     follow_up_question: null,
   };
@@ -87,6 +112,7 @@ const buildExplanationFromRecommendation = ({ recommendation = {}, targetIndex =
   }
 
   if (recommendation.reason) conditions.push(`its card reason was: ${recommendation.reason}`);
+  const closingText = buildClosingText(recommendation, query.raw || query.normalized || '');
 
   const uniqueConditions = [...new Set(conditions)].slice(0, 4);
   const conditionText = uniqueConditions.length
@@ -94,7 +120,7 @@ const buildExplanationFromRecommendation = ({ recommendation = {}, targetIndex =
     : 'it was the closest match from the available menu data for your previous request';
 
   return {
-    reply_text: `I recommended ${title} as the ${getOrdinalLabel(targetIndex)} option based on these conditions: ${conditionText}.`,
+    reply_text: `I recommended ${title} as the ${getOrdinalLabel(targetIndex)} option based on these conditions: ${conditionText}.${closingText}`,
     recommendations: [],
     follow_up_question: null,
   };
@@ -109,6 +135,9 @@ const buildExplanationFromRetrievedCandidate = ({ candidate = {}, targetIndex = 
       restaurantName: candidate.restaurantName,
       reason: candidate.reason,
       distanceLabel: candidate.distanceLabel,
+      closesTodayAt: candidate.closesTodayAt || null,
+      minutesUntilClose: candidate.minutesUntilClose ?? null,
+      openOnArrivalStatus: candidate.openOnArrivalStatus || null,
       recommendationType: 'single',
     },
     targetIndex,

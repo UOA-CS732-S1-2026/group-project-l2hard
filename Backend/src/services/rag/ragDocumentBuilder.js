@@ -15,6 +15,8 @@ const buildRestaurantContent = (restaurant) =>
     `Rating: ${restaurant.rating ?? 'unknown'}`,
     `Address: ${restaurant.location?.address || 'unknown'}`,
     `Distance from campus: ${restaurant.location?.distanceFromCampus ?? 'unknown'}`,
+    `Open now: ${restaurant.isOpenNow ? 'yes' : 'no'}`,
+    restaurant.openingStatus?.closesAt ? `Closes at: ${restaurant.openingStatus.closesAt}` : null,
     restaurant.isCampusVendor ? 'Campus vendor' : 'Off-campus vendor',
   ]
     .map(normalizeText)
@@ -42,6 +44,9 @@ const buildMenuContent = (menuItem, restaurant) =>
     `Rating: ${menuItem.rating ?? 'unknown'}`,
     `Restaurant price range: ${restaurant?.priceRange || 'unknown'}`,
     `Address: ${restaurant?.location?.address || 'unknown'}`,
+    `Open now: ${menuItem.isOpenNow ? 'yes' : 'no'}`,
+    menuItem.closesTodayAt ? `Closes at: ${menuItem.closesTodayAt}` : null,
+    menuItem.minutesUntilClose != null ? `Minutes until close: ${menuItem.minutesUntilClose}` : null,
   ]
     .map(normalizeText)
     .filter(Boolean)
@@ -66,6 +71,12 @@ export const buildRestaurantDocuments = (dataset = {}) =>
       googleMapsUrl: restaurant.location?.googleMapsUrl || null,
       address: restaurant.location?.address || null,
       distanceFromCampus: restaurant.location?.distanceFromCampus ?? null,
+      openingHours: restaurant.openingHours || [],
+      openingStatus: restaurant.openingStatus || null,
+      isOpenNow: restaurant.isOpenNow === true,
+      opensTodayAt: restaurant.opensTodayAt || null,
+      closesTodayAt: restaurant.closesTodayAt || null,
+      minutesUntilClose: restaurant.minutesUntilClose ?? null,
     },
     descriptiveFields: {
       title: restaurant.name,
@@ -97,6 +108,12 @@ export const buildMenuItemDocuments = (dataset = {}) =>
         rating: menuItem.rating ?? null,
         googleMapsUrl: menuItem.googleMapsUrl || null,
         address: menuItem.address || null,
+        openingHours: menuItem.openingHours || [],
+        openingStatus: menuItem.openingStatus || null,
+        isOpenNow: menuItem.isOpenNow === true,
+        opensTodayAt: menuItem.opensTodayAt || null,
+        closesTodayAt: menuItem.closesTodayAt || null,
+        minutesUntilClose: menuItem.minutesUntilClose ?? null,
         proteinTags: menuItem.proteinTags || [],
         dishTypes: menuItem.dishTypes || [],
         mealTags: menuItem.mealTags || [],

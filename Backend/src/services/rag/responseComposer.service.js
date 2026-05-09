@@ -131,6 +131,10 @@ const buildSingleReason = (candidate = {}, query = {}) => {
     parts.push(candidate.distanceLabel);
   }
 
+  if (candidate.closesTodayAt) {
+    parts.push(`it closes at ${candidate.closesTodayAt}`);
+  }
+
   if (query.preferenceProfile?.primaryNeed !== 'cheap_drink') {
     if (Number(candidate.rating) >= 4.3) parts.push(`${candidate.restaurantName || 'The restaurant'} also has a strong rating`);
     else if (candidate.restaurantName) parts.push(`You can get it from ${candidate.restaurantName}`);
@@ -300,10 +304,17 @@ const buildSingleRecommendation = (candidate, query, llmReasonByMenuId) => {
     distanceKm: candidate.distanceKm ?? null,
     distanceLabel: candidate.distanceLabel || null,
     distanceSource: candidate.distanceSource || null,
+    isOpenNow: candidate.isOpenNow === true,
+    closesTodayAt: candidate.closesTodayAt || null,
+    minutesUntilClose: candidate.minutesUntilClose ?? null,
+    isOpenOnArrival: candidate.isOpenOnArrival === true,
+    openOnArrivalStatus: candidate.openOnArrivalStatus || null,
     restaurants: buildRestaurantList([candidate]).map((restaurant) => ({
       ...restaurant,
       distanceLabel: candidate.distanceLabel || null,
       distanceMinutes: candidate.distanceMinutes ?? null,
+      closesTodayAt: candidate.closesTodayAt || null,
+      isOpenOnArrival: candidate.isOpenOnArrival === true,
     })),
     score: candidate.score,
     reasonCoverage: coverage,
@@ -361,10 +372,14 @@ const buildComboRecommendation = (comboCandidate, query, llmReasonByMenuId) => {
         ...restaurant,
         distanceLabel: source.distanceLabel || null,
         distanceMinutes: source.distanceMinutes ?? null,
+        closesTodayAt: source.closesTodayAt || null,
+        isOpenOnArrival: source.isOpenOnArrival === true,
       };
     }),
     distanceLabel: comboItems.find((item) => item?.distanceLabel)?.distanceLabel || null,
     distanceMinutes: comboItems.find((item) => item?.distanceMinutes !== null && item?.distanceMinutes !== undefined)?.distanceMinutes ?? null,
+    closesTodayAt: comboItems.find((item) => item?.closesTodayAt)?.closesTodayAt || null,
+    isOpenOnArrival: comboItems.every((item) => item?.isOpenOnArrival === true),
     items: comboItems,
     matchMeta: comboCandidate.matchMeta || null,
   };

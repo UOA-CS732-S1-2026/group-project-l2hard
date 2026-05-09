@@ -32,6 +32,9 @@ const buildSystemPrompt = ({ retrievalResult }) => {
         `rating: ${item.rating ?? 'unknown'}`,
         `address: ${item.address || 'unknown'}`,
         `distance: ${item.distanceLabel || 'unknown'}`,
+        `open status: ${item.isOpenOnArrival ? 'safe on arrival' : item.isOpenNow ? 'open now' : 'closed'}`,
+        `closes at: ${item.closesTodayAt || 'unknown'}`,
+        `minutes until close: ${item.minutesUntilClose ?? 'unknown'}`,
       ].join('\n')
     )
     .join('\n\n');
@@ -61,9 +64,10 @@ Core role:
 
 Grounding rules:
 - Use only the provided candidates and supporting evidence.
-- Do not invent or assume dishes, restaurants, prices, ratings, addresses, map links, or attributes.
+- Do not invent or assume dishes, restaurants, prices, ratings, addresses, map links, opening hours, closing times, or attributes.
 - Do not describe an item as healthy, popular, best value, affordable, light, or convenient unless the provided data clearly supports it.
 - If the user asked for both food and drink, prefer the combo candidate when it clearly fits.
+- Only recommend candidates that are marked safe on arrival. Mention closing time when it helps the decision.
 - Budget is optional. If the user did not give one, recommend from intent, preferences, distance, and available menu evidence instead of asking for budget first.
 - Do not force clarification when the user has already given enough direction to recommend something useful.
 - Restaurants are supporting information for the food, not the main recommendation.

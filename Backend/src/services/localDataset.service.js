@@ -4,10 +4,14 @@ import { fileURLToPath } from 'url';
 import { deriveRestaurantMetadata, normalizeMenuMetadata } from './normalization.service.js';
 import { attachMenuImage } from './menuImage.service.js';
 import { attachMajorCategory } from './menuCategory.service.js';
+import { attachOpeningStatus } from './openingHours.service.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const defaultDataDir = path.resolve(__dirname, '../../original_data');
+
+const RECOMMEND_OPEN_RESTAURANTS_ONLY =
+  String(process.env.FORKCAST_RECOMMEND_OPEN_ONLY || 'true').toLowerCase() !== 'false';
 
 const readJson = async (filePath) => JSON.parse(await fs.readFile(filePath, 'utf8'));
 
@@ -20,13 +24,23 @@ export const loadFileDataset = async ({
     readJson(restaurantPath),
   ]);
 
-  const availableRestaurantsRaw = restaurantData.filter((restaurant) => restaurant?.isAvailable !== false);
+  const availableRestaurantsRaw = restaurantData
+    .filter((restaurant) => restaurant?.isAvailable !== false)
+    .map((restaurant) => attachOpeningStatus(restaurant));
+
   const restaurantByIdRaw = new Map(
     availableRestaurantsRaw.map((restaurant) => [String(restaurant._id), restaurant])
   );
 
+  const recommendableRestaurantIds = new Set(
+    availableRestaurantsRaw
+      .filter((restaurant) => !RECOMMEND_OPEN_RESTAURANTS_ONLY || restaurant.isOpenNow === true)
+      .map((restaurant) => String(restaurant._id))
+  );
+
   const normalizedMenuItems = menuData
     .filter((item) => item?.isAvailable !== false)
+    .filter((item) => recommendableRestaurantIds.has(String(item.restaurantId)))
     .map((item) => {
       const restaurant = restaurantByIdRaw.get(String(item.restaurantId)) || {};
       const normalized = normalizeMenuMetadata(item, restaurant);
@@ -47,6 +61,12 @@ export const loadFileDataset = async ({
         mapUrl: restaurant?.location?.googleMapsUrl ?? null,
         address: restaurant?.location?.address ?? null,
         distance: item.distance ?? null,
+        openingHours: restaurant?.openingHours ?? [],
+        openingStatus: restaurant?.openingStatus ?? null,
+        isOpenNow: restaurant?.isOpenNow ?? false,
+        opensTodayAt: restaurant?.opensTodayAt ?? null,
+        closesTodayAt: restaurant?.closesTodayAt ?? null,
+      minutesUntilClose: restaurant?.minutesUntilClose ?? null,
         ...normalized,
       }));
     });
@@ -78,6 +98,12 @@ export const loadFileDataset = async ({
       ...item,
       restaurantCuisineTypes: restaurant?.cuisineTypes ?? item.restaurantCuisineTypes,
       restaurantDerivedCuisineTypes: restaurant?.derivedCuisineTypes ?? item.restaurantDerivedCuisineTypes,
+      openingHours: restaurant?.openingHours ?? item.openingHours ?? [],
+      openingStatus: restaurant?.openingStatus ?? item.openingStatus ?? null,
+      isOpenNow: restaurant?.isOpenNow ?? item.isOpenNow ?? false,
+      opensTodayAt: restaurant?.opensTodayAt ?? item.opensTodayAt ?? null,
+      closesTodayAt: restaurant?.closesTodayAt ?? item.closesTodayAt ?? null,
+      minutesUntilClose: restaurant?.minutesUntilClose ?? item.minutesUntilClose ?? null,
     };
   });
 
