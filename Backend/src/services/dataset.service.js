@@ -3,8 +3,12 @@ import Menu from '../models/Menu.model.js';
 import { deriveRestaurantMetadata, normalizeMenuMetadata } from './normalization.service.js';
 import { attachMenuImage } from './menuImage.service.js';
 import { attachMajorCategory } from './menuCategory.service.js';
+import { attachOpeningStatus } from './openingHours.service.js';
 
 const DATASET_CACHE_TTL_MS = 5 * 60 * 1000;
+
+const RECOMMEND_OPEN_RESTAURANTS_ONLY =
+  String(process.env.FORKCAST_RECOMMEND_OPEN_ONLY || 'true').toLowerCase() !== 'false';
 
 let datasetCache = null;
 let datasetCacheExpiresAt = 0;
@@ -22,11 +26,23 @@ const buildDataset = async () => {
     Menu.find({ isAvailable: true }).lean(),
   ]);
 
-  const restaurantById = new Map(
-    restaurantData.map((restaurant) => [String(restaurant._id), restaurant])
+  const restaurantsWithOpeningStatus = restaurantData.map((restaurant) =>
+    attachOpeningStatus(restaurant)
   );
 
-  const normalizedMenuItems = menuData.map((item) => {
+  const restaurantById = new Map(
+    restaurantsWithOpeningStatus.map((restaurant) => [String(restaurant._id), restaurant])
+  );
+
+  const recommendableRestaurantIds = new Set(
+    restaurantsWithOpeningStatus
+      .filter((restaurant) => !RECOMMEND_OPEN_RESTAURANTS_ONLY || restaurant.isOpenNow === true)
+      .map((restaurant) => String(restaurant._id))
+  );
+
+  const normalizedMenuItems = menuData
+    .filter((item) => recommendableRestaurantIds.has(String(item.restaurantId)))
+    .map((item) => {
     const restaurant = restaurantById.get(String(item.restaurantId));
     const normalized = normalizeMenuMetadata(item, restaurant || {});
     return {
@@ -45,6 +61,12 @@ const buildDataset = async () => {
       address: restaurant?.location?.address ?? null,
       restaurantGeo: restaurant?.location?.geo ?? null,
       distanceFromCampus: restaurant?.location?.distanceFromCampus ?? null,
+      openingHours: restaurant?.openingHours ?? [],
+      openingStatus: restaurant?.openingStatus ?? null,
+      isOpenNow: restaurant?.isOpenNow ?? false,
+      opensTodayAt: restaurant?.opensTodayAt ?? null,
+      closesTodayAt: restaurant?.closesTodayAt ?? null,
+      minutesUntilClose: restaurant?.minutesUntilClose ?? null,
       ...normalized,
     };
   });
@@ -57,7 +79,7 @@ const buildDataset = async () => {
     normalizedMenuByRestaurantId.set(key, bucket);
   });
 
-  const availableRestaurants = restaurantData.map((restaurant) => {
+  const availableRestaurants = restaurantsWithOpeningStatus.map((restaurant) => {
     const normalizedMenus = normalizedMenuByRestaurantId.get(String(restaurant._id)) || [];
     const derived = deriveRestaurantMetadata(restaurant, normalizedMenus);
     return {
@@ -76,6 +98,12 @@ const buildDataset = async () => {
       ...item,
       restaurantCuisineTypes: restaurant?.cuisineTypes ?? item.restaurantCuisineTypes,
       restaurantDerivedCuisineTypes: restaurant?.derivedCuisineTypes ?? item.restaurantDerivedCuisineTypes,
+      openingHours: restaurant?.openingHours ?? item.openingHours ?? [],
+      openingStatus: restaurant?.openingStatus ?? item.openingStatus ?? null,
+      isOpenNow: restaurant?.isOpenNow ?? item.isOpenNow ?? false,
+      opensTodayAt: restaurant?.opensTodayAt ?? item.opensTodayAt ?? null,
+      closesTodayAt: restaurant?.closesTodayAt ?? item.closesTodayAt ?? null,
+      minutesUntilClose: restaurant?.minutesUntilClose ?? item.minutesUntilClose ?? null,
     }));
   });
 

@@ -15,7 +15,8 @@
     "test:api:watch": "vitest --config vitest.api.config.js",
     "test:ai:real": "vitest run --config vitest.integration.config.js",
     "test:ai:real:watch": "vitest --config vitest.integration.config.js",
-    "restaurants:geo": "node src/scripts/updateRestaurantGeo.js"
+    "restaurants:geo": "node src/scripts/updateRestaurantGeo.js",
+    "restaurants:hours": "node src/scripts/updateRestaurantOpeningHours.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

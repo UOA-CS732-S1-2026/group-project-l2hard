@@ -7,6 +7,7 @@ import { MAJOR_CATEGORY_DEFINITIONS, attachMajorCategory, getMajorCategoryDefini
 import { MIN_RECOMMENDATION_PRICE, isAddonRecommendationItem } from '../services/menuRecommendationRules.service.js';
 import { attachDistanceInfo, parseUserLocationFromRequest } from '../services/location.service.js';
 import { scoreHomepageOffer, selectHomepageOfferBatch } from '../services/recommendation/contentBasedRecommendation.service.js';
+import { attachOpenOnArrivalStatus, attachOpeningStatus } from '../services/openingHours.service.js';
 
 
 const toPlainMenu = (menu) => {
@@ -53,9 +54,16 @@ const parseExcludeIds = (value = '') =>
         .map((item) => item.trim())
         .filter(Boolean);
 
-const buildRestaurantMap = async () => {
+const shouldFilterHomepageOpenOnly = () => process.env.FORKCAST_RECOMMEND_OPEN_ONLY !== 'false';
+
+const buildRestaurantMap = async ({ openOnly = shouldFilterHomepageOpenOnly() } = {}) => {
     const restaurants = await Restaurant.find({ isAvailable: true }).lean();
-    return new Map(restaurants.map((restaurant) => [String(restaurant._id), restaurant]));
+    const restaurantsWithStatus = restaurants.map((restaurant) => attachOpeningStatus(restaurant));
+    const availableRestaurants = openOnly
+        ? restaurantsWithStatus.filter((restaurant) => restaurant.isOpenNow === true)
+        : restaurantsWithStatus;
+
+    return new Map(availableRestaurants.map((restaurant) => [String(restaurant._id), restaurant]));
 };
 
 const buildMenuSuggestion = (offer) => {
@@ -65,6 +73,10 @@ const buildMenuSuggestion = (offer) => {
 
     if (offer.imageUrl) {
         return `A visual match from ${offer.restaurantName}, based on the current menu data.`;
+    }
+
+    if (offer.isOpenNow) {
+        return `Open now from ${offer.restaurantName}${offer.closesTodayAt ? ` until ${offer.closesTodayAt}` : ''}.`;
     }
 
     return `Available from ${offer.restaurantName} based on your filters.`;
@@ -91,6 +103,11 @@ const formatHomepageOffer = (menu, restaurant = null, userLocation = null) => {
         distanceLabel: distanceInfo.distanceLabel,
         restaurantName: restaurant?.name || plainMenu.restaurantName || 'Unknown Restaurant',
         googleMapsUrl: restaurant?.location?.googleMapsUrl || null,
+        isOpenNow: restaurant?.isOpenNow ?? false,
+        opensTodayAt: restaurant?.opensTodayAt ?? null,
+        closesTodayAt: restaurant?.closesTodayAt ?? null,
+        openingStatus: restaurant?.openingStatus ?? null,
+        minutesUntilClose: restaurant?.minutesUntilClose ?? restaurant?.openingStatus?.minutesUntilClose ?? null,
         imageGroupKey: plainMenu.imageGroupKey,
         imageUrl: plainMenu.imageUrl,
         reasonTags: [
@@ -246,13 +263,15 @@ export const searchMenus = async (req, res) => {
  */
 export const getHomepageOptions = async (req, res) => {
     try {
+        const restaurantById = await buildRestaurantMap();
         const menus = await Menu.find({ isAvailable: true })
             .select('name displayName category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price imageGroupKey image_group_key isAddon isSide isMainDish')
             .lean();
 
+        const openMenus = menus.filter((menu) => restaurantById.has(getRestaurantIdValue(menu)));
         const countByCategory = new Map();
 
-        menus.filter((menu) => !isAddonRecommendationItem(menu)).forEach((menu) => {
+        openMenus.filter((menu) => !isAddonRecommendationItem(menu)).forEach((menu) => {
             const withCategory = attachMajorCategory(menu);
             countByCategory.set(
                 withCategory.majorCategory,
@@ -270,7 +289,7 @@ export const getHomepageOptions = async (req, res) => {
             .filter((option) => option.count > 0 && option.id !== 'salad_healthy' && option.label !== 'Salad')
             .sort((a, b) => b.count - a.count);
 
-        const prices = menus
+        const prices = openMenus
             .filter((menu) => !isAddonRecommendationItem(menu))
             .map((menu) => Number(menu.price))
             .filter((price) => Number.isFinite(price));
@@ -286,6 +305,7 @@ export const getHomepageOptions = async (req, res) => {
                 defaultMin: MIN_RECOMMENDATION_PRICE + 1,
                 defaultMax: 15,
             },
+            openOnly: shouldFilterHomepageOpenOnly(),
             distanceOptions: [
                 { value: '5', label: 'Within 5 min' },
                 { value: '10', label: 'Within 10 min' },
@@ -344,10 +364,17 @@ export const getHomepageOffers = async (req, res) => {
                 .map((menu) => {
                     const categorizedMenu = toPlainMenu(menu);
                     const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
-                    const offer = formatHomepageOffer(categorizedMenu, restaurant, userLocation);
+                    if (!restaurant) return null;
+
+                    const baseOffer = formatHomepageOffer(categorizedMenu, restaurant, userLocation);
+                    const offer = attachOpenOnArrivalStatus(baseOffer, {
+                        travelMinutes: Number.isFinite(Number(baseOffer.distanceMinutes)) ? Number(baseOffer.distanceMinutes) : maxDistance,
+                    });
                     return { categorizedMenu, restaurant, offer };
                 })
+                .filter(Boolean)
                 .filter(({ categorizedMenu, offer }) => !isAddonRecommendationItem({ ...categorizedMenu, ...offer }))
+                .filter(({ offer }) => offer.isOpenOnArrival === true)
                 .filter(({ offer }) => !selectedCategory || offer.category === selectedCategory)
                 .filter(({ offer }) => {
                     if (!Number.isFinite(maxDistance)) return true;
@@ -387,6 +414,7 @@ export const getHomepageOffers = async (req, res) => {
                 maxBudget,
                 excludedCount: excludeIds.length,
                 exhausted: excludeIds.length > 0 && scoredOffers.length <= excludeIds.length + offers.length,
+                openOnly: shouldFilterHomepageOpenOnly(),
             },
         });
     } catch (error) {

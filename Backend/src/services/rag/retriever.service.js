@@ -12,6 +12,7 @@ import {
 } from './slotMatcher.service.js';
 import { attachDistanceInfo, getDistanceRankingScore } from '../location.service.js';
 import { MIN_RECOMMENDATION_PRICE, isAddonRecommendationItem } from '../menuRecommendationRules.service.js';
+import { attachOpenOnArrivalStatus, isSafelyOpenOnArrival } from '../openingHours.service.js';
 
 const tokenize = (value = '') =>
   String(value || '')
@@ -44,6 +45,9 @@ const PROFILE_MODIFIER_TERMS = {
 };
 const GENERIC_MEAL_POSITIVE_TERMS = ['rice', 'noodle', 'noodles', 'ramen', 'ramyun', 'burger', 'wrap', 'bowl', 'toast', 'toastie', 'dumpling', 'curry', 'pasta', 'meal'];
 const GENERIC_MEAL_NEGATIVE_TERMS = ['beer', 'ale', 'wine', 'cocktail', 'panna cotta', 'dessert', 'cake', 'cookie', 'ice cream'];
+
+const RECOMMEND_OPEN_RESTAURANTS_ONLY =
+  String(process.env.FORKCAST_RECOMMEND_OPEN_ONLY || 'true').toLowerCase() !== 'false';
 
 const toArray = (value) => {
   if (Array.isArray(value)) return value;
@@ -267,6 +271,27 @@ const broadMealPreferenceScore = (text = '', metadata = {}, query = {}) => {
   return score;
 };
 
+const isOpenRecommendationCandidate = (candidate = {}) =>
+  !RECOMMEND_OPEN_RESTAURANTS_ONLY || candidate.isOpenNow === true || candidate.openingStatus?.isOpenNow === true;
+
+const getCandidateTravelMinutes = (candidate = {}, query = {}) => {
+  if (Number.isFinite(Number(candidate.distanceMinutes))) return Number(candidate.distanceMinutes);
+  if (Number.isFinite(Number(query.maxWalkingMinutes))) return Number(query.maxWalkingMinutes);
+  return null;
+};
+
+const attachArrivalSafety = (candidate = {}, query = {}) => attachOpenOnArrivalStatus(candidate, {
+  travelMinutes: getCandidateTravelMinutes(candidate, query),
+});
+
+const isSafeRecommendationCandidate = (candidate = {}, query = {}) =>
+  isOpenRecommendationCandidate(candidate) && isSafelyOpenOnArrival(candidate, {
+    travelMinutes: getCandidateTravelMinutes(candidate, query),
+  });
+
+const isOpenMenuDocument = (document = {}) =>
+  !RECOMMEND_OPEN_RESTAURANTS_ONLY || document.metadata?.isOpenNow === true || document.source?.isOpenNow === true;
+
 const hasValidCandidatePrice = (candidate = {}) => {
   if (candidate.price === null || candidate.price === undefined || candidate.price === '') return true;
   const price = Number(candidate.price);
@@ -304,6 +329,12 @@ const toCandidateFromDocument = (document = {}, score = 0) => {
     isSide: Boolean(metadata.isSide),
     isDrink: isDrinkLike(metadata),
     isFood: isFoodLike(metadata),
+    openingHours: metadata.openingHours || source.openingHours || [],
+    openingStatus: metadata.openingStatus || source.openingStatus || null,
+    isOpenNow: metadata.isOpenNow === true || source.isOpenNow === true,
+    opensTodayAt: metadata.opensTodayAt || source.opensTodayAt || null,
+    closesTodayAt: metadata.closesTodayAt || source.closesTodayAt || null,
+    minutesUntilClose: metadata.minutesUntilClose ?? source.minutesUntilClose ?? null,
     restaurantCuisineTypes: metadata.restaurantCuisineTypes || metadata.cuisineTypes || [],
     supportsDrinkIntent: Boolean(metadata.supportsDrinkIntent),
     supportsFoodIntent: Boolean(metadata.supportsFoodIntent),
@@ -906,6 +937,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   const explicitDrinkRequest = query.intent === 'drink' && (query.requestedDrinks || []).some((type) => type && type !== 'drink');
   const allMenuDocuments = allDocuments.filter((document) => {
     if (document.type !== 'menu_item') return false;
+    if (!isOpenMenuDocument(document)) return false;
     const item = {
       ...(document.source || {}),
       ...(document.metadata || {}),
@@ -995,6 +1027,8 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
         : null;
     })
     .filter(Boolean)
+    .map((candidate) => attachArrivalSafety(candidate, retrievalQuery))
+    .filter((candidate) => isSafeRecommendationCandidate(candidate, retrievalQuery))
     .filter((candidate) => !isAddonRecommendationItem(candidate));
 
   let candidatePool = [...enrichedCandidates];
@@ -1006,18 +1040,21 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       const semanticBoosted = menuItemDocuments
         .map((document) => toCandidateFromDocument(document, semanticScore(document, stageQuery, rankingProfile)))
         .filter(Boolean)
+        .filter(isOpenRecommendationCandidate)
         .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
         .slice(0, 120);
       const byId = new Map(candidatePool.map((item) => [String(item.id), item]));
       semanticBoosted.forEach((item) => {
         if (!byId.has(String(item.id))) {
           const restaurant = dataset.restaurantById?.get(String(item.restaurantId));
-          byId.set(String(item.id), attachDistanceInfo(item, { userLocation, restaurant: restaurant || item }));
+          byId.set(String(item.id), attachArrivalSafety(attachDistanceInfo(item, { userLocation, restaurant: restaurant || item }), retrievalQuery));
         }
       });
       candidatePool = [...byId.values()];
     }
   }
+
+  candidatePool = candidatePool.filter((candidate) => isSafeRecommendationCandidate(candidate, retrievalQuery));
 
   const rerankedFoodCandidates = [...candidatePool].sort((a, b) => scoreFoodCandidate(b, selectionQuery, rankingProfile) - scoreFoodCandidate(a, selectionQuery, rankingProfile));
   const rerankedDrinkCandidates = [...candidatePool].sort((a, b) => scoreDrinkCandidate(b, selectionQuery) - scoreDrinkCandidate(a, selectionQuery));
@@ -1068,7 +1105,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       keywordResults: keywordResults.map((entry) => ({ documentId: entry.documentId, score: Number(entry.score.toFixed(4)) })),
       vectorResults: vectorResults.map((entry) => ({ documentId: entry.documentId, score: Number(entry.score.toFixed(4)) })),
       semanticResults: semanticResults.map((entry) => ({ documentId: entry.documentId, score: Number(entry.score.toFixed(4)) })),
-      finalCandidates: topMenuCandidates.map((item) => ({ id: item.id, name: item.name, score: Number(item.score.toFixed(4)), primaryDishType: item.primaryDishType, proteinTags: item.proteinTags, dishTypes: item.dishTypes, isAddon: item.isAddon, isDrink: item.isDrink, distanceMinutes: item.distanceMinutes, distanceSource: item.distanceSource })),
+      finalCandidates: topMenuCandidates.map((item) => ({ id: item.id, name: item.name, score: Number(item.score.toFixed(4)), primaryDishType: item.primaryDishType, proteinTags: item.proteinTags, dishTypes: item.dishTypes, isAddon: item.isAddon, isDrink: item.isDrink, isOpenNow: item.isOpenNow, closesTodayAt: item.closesTodayAt, openingStatus: item.openingStatus, distanceMinutes: item.distanceMinutes, distanceSource: item.distanceSource })),
       comboCandidate: comboCandidate ? {
         food: comboCandidate.food?.name || null,
         drink: comboCandidate.drink?.name || null,

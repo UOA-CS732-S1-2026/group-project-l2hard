@@ -147,6 +147,21 @@ const extractWalkingTimeDetails = (text = '') => {
 
 const hasNearbyLanguage = (text = '') => /\b(near me|nearby|close by|close to me|closest|nearest|around me|near campus|around campus|on campus)\b/i.test(String(text || ''));
 
+const detectOpeningHoursIntent = (text = '') => {
+  const value = String(text || '').toLowerCase();
+  const hasHoursWord = /(opening hours?|hours?|closing time|close time|what time)/i.test(value);
+  const hasOpenCloseWord = /(open|opened|still open|open now|closed|close|closes|closing|shut)/i.test(value);
+  const hasShopTarget = /(shop|shops|restaurant|restaurants|store|stores|place|places|vendor|vendors|food place|cafe|cafes)/i.test(value);
+  const asksNow = /(now|currently|right now|today|tonight|still)/i.test(value);
+  const asksSpecificClose = /what time.*(close|closes|closed|shut)|when.*(close|closes|closed|shut)/i.test(value);
+  const asksOpen = /(is|are|any|which|what|who).*(open|closed|close|closes|closing)/i.test(value);
+
+  if (asksSpecificClose || (hasHoursWord && hasOpenCloseWord)) return true;
+  if (hasShopTarget && hasOpenCloseWord && (asksNow || asksOpen)) return true;
+  return false;
+};
+
+
 const extractBudgetDetails = (text = '') => {
   const amountPattern = '(\\d+(?:\\.\\d+)?)(?!\\s*(?:min|mins|minute|minutes)\\b)';
   const patterns = [
@@ -604,6 +619,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     walkingTimeDetails,
     maxWalkingMinutes,
     wantsNearby,
+    openingHoursIntent: Boolean(baseQuery.openingHoursIntent || contextQuery.openingHoursIntent),
     budgetScope,
     explicitTotalBudget,
     intent,
@@ -684,6 +700,7 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
 export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_request' } = {}) => {
   const raw = normalizeNoisyMenuText(String(rawMessage || '')).trim();
   const tokens = tokenize(raw);
+  const openingHoursIntent = detectOpeningHoursIntent(raw);
   const keywords = tokens.filter((token) => !STOP_WORDS.has(token));
   const budgetDetails = extractBudgetDetails(raw);
   const desiredRecommendationCount = extractRecommendationCount(raw);
@@ -742,6 +759,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     walkingTimeDetails,
     maxWalkingMinutes,
     wantsNearby,
+    openingHoursIntent,
     budgetScope,
     explicitTotalBudget,
     intent,
