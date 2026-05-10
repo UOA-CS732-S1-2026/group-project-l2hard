@@ -19,12 +19,12 @@ export const getPendingReplyLabel = (pendingReply) => {
   if (!pendingReply) return '';
 
   const labels = {
-    parsing: 'Getting your request ready...',
-    retrieval: 'Checking the best food and drink matches...',
-    generation: 'Putting together a friendly answer...',
+    parsing: 'Understanding your craving...',
+    retrieval: 'Checking nearby menus...',
+    generation: 'Ranking best matches...',
   };
 
-  return labels[pendingReply.stage] || 'Thinking...';
+  return labels[pendingReply.stage] || 'Forkcast agent is working...';
 };
 
 const removeKey = (items, key) => {

@@ -131,6 +131,30 @@ export default function QuickDecisionBar({
     }
   };
 
+  const handleMinBudgetDraftChange = (value) => {
+    setMinBudgetDraft(value);
+
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return;
+
+    const currentMaxBudget = normalizeBudgetNumber(effectiveMaxBudget, 15);
+    const safeMinBudget = Math.min(Math.max(0, Math.round(numericValue)), currentMaxBudget);
+    setMinBudget?.(safeMinBudget);
+    if (!setMinBudget) setBudget?.(String(safeMinBudget));
+  };
+
+  const handleMaxBudgetDraftChange = (value) => {
+    setMaxBudgetDraft(value);
+
+    const numericValue = Number(value);
+    if (!Number.isFinite(numericValue)) return;
+
+    const currentMinBudget = normalizeBudgetNumber(effectiveMinBudget, budgetMin);
+    const safeMaxBudget = Math.max(Math.round(numericValue), currentMinBudget);
+    setMaxBudget?.(safeMaxBudget);
+    setBudget?.(safeMaxBudget);
+  };
+
   const handlePickMeal = () => {
     const prompt = buildDecisionPrompt({
       minBudget: effectiveMinBudget,
@@ -220,7 +244,7 @@ export default function QuickDecisionBar({
             max={budgetMax}
             step="1"
             value={minBudgetDraft}
-            onChange={(event) => setMinBudgetDraft(event.target.value)}
+            onChange={(event) => handleMinBudgetDraftChange(event.target.value)}
             onBlur={commitMinBudget}
             onKeyDown={(event) => handleBudgetKeyDown(event, commitMinBudget)}
             className="min-w-0 rounded-lg border border-[#d8a062]/30 bg-white/70 px-2 py-1 text-center text-[12px] font-black text-[#351207] outline-none focus:border-[#c44a28] sm:text-sm lg:rounded-xl lg:py-1.5"
@@ -234,7 +258,7 @@ export default function QuickDecisionBar({
             max={budgetMax}
             step="1"
             value={maxBudgetDraft}
-            onChange={(event) => setMaxBudgetDraft(event.target.value)}
+            onChange={(event) => handleMaxBudgetDraftChange(event.target.value)}
             onBlur={commitMaxBudget}
             onKeyDown={(event) => handleBudgetKeyDown(event, commitMaxBudget)}
             className="min-w-0 rounded-lg border border-[#d8a062]/30 bg-white/70 px-2 py-1 text-center text-[12px] font-black text-[#c44a28] outline-none focus:border-[#c44a28] sm:text-sm lg:rounded-xl lg:py-1.5"

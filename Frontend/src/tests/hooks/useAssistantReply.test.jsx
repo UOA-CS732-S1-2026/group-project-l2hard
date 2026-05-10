@@ -30,8 +30,8 @@ describe('useAssistantReply', () => {
 
   it('returns readable pending reply labels', () => {
     expect(getPendingReplyLabel(null)).toBe('');
-    expect(getPendingReplyLabel({ stage: 'retrieval' })).toMatch(/Checking/);
-    expect(getPendingReplyLabel({ stage: 'unknown' })).toBe('Thinking...');
+    expect(getPendingReplyLabel({ stage: 'retrieval' })).toBe('Checking nearby menus...');
+    expect(getPendingReplyLabel({ stage: 'unknown' })).toBe('Forkcast agent is working...');
   });
 
   it('adds a model message from a successful structured response', async () => {

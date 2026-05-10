@@ -8,7 +8,7 @@ import ChatFoodImage from './ChatFoodImage.jsx';
 import ChatRecommendationList from './ChatRecommendationList.jsx';
 import MarkdownContent from './MarkdownContent.jsx';
 
-export default function ChatMessageRow({ message, savingFavoriteIds, onSaveFavorite }) {
+export default function ChatMessageRow({ message, favoriteLookup, savingFavoriteIds, onFavoriteToggle }) {
   const isUser = message.role === 'user';
   const assistantViewModel = isUser ? { intro: '', cards: [] } : parseAssistantMessage(message);
   const hasCards = assistantViewModel.cards.length > 0;
@@ -28,7 +28,12 @@ export default function ChatMessageRow({ message, savingFavoriteIds, onSaveFavor
             hasCards ? (
               <div className="space-y-4">
                 {assistantViewModel.intro ? <MarkdownContent content={assistantViewModel.intro} /> : null}
-                <ChatRecommendationList cards={assistantViewModel.cards} savingFavoriteIds={savingFavoriteIds} onSaveFavorite={onSaveFavorite} />
+                <ChatRecommendationList
+                  cards={assistantViewModel.cards}
+                  favoriteLookup={favoriteLookup}
+                  savingFavoriteIds={savingFavoriteIds}
+                  onFavoriteToggle={onFavoriteToggle}
+                />
               </div>
             ) : message.content ? (
               <MarkdownContent content={message.content} />

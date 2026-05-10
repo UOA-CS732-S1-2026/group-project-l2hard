@@ -23,12 +23,13 @@ export default function RecommendationCardActions({ displayDish, isFavorite, isS
           type="button"
           onClick={onFavoriteToggle}
           disabled={isSavingFavorite}
-          className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/70 shadow-md backdrop-blur-sm transition ${isFavorite ? 'bg-rose-500 text-white hover:bg-rose-600' : 'bg-white/90 text-rose-500 hover:scale-105 hover:bg-rose-50'} ${isSavingFavorite ? 'cursor-not-allowed opacity-60' : ''}`}
+          className={`inline-flex h-10 min-w-[5.25rem] items-center justify-center gap-1.5 rounded-full border border-white/70 px-3 text-xs font-black shadow-md backdrop-blur-sm transition ${isFavorite ? 'bg-rose-500 text-white hover:bg-rose-600' : 'bg-white/90 text-rose-500 hover:scale-105 hover:bg-rose-50'} ${isSavingFavorite ? 'cursor-not-allowed opacity-60' : ''}`}
           aria-label={isFavorite ? `Remove ${displayDish} from favorites` : `Save ${displayDish} to favorites`}
           aria-pressed={isFavorite}
           title={isFavorite ? 'Saved' : 'Save to favorites'}
         >
           <Heart size={18} fill={isFavorite ? 'currentColor' : 'none'} />
+          <span>{isFavorite ? 'Saved' : 'Save'}</span>
         </button>
       ) : null}
     </div>
