@@ -40,4 +40,25 @@ describe('menu major category classification', () => {
     expect(menu.majorCategory).toBe('drinks');
     expect(menu.majorCategoryLabel).toBe('Drinks');
   });
+
+  it('classifies milk drinks with pudding as drinks before dessert terms', () => {
+    const menu = attachMajorCategory({
+      name: 'Fresh Milk w/ Azuki & Pudding',
+      category: 'drink',
+    });
+
+    expect(menu.majorCategory).toBe('drinks');
+    expect(menu.majorCategoryLabel).toBe('Drinks');
+    expect(menu.majorCategoryIsFallback).toBe(false);
+  });
+
+  it('marks unknown default classifications as fallback', () => {
+    const menu = attachMajorCategory({
+      name: 'Mystery Campus Item',
+      category: 'main',
+    });
+
+    expect(menu.majorCategory).toBe('dessert_snack');
+    expect(menu.majorCategoryIsFallback).toBe(true);
+  });
 });

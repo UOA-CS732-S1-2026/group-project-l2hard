@@ -273,6 +273,7 @@ export const getHomepageOptions = async (req, res) => {
 
         openMenus.filter((menu) => !isAddonRecommendationItem(menu)).forEach((menu) => {
             const withCategory = attachMajorCategory(menu);
+            if (withCategory.majorCategoryIsFallback) return;
             countByCategory.set(
                 withCategory.majorCategory,
                 (countByCategory.get(withCategory.majorCategory) || 0) + 1

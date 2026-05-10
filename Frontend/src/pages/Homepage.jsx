@@ -410,9 +410,7 @@ export default function Homepage() {
           : data?.cuisineOptions?.length
             ? data.cuisineOptions
             : DEFAULT_CATEGORY_OPTIONS;
-        const nextCategoryOptions = rawCategoryOptions.filter(
-          (option) => !String(option.id || '').toLowerCase().includes('salad') && !String(option.label || '').toLowerCase().includes('salad')
-        );
+        const nextCategoryOptions = rawCategoryOptions;
 
         setCategoryOptions(nextCategoryOptions);
         setDistanceOptions(normalizeDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS));
