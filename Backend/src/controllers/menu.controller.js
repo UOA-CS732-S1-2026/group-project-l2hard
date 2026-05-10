@@ -265,7 +265,7 @@ export const getHomepageOptions = async (req, res) => {
     try {
         const restaurantById = await buildRestaurantMap();
         const menus = await Menu.find({ isAvailable: true })
-            .select('name displayName category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price imageGroupKey image_group_key isAddon isSide isMainDish')
+            .select('restaurantId name displayName category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price imageGroupKey image_group_key isAddon isSide isMainDish')
             .lean();
 
         const openMenus = menus.filter((menu) => restaurantById.has(getRestaurantIdValue(menu)));

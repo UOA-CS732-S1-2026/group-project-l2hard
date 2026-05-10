@@ -43,6 +43,16 @@ describe('Query parser edge cases', () => {
     expect(query.requestedExactDishTerms).not.toContain('hamburger');
   });
 
+  it('keeps sushi exact while adding Japanese-style fallback context', () => {
+    const query = parseConversationQuery({ latestMessage: 'I want sushi, is anything open?' });
+
+    expect(query.requestedExactDishTerms).toContain('sushi');
+    expect(query.requestedFoods).toContain('sushi');
+    expect(query.cuisines).toContain('japanese');
+    expect(query.fallbackDishTerms).toEqual(expect.arrayContaining(['bento', 'ramen', 'gyoza', 'udon']));
+    expect(query.openingHoursIntent).toBe(true);
+  });
+
   it('excludes a rejected food and keeps the replacement food', () => {
     const query = parseConversationQuery({
       latestMessage: "i don't want burger want sushi",

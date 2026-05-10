@@ -225,6 +225,34 @@ describe('Menus API', () => {
     expect(await Menu.countDocuments({ _id: menu._id })).toBe(0);
   });
 
+  it('should build homepage category options from linked menu restaurant ids', async () => {
+    const previousOpenOnly = process.env.FORKCAST_RECOMMEND_OPEN_ONLY;
+    process.env.FORKCAST_RECOMMEND_OPEN_ONLY = 'false';
+    try {
+      const restaurant = await createTestRestaurant();
+      const menuItems = [
+        { name: 'Spicy Beef Noodles', category: 'noodles', primaryDishType: 'noodles' },
+        { name: 'Chicken Katsu Bento', category: 'bento', primaryDishType: 'bento' },
+        { name: 'Crispy Chicken Burger', category: 'burger', primaryDishType: 'burger' },
+        { name: 'Pork Gyoza', category: 'gyoza', primaryDishType: 'gyoza' },
+      ];
+
+      await Promise.all(menuItems.map((item) => createTestMenu(restaurant._id, item)));
+
+      const response = await request(app).get('/api/menus/homepage/options');
+
+      expect(response.status).toBe(200);
+      expect(response.body.categoryOptions.length).toBeGreaterThan(3);
+      expect(response.body.categoryOptions.map((option) => option.id)).not.toEqual(['rice', 'noodles', 'drinks']);
+    } finally {
+      if (previousOpenOnly === undefined) {
+        delete process.env.FORKCAST_RECOMMEND_OPEN_ONLY;
+      } else {
+        process.env.FORKCAST_RECOMMEND_OPEN_ONLY = previousOpenOnly;
+      }
+    }
+  });
+
   it('should return 404 when deleting a missing menu item', async () => {
     const token = await createAdminToken();
     const missingMenuId = new mongoose.Types.ObjectId();
