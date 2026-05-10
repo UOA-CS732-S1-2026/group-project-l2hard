@@ -274,6 +274,24 @@ const broadMealPreferenceScore = (text = '', metadata = {}, query = {}) => {
 const isOpenRecommendationCandidate = (candidate = {}) =>
   !RECOMMEND_OPEN_RESTAURANTS_ONLY || candidate.isOpenNow === true || candidate.openingStatus?.isOpenNow === true;
 
+const resolveLiveRestaurant = (candidate = {}, dataset = {}) =>
+  dataset.restaurantById?.get(String(candidate.restaurantId)) || null;
+
+const mergeLiveOpeningStatus = (candidate = {}, dataset = {}) => {
+  const restaurant = resolveLiveRestaurant(candidate, dataset);
+  if (!restaurant) return candidate;
+
+  return {
+    ...candidate,
+    openingHours: restaurant.openingHours || candidate.openingHours || [],
+    openingStatus: restaurant.openingStatus || candidate.openingStatus || null,
+    isOpenNow: restaurant.isOpenNow === true,
+    opensTodayAt: restaurant.opensTodayAt || null,
+    closesTodayAt: restaurant.closesTodayAt || null,
+    minutesUntilClose: restaurant.minutesUntilClose ?? candidate.minutesUntilClose ?? null,
+  };
+};
+
 const getCandidateTravelMinutes = (candidate = {}, query = {}) => {
   if (Number.isFinite(Number(candidate.distanceMinutes))) return Number(candidate.distanceMinutes);
   if (Number.isFinite(Number(query.maxWalkingMinutes))) return Number(query.maxWalkingMinutes);
@@ -289,8 +307,11 @@ const isSafeRecommendationCandidate = (candidate = {}, query = {}) =>
     travelMinutes: getCandidateTravelMinutes(candidate, query),
   });
 
-const isOpenMenuDocument = (document = {}) =>
-  !RECOMMEND_OPEN_RESTAURANTS_ONLY || document.metadata?.isOpenNow === true || document.source?.isOpenNow === true;
+const isOpenMenuDocument = (document = {}, dataset = {}) => {
+  if (!RECOMMEND_OPEN_RESTAURANTS_ONLY) return true;
+  const restaurant = dataset.restaurantById?.get(String(document.metadata?.restaurantId || document.source?.restaurantId));
+  return restaurant?.isOpenNow === true;
+};
 
 const hasValidCandidatePrice = (candidate = {}) => {
   if (candidate.price === null || candidate.price === undefined || candidate.price === '') return true;
@@ -937,7 +958,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   const explicitDrinkRequest = query.intent === 'drink' && (query.requestedDrinks || []).some((type) => type && type !== 'drink');
   const allMenuDocuments = allDocuments.filter((document) => {
     if (document.type !== 'menu_item') return false;
-    if (!isOpenMenuDocument(document)) return false;
+    if (!isOpenMenuDocument(document, dataset)) return false;
     const item = {
       ...(document.source || {}),
       ...(document.metadata || {}),
@@ -1013,7 +1034,8 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
 
   const enrichedCandidates = fusedMenuResults
     .map((entry) => {
-      const candidate = toCandidateFromDocument(entry.document, entry.totalScore);
+      const rawCandidate = toCandidateFromDocument(entry.document, entry.totalScore);
+      const candidate = rawCandidate ? mergeLiveOpeningStatus(rawCandidate, dataset) : null;
       const restaurant = candidate ? dataset.restaurantById?.get(String(candidate.restaurantId)) : null;
 
       return candidate
@@ -1040,6 +1062,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       const semanticBoosted = menuItemDocuments
         .map((document) => toCandidateFromDocument(document, semanticScore(document, stageQuery, rankingProfile)))
         .filter(Boolean)
+        .map((candidate) => mergeLiveOpeningStatus(candidate, dataset))
         .filter(isOpenRecommendationCandidate)
         .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
         .slice(0, 120);

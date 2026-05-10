@@ -23,6 +23,7 @@ import ActionButton from '../component/ui/ActionButton.jsx';
 import { getConversations } from '../services/conversationApi.js';
 import { getFavorites } from '../services/favoriteApi.js';
 import { getProfile } from '../services/profileApi.js';
+import { normalizeFavoriteItem } from '../features/favorites/normalizeFavoriteItem.js';
 
 const DEFAULT_PROFILE = {
   defaultBudget: 20,
@@ -92,20 +93,6 @@ const getTopLabel = (values, fallback = '') => {
   }, new Map());
 
   return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || fallback;
-};
-
-const normalizeFavorite = (item) => {
-  const menu = item?.menu || {};
-  const restaurant = menu?.restaurant || {};
-
-  return {
-    id: String(item?._id || menu?._id || menu?.name || ''),
-    title: menu?.name || 'Saved menu item',
-    restaurantName: restaurant?.name || 'Campus food spot',
-    price: typeof menu?.price === 'number' ? menu.price : null,
-    cuisine: menu?.majorCategoryLabel || menu?.majorCategory || menu?.category || detectFoodTopic(menu?.name) || 'Favorite',
-    rating: typeof menu?.rating === 'number' ? menu.rating : null,
-  };
 };
 
 const getBudgetStyle = (budget, averagePrice) => {
@@ -249,7 +236,7 @@ export default function Dashboard() {
 
         if (favoriteResult.status === 'fulfilled') {
           const items = Array.isArray(favoriteResult.value?.data) ? favoriteResult.value.data : [];
-          setFavorites(items.map(normalizeFavorite));
+          setFavorites(items.map(normalizeFavoriteItem));
         }
 
         if (profileResult.status === 'fulfilled' && profileResult.value?.data) {
@@ -422,15 +409,15 @@ export default function Dashboard() {
           <div className="rounded-2xl border border-white/65 bg-white/84 p-5 shadow-[0_18px_48px_-38px_rgba(93,64,55,0.62)] backdrop-blur-xl">
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Category</p>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Top Category</p>
                 <p className="mt-2 text-xl font-black text-stone-950">{topFavoriteCategory}</p>
               </div>
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Restaurant</p>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Top Restaurant</p>
                 <p className="mt-2 truncate text-xl font-black text-stone-950">{topRestaurant}</p>
               </div>
               <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Price</p>
+                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Avg Price</p>
                 <p className="mt-2 text-xl font-black text-stone-950">{averageFavoritePrice}</p>
               </div>
             </div>

@@ -7,9 +7,13 @@ import { parseAssistantMessage } from '../../../features/chat/utils/chatMessageP
 import ChatFoodImage from './ChatFoodImage.jsx';
 import ChatRecommendationList from './ChatRecommendationList.jsx';
 import MarkdownContent from './MarkdownContent.jsx';
+import { useAuth } from '../../../hooks/useAuth.js';
+import { getUserAvatarUrl } from '../../../features/auth/utils/avatar.js';
 
 export default function ChatMessageRow({ message, favoriteLookup, savingFavoriteIds, onFavoriteToggle }) {
   const isUser = message.role === 'user';
+  const { user } = useAuth();
+  const userAvatarUrl = getUserAvatarUrl(user);
   const assistantViewModel = isUser ? { intro: '', cards: [] } : parseAssistantMessage(message);
   const hasCards = assistantViewModel.cards.length > 0;
 
@@ -51,7 +55,7 @@ export default function ChatMessageRow({ message, favoriteLookup, savingFavorite
 
       {isUser && (
         <img
-          src="https://api.dicebear.com/7.x/avataaars/svg?seed=Alex"
+          src={userAvatarUrl}
           className="mt-4 h-8 w-8 shrink-0 rounded-full border-2 border-white shadow-sm md:h-10 md:w-10"
           alt="Your avatar"
         />
