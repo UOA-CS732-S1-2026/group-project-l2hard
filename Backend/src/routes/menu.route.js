@@ -19,7 +19,7 @@ const router = express.Router();
 router.get('/', getAllMenus);
 router.get('/search/query', searchMenus);
 router.get('/stats/categories', getCategoryStats);
-router.get('/homepage/options', getHomepageOptions);
+router.get('/homepage/options', optionalProtect, getHomepageOptions);
 router.get('/homepage/offers', optionalProtect, getHomepageOffers);
 router.get('/:id', getMenuById);
 
