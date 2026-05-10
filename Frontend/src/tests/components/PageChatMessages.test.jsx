@@ -1,9 +1,9 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageChatMessages from '../../component/chat/PageChatMessages.jsx';
-import { addFavoriteByMenuId } from '../../services/favoriteApi.js';
+import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../../services/favoriteApi.js';
 import { isLoggedIn } from '../../utils/auth.js';
 
 const { navigate, showToast } = vi.hoisted(() => ({ navigate: vi.fn(), showToast: vi.fn() }));
@@ -19,6 +19,8 @@ vi.mock('../../hooks/useToast.js', () => ({
 
 vi.mock('../../services/favoriteApi.js', () => ({
   addFavoriteByMenuId: vi.fn(),
+  getFavorites: vi.fn(() => Promise.resolve({ data: [] })),
+  removeFavoriteByMenuId: vi.fn(),
 }));
 
 vi.mock('../../utils/auth.js', () => ({
@@ -60,6 +62,16 @@ const structuredMessage = {
 };
 
 describe('PageChatMessages', () => {
+  beforeEach(() => {
+    navigate.mockClear();
+    showToast.mockClear();
+    addFavoriteByMenuId.mockReset();
+    getFavorites.mockReset();
+    getFavorites.mockResolvedValue({ data: [] });
+    removeFavoriteByMenuId.mockReset();
+    isLoggedIn.mockReturnValue(false);
+  });
+
   it('shows welcome state and applies suggestion clicks', async () => {
     const onSuggestionClick = vi.fn();
     renderMessages({ onSuggestionClick, welcomeMessage: 'Welcome test' });
@@ -118,5 +130,20 @@ describe('PageChatMessages', () => {
 
     await waitFor(() => expect(addFavoriteByMenuId).toHaveBeenCalledWith(expect.objectContaining({ menuId: 'menu-1' })));
     expect(showToast).toHaveBeenCalledWith('Added to favorites.', 'success');
+  });
+
+  it('shows saved recommendations and toggles them off', async () => {
+    isLoggedIn.mockReturnValue(true);
+    getFavorites.mockResolvedValue({ data: [{ menu: { _id: 'menu-1' } }] });
+    removeFavoriteByMenuId.mockResolvedValue({});
+    renderMessages({ messages: [structuredMessage] });
+
+    const savedButton = await screen.findByRole('button', { name: /Remove Spicy Ramen/i });
+    expect(savedButton).toHaveTextContent('Saved');
+
+    await userEvent.click(savedButton);
+
+    await waitFor(() => expect(removeFavoriteByMenuId).toHaveBeenCalledWith('menu-1'));
+    expect(showToast).toHaveBeenCalledWith('Removed from favorites.', 'success');
   });
 });
