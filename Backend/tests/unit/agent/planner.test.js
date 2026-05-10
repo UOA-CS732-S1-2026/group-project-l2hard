@@ -64,4 +64,46 @@ describe('Forkcast agent planner', () => {
     expect(plan.actionType).toBe(ACTION_TYPES.ACKNOWLEDGE_MESSAGE);
     expect(plan.toolsRequired).not.toContain('MENU_RETRIEVAL');
   });
+
+  it('routes food requests with opening-hours constraints to food recommendation', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'I want sushi, is anything open?' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.RECOMMEND_FOOD);
+    expect(plan.query.openingHoursIntent).toBe(true);
+  });
+
+  it('routes cuisine-specific opening-hours questions to food recommendation', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'Japanese restaurant still open?' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.RECOMMEND_FOOD);
+    expect(plan.query.cuisines).toContain('japanese');
+  });
+
+  it('keeps pure restaurant closing questions on opening-hours status', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'what time does Gong cha close?' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.ANSWER_OPENING_HOURS);
+  });
+
+  it('routes drink requests with opening-hours constraints to drink recommendation', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'bubble tea open now?' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.RECOMMEND_DRINK);
+  });
+
+  it('keeps broad open-now checks on opening-hours status', () => {
+    const plan = createPlan({
+      messages: [{ role: 'user', content: 'is anything still open?' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.ANSWER_OPENING_HOURS);
+  });
 });

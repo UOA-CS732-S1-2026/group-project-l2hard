@@ -6,12 +6,26 @@
  * - Keep image type and raw category as fallback signals only.
  */
 
-import { normalizeMenuImageName } from './menuImage.service.js';
+export const normalizeCategoryText = (value = '') =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/\+/g, ' and ')
+    .replace(/\((?:[^)]*)\)/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-export const normalizeCategoryText = (value = '') => normalizeMenuImageName(value);
+const escapeRegex = (value = '') => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const hasAnyTerm = (text = '', terms = []) =>
-  terms.some((term) => text.includes(normalizeCategoryText(term)));
+  terms.some((term) => {
+    const normalizedTerm = normalizeCategoryText(term);
+    if (!normalizedTerm) return false;
+
+    const pattern = new RegExp(`(^|\\s)${escapeRegex(normalizedTerm).replace(/\\s+/g, '\\s+')}($|\\s)`);
+    return pattern.test(text);
+  });
 
 const hasRegex = (text = '', regexList = []) => regexList.some((regex) => regex.test(text));
 

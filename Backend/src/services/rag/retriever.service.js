@@ -30,7 +30,7 @@ const normalizeText = (value = '') =>
 
 const LIGHT_POSITIVE_TERMS = ['salad', 'wrap', 'soup', 'tea', 'smoothie', 'fresh'];
 const LIGHT_NEGATIVE_TERMS = ['hotpot', 'buffet', 'burger', 'fries', 'pasta', 'kebab', 'panna cotta', 'dessert'];
-const JAPANESE_MEAL_TYPES = ['sushi', 'bento', 'rice', 'noodle', 'noodles', 'soup'];
+const JAPANESE_MEAL_TYPES = ['sushi', 'bento', 'ramen', 'donburi', 'karaage', 'gyoza', 'udon', 'curry rice'];
 const JAPANESE_NEGATIVE_TERMS = ['burger', 'bao', 'bun', 'corn', 'dessert', 'fries'];
 const STEAK_FALLBACK_TERMS = ['steak', 'beef', 'grill'];
 const FOOD_SIGNAL_TERMS = ['sushi', 'sashimi', 'bento', 'rice', 'noodle', 'noodles', 'ramen', 'ramyun', 'burger', 'fried shrimp', 'fried giant squid', 'squid', 'shrimp', 'chicken', 'beef', 'pork', 'dumpling', 'wrap', 'roll', 'baoger', 'bao', 'bun', 'toast', 'toastie', 'salad', 'pasta', 'curry', 'meal'];
@@ -783,8 +783,8 @@ const getRelaxedQuery = (query, stage) => {
       budgetDetails: hasSpecificEntity ? null : query.budgetDetails,
       budgetMentioned: hasSpecificEntity ? false : query.budgetMentioned,
       budgetSource: hasSpecificEntity ? null : query.budgetSource,
-      dishTypes: query.preferenceProfile?.primaryNeed === 'japanese_lunch' ? JAPANESE_MEAL_TYPES : query.dishTypes,
-      requestedFoods: query.preferenceProfile?.primaryNeed === 'japanese_lunch' ? JAPANESE_MEAL_TYPES : query.requestedFoods,
+      dishTypes: query.preferenceProfile?.primaryNeed === 'japanese_lunch' ? (query.fallbackDishTerms?.length ? query.fallbackDishTerms : JAPANESE_MEAL_TYPES) : query.dishTypes,
+      requestedFoods: query.preferenceProfile?.primaryNeed === 'japanese_lunch' ? (query.fallbackDishTerms?.length ? query.fallbackDishTerms : JAPANESE_MEAL_TYPES) : query.requestedFoods,
       strictnessLevel: { cuisine: 'none', dishType: 'soft', drinkType: query.strictnessLevel?.drinkType || 'none', budget: hasSpecificEntity ? 'soft' : query.strictnessLevel?.budget || 'none' },
     };
   }

@@ -8,6 +8,15 @@ const hasValue = (value) => value !== null && value !== undefined && value !== '
 const toArray = (value) => (Array.isArray(value) ? value : []);
 const humanize = (value = '') => String(value || '').replace(/_/g, ' ');
 const normalize = (value = '') => String(value || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+const hasOpeningConstraint = (query = {}) => query.openingHoursIntent === true;
+
+const buildOpeningAwareNoMatchText = (query = {}, label = 'match') => {
+  if (!hasOpeningConstraint(query)) {
+    return `I could not find a clear ${label} match in the current menu data.`;
+  }
+
+  return `I could not find a safely open ${label} option right now.`;
+};
 
 const getRequestedTerms = (query = {}) => [
   ...toArray(query.requestedFoods),
@@ -233,6 +242,10 @@ const buildLeadText = ({ query = {}, recommendations = [], isCombo = false, isNo
   if (isNoMatch) return 'I could not find an exact match yet, but I can still narrow it down with one more detail.';
   const exactFallbackInfo = buildExactFallbackInfo(query, recommendations);
   if (exactFallbackInfo) {
+    if (hasOpeningConstraint(query)) {
+      const fallbackLabel = exactFallbackInfo.exactLabel === 'sushi' ? 'Japanese-style' : exactFallbackInfo.fallbackLabel;
+      return `I could not find a safely open ${exactFallbackInfo.exactLabel} option right now, but these ${fallbackLabel} options are still safe to visit.`;
+    }
     return `I could not find an exact ${exactFallbackInfo.exactLabel}, so I kept this to ${exactFallbackInfo.fallbackLabel} options instead.`;
   }
   if (isCombo && comboCandidate?.matchMeta?.missingRequestedDrink) {
@@ -518,18 +531,22 @@ const buildNoMatchResponse = (query = {}) => {
     uniqueHumanized(query.requestedDrinks).filter((item) => item !== 'drink')[0];
   if (query.intent === 'drink' && drinkLabel) {
     return {
-      reply_text: `I could not find a clear ${drinkLabel} match in the current menu data.`,
+      reply_text: buildOpeningAwareNoMatchText(query, drinkLabel),
       recommendations: [],
-      follow_up_question: 'Do you want me to look for tea, coffee, smoothie, or another drink instead?',
+      follow_up_question: hasOpeningConstraint(query)
+        ? 'Do you want me to show the closest similar open option instead?'
+        : 'Do you want me to look for tea, coffee, smoothie, or another drink instead?',
     };
   }
 
   const foodLabel = uniqueHumanized(query.requestedExactDishTerms)[0] || uniqueHumanized(query.requestedFoods)[0];
   if (query.intent === 'food' && foodLabel) {
     return {
-      reply_text: `I could not find a clear ${foodLabel} match in the current menu data.`,
+      reply_text: buildOpeningAwareNoMatchText(query, foodLabel),
       recommendations: [],
-      follow_up_question: `Do you want me to look for the closest similar ${uniqueHumanized(query.requestedFoods)[0] || 'food'} option instead?`,
+      follow_up_question: hasOpeningConstraint(query)
+        ? 'Do you want me to show the closest similar open option instead?'
+        : `Do you want me to look for the closest similar ${uniqueHumanized(query.requestedFoods)[0] || 'food'} option instead?`,
     };
   }
 

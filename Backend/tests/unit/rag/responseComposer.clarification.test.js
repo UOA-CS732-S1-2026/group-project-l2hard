@@ -80,4 +80,51 @@ describe('Response composer clarification turns', () => {
     expect(response.reply_text).toMatch(/could not find.*ramen/i);
     expect(response.follow_up_question).toMatch(/closest similar/i);
   });
+
+  it('uses opening-aware no-match text for specific food requests', () => {
+    const query = parseConversationQuery({
+      latestMessage: 'I want sushi, is anything open?',
+      messages: [{ role: 'user', content: 'I want sushi, is anything open?' }],
+    });
+
+    const response = composeStructuredResponse({
+      query,
+      topMenuCandidates: [],
+      llmOutput: null,
+    });
+
+    expect(response.recommendations).toEqual([]);
+    expect(response.reply_text).toMatch(/safely open sushi option/i);
+    expect(response.follow_up_question).toMatch(/similar open option/i);
+  });
+
+  it('does not imply Japanese-style fallback options are sushi', () => {
+    const query = parseConversationQuery({
+      latestMessage: 'I want sushi, is anything open?',
+      messages: [{ role: 'user', content: 'I want sushi, is anything open?' }],
+    });
+
+    const response = composeStructuredResponse({
+      query,
+      topMenuCandidates: [
+        {
+          id: 'j1',
+          name: 'Chicken Katsu Bento',
+          price: 14,
+          restaurantName: 'Koiya',
+          normalizedCategory: 'bento',
+          primaryDishType: 'bento',
+          dishTypes: ['bento'],
+          proteinTags: ['chicken'],
+          cuisineTags: ['japanese'],
+          isOpenOnArrival: true,
+        },
+      ],
+      llmOutput: null,
+    });
+
+    expect(response.recommendations).toHaveLength(1);
+    expect(response.reply_text).toMatch(/safely open sushi option/i);
+    expect(response.reply_text).toMatch(/Japanese-style/i);
+  });
 });

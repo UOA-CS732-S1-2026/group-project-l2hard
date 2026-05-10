@@ -27,7 +27,10 @@ const GENERIC_DRINK_TYPES = new Set(['drink']);
 const SIDE_LIKE_TYPES = new Set(['fries', 'dessert', 'bun', 'dumpling', 'corn', 'snack', 'side']);
 const HEAVY_TYPES = new Set(['hotpot', 'buffet', 'burger', 'fries', 'pasta', 'pizza', 'kebab']);
 const LIGHT_TYPES = new Set(['salad', 'wrap', 'soup', 'smoothie', 'tea']);
-const JAPANESE_FALLBACK_TYPES = ['sushi', 'bento', 'rice', 'noodles', 'soup'];
+const JAPANESE_FALLBACK_TERMS = {
+  sushi: ['bento', 'ramen', 'donburi', 'karaage', 'gyoza', 'udon', 'curry rice'],
+};
+const JAPANESE_FALLBACK_TYPES = ['sushi', 'japanese', ...JAPANESE_FALLBACK_TERMS.sushi];
 
 const TYPE_SYNONYMS = {
   burger: ['burger', 'hamburger', 'cheeseburger'],
@@ -365,6 +368,9 @@ const parseSlots = (raw = '', dataset) => {
   const requestedProteinTerms = menuSlots.requestedProteinTerms;
   const requestedDrinkTerms = menuSlots.requestedDrinkTerms.filter((term) => normalizeText(term) !== 'drink');
   const requestedExactDishTerms = extractExactDishTerms(normalized, menuSlots);
+  const hasSushiIntent = requestedExactDishTerms.includes('sushi') || safeRequestedFoods.includes('sushi');
+  const fallbackDishTerms = hasSushiIntent ? JAPANESE_FALLBACK_TERMS.sushi : [];
+  const nextCuisines = hasSushiIntent ? unique([...cuisines, 'japanese']) : cuisines;
 
   if (includesPhrase(normalized, 'light')) modifiers.push('light');
   if (includesPhrase(normalized, 'cheap')) modifiers.push('cheap');
@@ -372,13 +378,14 @@ const parseSlots = (raw = '', dataset) => {
   return {
     normalized,
     lexicon,
-    cuisines,
+    cuisines: nextCuisines,
     modifiers: unique(modifiers),
     broadCategories,
     resolvedTypes: unique([...resolvedTypes, ...safeRequestedFoods, ...safeRequestedDrinks])
       .filter((type) => !menuSlots.excludedFoods.includes(type) && !menuSlots.excludedDrinks.includes(type)),
     requestedFoods: safeRequestedFoods,
     requestedDrinks: safeRequestedDrinks,
+    fallbackDishTerms,
     proteins,
     requestedProteins: proteins,
     requestedExactDishTerms,
@@ -565,6 +572,9 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const requestedExactDishTerms = shouldReplaceFoodContext || shouldReplaceDrinkContext
     ? unique(baseQuery.requestedExactDishTerms || [])
     : unique([...(contextQuery.requestedExactDishTerms || []), ...(baseQuery.requestedExactDishTerms || [])]);
+  const fallbackDishTerms = shouldReplaceFoodContext || shouldReplaceDrinkContext
+    ? unique(baseQuery.fallbackDishTerms || [])
+    : unique([...(contextQuery.fallbackDishTerms || []), ...(baseQuery.fallbackDishTerms || [])]);
   const requestedProteinTerms = shouldReplaceProteinContext
     ? unique(baseQuery.requestedProteinTerms || [])
     : unique([...(contextQuery.requestedProteinTerms || []), ...(baseQuery.requestedProteinTerms || [])]);
@@ -680,6 +690,7 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     dishTypes: requestedFoods,
     requestedFoods,
     requestedDrinks,
+    fallbackDishTerms,
     requestedExactDishTerms,
     requestedDishTerms,
     resolvedFoodType: requestedDishTerms[0] || null,
@@ -821,6 +832,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     dishTypes: slots.requestedFoods,
     requestedFoods: slots.requestedFoods,
     requestedDrinks: slots.requestedDrinks,
+    fallbackDishTerms: slots.fallbackDishTerms || [],
     requestedExactDishTerms: slots.requestedExactDishTerms || [],
     requestedDishTerms: slots.resolvedTypes,
     resolvedFoodType: slots.resolvedTypes[0] || null,

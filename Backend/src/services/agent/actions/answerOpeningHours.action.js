@@ -63,6 +63,15 @@ const restaurantMatchesQuery = (restaurant = {}, query = {}) => {
   return wantedTerms.some((term) => text.includes(term.replace(/_/g, ' ')) || text.includes(term));
 };
 
+const hasSpecificOpeningFilter = (query = {}) =>
+  Boolean(
+    query.cuisines?.length ||
+    query.requestedFoods?.length ||
+    query.requestedDishTerms?.length ||
+    query.requestedExactDishTerms?.length ||
+    query.requestedDrinks?.length
+  );
+
 const buildStatusRows = ({ restaurants = [], query = {}, userLocation = null }) => {
   const explicitMatches = getExplicitRestaurantMatches(restaurants, query);
   const sourceRestaurants = explicitMatches.length ? explicitMatches : restaurants;
@@ -157,20 +166,24 @@ const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) 
 
   if (safeRows.length) {
     lines.push(`${hasTargetOpeningTime(query) ? `Open ${intentLabel}` : 'Safe to go now'}${OPEN_ONLY_ENABLED && !hasTargetOpeningTime(query) ? ' and eligible for recommendations' : ''}:`);
-    lines.push(...safeRows.slice(0, 6).map(formatOpenRow));
+    lines.push(...safeRows.slice(0, 3).map(formatOpenRow));
+    const hiddenSafeCount = Math.max(0, safeRows.length - 3);
+    if (hiddenSafeCount > 0) {
+      lines.push(`There are ${hiddenSafeCount} more open options not shown.`);
+    }
   } else {
     lines.push('I cannot find a shop that is safely open long enough from the current data.');
   }
 
   if (!hasTargetOpeningTime(query) && closingTooSoonRows.length) {
     lines.push('Open now, but too risky because they close soon:');
-    lines.push(...closingTooSoonRows.slice(0, 5).map(formatOpenRow));
+    lines.push(...closingTooSoonRows.slice(0, 2).map(formatOpenRow));
   }
 
   if (closedRows.length) {
     const targetMode = hasTargetOpeningTime(query);
     lines.push(targetMode ? `Not open ${intentLabel}:` : 'Closed now:');
-    lines.push(...closedRows.slice(0, 6).map((row) => formatClosedRow(row, { targetMode })));
+    lines.push(...closedRows.slice(0, 3).map((row) => formatClosedRow(row, { targetMode })));
   }
 
   lines.push(travelContext);
@@ -180,8 +193,35 @@ const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) 
 
 export async function execute(context = {}, plan = {}) {
   const restaurants = toArray(context.dataset?.availableRestaurants);
-  const rows = buildStatusRows({ restaurants, query: plan.query || {}, userLocation: context.userLocation || null });
-  const reply = buildOpeningReply({ rows, query: plan.query || {}, userLocation: context.userLocation || null });
+  const query = plan.query || {};
+  const rows = buildStatusRows({ restaurants, query, userLocation: context.userLocation || null });
+
+  if (rows.length === 0 && hasSpecificOpeningFilter(query)) {
+    return {
+      response: {
+        reply_text: 'I could not find a matching restaurant with reliable opening hours for that request.',
+        recommendations: [],
+        follow_up_question: 'Do you want me to show similar open options nearby?',
+      },
+      evalArtifacts: {
+        query,
+        topMenuCandidates: [],
+        comboCandidate: null,
+        providerUsed: false,
+      },
+      actionMeta: {
+        actionType: plan.actionType,
+        dispatchedByRegistry: true,
+        source: 'opening_hours_status',
+        toolsInvoked: [],
+        safeOpenRestaurantIds: [],
+        riskyOpenRestaurantIds: [],
+        closedRestaurantIds: [],
+      },
+    };
+  }
+
+  const reply = buildOpeningReply({ rows, query, userLocation: context.userLocation || null });
 
   return {
     response: {
@@ -192,7 +232,7 @@ export async function execute(context = {}, plan = {}) {
         : 'Want me to check a different food type, time, or walking window?',
     },
     evalArtifacts: {
-      query: plan.query,
+      query,
       topMenuCandidates: [],
       comboCandidate: null,
       providerUsed: false,

@@ -41,11 +41,30 @@ const summarizeActiveConstraints = (query = {}) => Object.entries({
   exactDish: Boolean(query.requestedExactDishTerms?.length),
 }).filter(([, active]) => active).map(([name]) => name);
 
+const hasFoodRecommendationSignal = (query = {}) =>
+  Boolean(
+    query.requestedFoods?.length ||
+    query.requestedDishTerms?.length ||
+    query.requestedExactDishTerms?.length ||
+    query.cuisines?.length ||
+    query.proteins?.length ||
+    query.broadCategories?.length ||
+    query.budget != null ||
+    query.wantsNearby
+  );
+
+const hasDrinkRecommendationSignal = (query = {}) =>
+  Boolean(
+    query.requestedDrinks?.length ||
+    query.requestedDrinkTerms?.length
+  );
+
 const explainActionDecision = ({ query = {}, datasetCountIntent = null, actionType }) => {
   if (actionType === ACTION_TYPES.ACKNOWLEDGE_MESSAGE) return `Detected a short acknowledgement, so ${actionType} responds without making a new recommendation.`;
   if (datasetCountIntent) return `Detected a dataset-count question, so ${actionType} can answer without retrieval.`;
   if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return `Detected a follow-up explanation request, so ${actionType} reuses prior recommendations and includes closing details when requested.`;
-  if (query.openingHoursIntent) return `Detected an opening-hours question, so ${actionType} answers shop status and closing times before recommendation fallback.`;
+  if (query.openingHoursIntent && (hasFoodRecommendationSignal(query) || hasDrinkRecommendationSignal(query))) return `Detected food or drink intent with opening-hours constraints, so ${actionType} retrieves menu candidates that are safe on arrival.`;
+  if (query.openingHoursIntent) return `Detected a pure opening-hours question, so ${actionType} answers shop status and closing times.`;
   if (query.shouldClarify) return `Query parser marked the request as ambiguous, so ${actionType} asks or provides a provisional clarification.`;
   if (query.behaviorType === 'correction_request' || query.isCorrection) return `Detected a correction or negative constraint, so ${actionType} reranks around the corrected request.`;
   if (query.behaviorType === 'exploratory_comparison' || query.isComparison) return `Detected comparison language, so ${actionType} returns comparable options.`;
@@ -59,6 +78,13 @@ const decideActionType = ({ query, datasetCountIntent }) => {
   if (isAcknowledgementMessage(query.raw || query.normalized)) return ACTION_TYPES.ACKNOWLEDGE_MESSAGE;
   if (datasetCountIntent) return ACTION_TYPES.ANSWER_DATASET_COUNT;
   if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return ACTION_TYPES.EXPLAIN_RECOMMENDATION;
+  if (query.openingHoursIntent && (hasFoodRecommendationSignal(query) || hasDrinkRecommendationSignal(query))) {
+    if (query.requestedDrinks?.length && !hasFoodRecommendationSignal(query)) {
+      return ACTION_TYPES.RECOMMEND_DRINK;
+    }
+
+    return ACTION_TYPES.RECOMMEND_FOOD;
+  }
   if (query.openingHoursIntent) return ACTION_TYPES.ANSWER_OPENING_HOURS;
   if (query.shouldClarify) return ACTION_TYPES.ASK_CLARIFICATION;
   if (query.behaviorType === 'correction_request' || query.isCorrection) return ACTION_TYPES.HANDLE_CORRECTION;
