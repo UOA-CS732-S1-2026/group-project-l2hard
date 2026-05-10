@@ -48,6 +48,11 @@ const resolveHomepageBudgetRange = ({ query = {}, profile = null } = {}) => {
     return { minBudget, maxBudget };
 };
 
+const resolveHomepageDistance = (value, fallback = 30) => {
+    const numeric = Number(value);
+    return Number.isFinite(numeric) ? numeric : fallback;
+};
+
 const parseExcludeIds = (value = '') =>
     String(value || '')
         .split(',')
@@ -122,6 +127,46 @@ const formatHomepageOffer = (menu, restaurant = null, userLocation = null) => {
         suggestion: buildMenuSuggestion(offer),
     };
 };
+
+export const buildHomepageEligibleRecords = ({
+    menus = [],
+    restaurantById = new Map(),
+    userLocation = null,
+    selectedCategory = null,
+    minBudget = MIN_RECOMMENDATION_PRICE + 1,
+    maxBudget = 15,
+    maxDistance = 30,
+    requireOpenOnArrival = shouldFilterHomepageOpenOnly(),
+} = {}) =>
+    menus
+        .map((menu) => {
+            const categorizedMenu = toPlainMenu(menu);
+            const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
+            if (!restaurant) return null;
+
+            const baseOffer = formatHomepageOffer(categorizedMenu, restaurant, userLocation);
+            const offer = attachOpenOnArrivalStatus(baseOffer, {
+                travelMinutes: Number.isFinite(Number(baseOffer.distanceMinutes)) ? Number(baseOffer.distanceMinutes) : maxDistance,
+            });
+            return { categorizedMenu, restaurant, offer };
+        })
+        .filter(Boolean)
+        .filter(({ categorizedMenu, offer }) => !isAddonRecommendationItem({ ...categorizedMenu, ...offer }))
+        .filter(({ offer }) => {
+            const price = Number(offer.price);
+            if (!Number.isFinite(price)) return false;
+            return price >= minBudget && price <= maxBudget;
+        })
+        .filter(({ offer }) => !requireOpenOnArrival || offer.isOpenOnArrival === true)
+        .filter(({ offer }) => !selectedCategory || offer.category === selectedCategory)
+        .filter(({ offer }) => {
+            if (!Number.isFinite(maxDistance)) return true;
+
+            const distanceMinutes = Number(offer.distanceMinutes);
+            if (!Number.isFinite(distanceMinutes)) return true;
+
+            return distanceMinutes <= maxDistance;
+        });
 
 
 /**
@@ -263,19 +308,33 @@ export const searchMenus = async (req, res) => {
  */
 export const getHomepageOptions = async (req, res) => {
     try {
-        const restaurantById = await buildRestaurantMap();
+        const [restaurantById, profile] = await Promise.all([
+            buildRestaurantMap(),
+            getProfileForRequest(req),
+        ]);
+        const { minBudget, maxBudget } = resolveHomepageBudgetRange({ query: req.query, profile });
+        const maxDistance = resolveHomepageDistance(req.query.distance);
+        const userLocation = parseUserLocationFromRequest(req);
         const menus = await Menu.find({ isAvailable: true })
             .select('restaurantId name displayName category normalizedCategory primaryDishType dishTypes proteinTags cuisineTags mealTags price imageGroupKey image_group_key isAddon isSide isMainDish')
             .lean();
 
         const openMenus = menus.filter((menu) => restaurantById.has(getRestaurantIdValue(menu)));
         const countByCategory = new Map();
+        const eligibleRecords = buildHomepageEligibleRecords({
+            menus: openMenus,
+            restaurantById,
+            userLocation,
+            minBudget,
+            maxBudget,
+            maxDistance,
+        });
 
-        openMenus.filter((menu) => !isAddonRecommendationItem(menu)).forEach((menu) => {
-            const withCategory = attachMajorCategory(menu);
+        eligibleRecords.forEach(({ categorizedMenu }) => {
+            if (categorizedMenu.majorCategoryIsFallback) return;
             countByCategory.set(
-                withCategory.majorCategory,
-                (countByCategory.get(withCategory.majorCategory) || 0) + 1
+                categorizedMenu.majorCategory,
+                (countByCategory.get(categorizedMenu.majorCategory) || 0) + 1
             );
         });
 
@@ -331,7 +390,6 @@ export const getHomepageOffers = async (req, res) => {
     try {
         const selectedCategory = req.query.category || req.query.cuisine;
         const { distance = 30 } = req.query;
-        const maxDistance = Number(distance);
         const userLocation = parseUserLocationFromRequest(req);
         const excludeIds = parseExcludeIds(req.query.excludeIds);
         const refreshSeed = Number(req.query.refreshSeed || 0);
@@ -348,6 +406,7 @@ export const getHomepageOffers = async (req, res) => {
             getProfileForRequest(req),
         ]);
         const { minBudget, maxBudget } = resolveHomepageBudgetRange({ query: req.query, profile });
+        const maxDistance = resolveHomepageDistance(distance);
         const menus = await Menu.find({
             isAvailable: true,
             price: {
@@ -360,30 +419,15 @@ export const getHomepageOffers = async (req, res) => {
             .lean();
 
         const scoredOffers =
-            menus
-                .map((menu) => {
-                    const categorizedMenu = toPlainMenu(menu);
-                    const restaurant = restaurantById.get(getRestaurantIdValue(categorizedMenu));
-                    if (!restaurant) return null;
-
-                    const baseOffer = formatHomepageOffer(categorizedMenu, restaurant, userLocation);
-                    const offer = attachOpenOnArrivalStatus(baseOffer, {
-                        travelMinutes: Number.isFinite(Number(baseOffer.distanceMinutes)) ? Number(baseOffer.distanceMinutes) : maxDistance,
-                    });
-                    return { categorizedMenu, restaurant, offer };
-                })
-                .filter(Boolean)
-                .filter(({ categorizedMenu, offer }) => !isAddonRecommendationItem({ ...categorizedMenu, ...offer }))
-                .filter(({ offer }) => offer.isOpenOnArrival === true)
-                .filter(({ offer }) => !selectedCategory || offer.category === selectedCategory)
-                .filter(({ offer }) => {
-                    if (!Number.isFinite(maxDistance)) return true;
-
-                    const distanceMinutes = Number(offer.distanceMinutes);
-                    if (!Number.isFinite(distanceMinutes)) return true;
-
-                    return distanceMinutes <= maxDistance;
-                })
+            buildHomepageEligibleRecords({
+                menus,
+                restaurantById,
+                userLocation,
+                selectedCategory,
+                minBudget,
+                maxBudget,
+                maxDistance,
+            })
                 .map(({ categorizedMenu, restaurant, offer }) =>
                     scoreHomepageOffer({
                         menu: categorizedMenu,

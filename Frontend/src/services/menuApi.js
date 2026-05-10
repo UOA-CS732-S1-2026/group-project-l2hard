@@ -17,7 +17,22 @@ export const getMenus = ({ category, minPrice, maxPrice, isAvailable } = {}) =>
 export const searchMenus = (keyword) =>
   apiRequest(`/api/menus/search/query${buildQuery({ q: keyword })}`);
 
-export const getHomepageOptions = () => apiRequest('/api/menus/homepage/options');
+export const getHomepageOptions = ({
+  minBudget,
+  maxBudget,
+  distance,
+  userLocation,
+} = {}) =>
+  apiRequest(
+    `/api/menus/homepage/options${buildQuery({
+      minBudget,
+      maxBudget,
+      distance,
+      lat: Number.isFinite(Number(userLocation?.lat)) ? userLocation.lat : undefined,
+      lng: Number.isFinite(Number(userLocation?.lng)) ? userLocation.lng : undefined,
+    })}`,
+    { auth: true }
+  );
 
 export const getHomepageOffers = ({
   category,

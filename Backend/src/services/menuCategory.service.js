@@ -159,13 +159,15 @@ export const resolveMajorCategoryId = (menuItem = {}) =>
   resolveMajorCategoryDefinition(menuItem)?.id || DEFAULT_CATEGORY_ID;
 
 export const attachMajorCategory = (menuItem = {}) => {
-  const definition = resolveMajorCategoryDefinition(menuItem) || getDefinitionById(DEFAULT_CATEGORY_ID);
+  const resolvedDefinition = resolveMajorCategoryDefinition(menuItem);
+  const definition = resolvedDefinition || getDefinitionById(DEFAULT_CATEGORY_ID);
 
   return {
     ...menuItem,
     majorCategory: definition.id,
     majorCategoryLabel: definition.label,
     majorCategoryIcon: definition.icon,
+    majorCategoryIsFallback: !resolvedDefinition,
   };
 };
 

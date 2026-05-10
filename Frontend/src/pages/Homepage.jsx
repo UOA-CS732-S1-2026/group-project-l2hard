@@ -213,6 +213,7 @@ export default function Homepage() {
   const { showToast } = useToast();
 
   const lastAppliedContextRef = useRef('');
+  const hasHydratedHomepagePreferencesRef = useRef(false);
   const offerScrollerRef = useRef(null);
   const pageScrollerRef = useRef(null);
   const [heroBackgroundOpacity, setHeroBackgroundOpacity] = useState(1);
@@ -392,7 +393,12 @@ export default function Homepage() {
       try {
         setIsOptionsLoading(true);
         const [optionsResult, profileResult] = await Promise.allSettled([
-          getHomepageOptions(),
+          getHomepageOptions({
+            minBudget,
+            maxBudget,
+            distance,
+            userLocation,
+          }),
           isLoggedIn() ? getProfile() : Promise.resolve(null),
         ]);
 
@@ -405,14 +411,14 @@ export default function Homepage() {
 
         if (!isMounted) return;
 
+        const shouldHydrateHomepagePreferences = !hasHydratedHomepagePreferencesRef.current;
+        hasHydratedHomepagePreferencesRef.current = true;
         const rawCategoryOptions = data?.categoryOptions?.length
           ? data.categoryOptions
           : data?.cuisineOptions?.length
             ? data.cuisineOptions
             : DEFAULT_CATEGORY_OPTIONS;
-        const nextCategoryOptions = rawCategoryOptions.filter(
-          (option) => !String(option.id || '').toLowerCase().includes('salad') && !String(option.label || '').toLowerCase().includes('salad')
-        );
+        const nextCategoryOptions = rawCategoryOptions;
 
         setCategoryOptions(nextCategoryOptions);
         setDistanceOptions(normalizeDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS));
@@ -426,42 +432,47 @@ export default function Homepage() {
             .includes(option.id)
         )?.id;
 
-        const restoredCategory = restoredSearchState?.category;
         setCategory((currentCategory) => {
-          if (restoredCategory && nextCategoryOptions.some((option) => option.id === restoredCategory)) {
-            return restoredCategory;
+          if (shouldHydrateHomepagePreferences) {
+            const restoredCategory = restoredSearchState?.category;
+            if (restoredCategory && nextCategoryOptions.some((option) => option.id === restoredCategory)) {
+              return restoredCategory;
+            }
+
+            if (profileCategory) return profileCategory;
           }
 
-          return profileCategory ||
-            (nextCategoryOptions.some((option) => option.id === currentCategory)
-              ? currentCategory
-              : nextCategoryOptions[0]?.id || 'noodles');
+          return nextCategoryOptions.some((option) => option.id === currentCategory)
+            ? currentCategory
+            : nextCategoryOptions[0]?.id || 'noodles';
         });
 
-        const profileMinBudget = Number(profile?.defaultMinBudget);
-        const profileMaxBudget = Number(profile?.defaultMaxBudget ?? profile?.defaultBudget);
-        const restoredMinBudget = Number(restoredSearchState?.minBudget);
-        const restoredMaxBudget = Number(restoredSearchState?.maxBudget);
-        const nextMinBudget = Number.isFinite(restoredMinBudget)
-          ? restoredMinBudget
-          : Number.isFinite(profileMinBudget)
-          ? profileMinBudget
-          : nextBudgetRange.defaultMin || nextBudgetRange.min || 6;
-        const nextMaxBudget = Number.isFinite(restoredMaxBudget)
-          ? restoredMaxBudget
-          : Number.isFinite(profileMaxBudget)
-          ? profileMaxBudget
-          : nextBudgetRange.defaultMax || nextBudgetRange.default || 15;
-        const safeMinBudget = Math.max(nextBudgetRange.min || 0, Math.min(nextMinBudget, nextBudgetRange.max || 100));
-        const safeMaxBudget = Math.max(safeMinBudget, Math.min(nextMaxBudget, nextBudgetRange.max || 100));
+        if (shouldHydrateHomepagePreferences) {
+          const profileMinBudget = Number(profile?.defaultMinBudget);
+          const profileMaxBudget = Number(profile?.defaultMaxBudget ?? profile?.defaultBudget);
+          const restoredMinBudget = Number(restoredSearchState?.minBudget);
+          const restoredMaxBudget = Number(restoredSearchState?.maxBudget);
+          const nextMinBudget = Number.isFinite(restoredMinBudget)
+            ? restoredMinBudget
+            : Number.isFinite(profileMinBudget)
+            ? profileMinBudget
+            : nextBudgetRange.defaultMin || nextBudgetRange.min || 6;
+          const nextMaxBudget = Number.isFinite(restoredMaxBudget)
+            ? restoredMaxBudget
+            : Number.isFinite(profileMaxBudget)
+            ? profileMaxBudget
+            : nextBudgetRange.defaultMax || nextBudgetRange.default || 15;
+          const safeMinBudget = Math.max(nextBudgetRange.min || 0, Math.min(nextMinBudget, nextBudgetRange.max || 100));
+          const safeMaxBudget = Math.max(safeMinBudget, Math.min(nextMaxBudget, nextBudgetRange.max || 100));
 
-        setMinBudget(safeMinBudget);
-        setMaxBudget(safeMaxBudget);
+          setMinBudget(safeMinBudget);
+          setMaxBudget(safeMaxBudget);
 
-        if (restoredSearchState?.distance) {
-          setDistance(normalizeDistanceValue(restoredSearchState.distance, '10'));
-        } else if (profile?.defaultDistance) {
-          setDistance(normalizeDistanceValue(profile.defaultDistance, '10'));
+          if (restoredSearchState?.distance) {
+            setDistance(normalizeDistanceValue(restoredSearchState.distance, '10'));
+          } else if (profile?.defaultDistance) {
+            setDistance(normalizeDistanceValue(profile.defaultDistance, '10'));
+          }
         }
       } catch {
         if (!isMounted) return;
@@ -476,7 +487,7 @@ export default function Homepage() {
     return () => {
       isMounted = false;
     };
-  }, [restoredSearchState]);
+  }, [distance, maxBudget, minBudget, restoredSearchState, userLocation]);
 
   useEffect(() => {
     if (isOptionsLoading || !incomingContext) return;
