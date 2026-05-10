@@ -61,6 +61,11 @@ const parseExcludeIds = (value = '') =>
 
 const shouldFilterHomepageOpenOnly = () => process.env.FORKCAST_RECOMMEND_OPEN_ONLY !== 'false';
 
+const isOpenEligibleHomepageOffer = (offer = {}, { openOnly = shouldFilterHomepageOpenOnly() } = {}) => {
+    if (!openOnly) return true;
+    return offer?.isOpenNow === true && offer?.isOpenOnArrival === true;
+};
+
 const buildRestaurantMap = async ({ openOnly = shouldFilterHomepageOpenOnly() } = {}) => {
     const restaurants = await Restaurant.find({ isAvailable: true }).lean();
     const restaurantsWithStatus = restaurants.map((restaurant) => attachOpeningStatus(restaurant));
@@ -441,8 +446,9 @@ export const getHomepageOffers = async (req, res) => {
                     })
                 );
 
+        const openOnly = shouldFilterHomepageOpenOnly();
         const offers = selectHomepageOfferBatch({
-            offers: scoredOffers,
+            offers: scoredOffers.filter((offer) => isOpenEligibleHomepageOffer(offer, { openOnly })),
             limit: 10,
             excludeIds,
             refreshSeed,
@@ -458,7 +464,7 @@ export const getHomepageOffers = async (req, res) => {
                 maxBudget,
                 excludedCount: excludeIds.length,
                 exhausted: excludeIds.length > 0 && scoredOffers.length <= excludeIds.length + offers.length,
-                openOnly: shouldFilterHomepageOpenOnly(),
+                openOnly,
             },
         });
     } catch (error) {

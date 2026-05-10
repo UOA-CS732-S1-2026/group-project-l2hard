@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -10,7 +10,8 @@ import {
   X,
 } from 'lucide-react';
 import { formatChatDateTime } from '../../utils/date.js';
-import { clearAuth, getStoredUser, isLoggedIn } from '../../utils/auth.js';
+import { useAuth } from '../../hooks/useAuth.js';
+import { getUserAvatarUrl } from '../../features/auth/utils/avatar.js';
 
 export default function PageChatSidebar({
   activeSessionId,
@@ -24,8 +25,8 @@ export default function PageChatSidebar({
 }) {
   const navigate = useNavigate();
 
-  const user = useMemo(() => getStoredUser(), []);
-  const loggedIn = isLoggedIn();
+  const { user, isAuthenticated: loggedIn, logout } = useAuth();
+  const userAvatarUrl = getUserAvatarUrl(user);
 
   const handleClearAll = () => {
     if (sessions.length === 0) return;
@@ -55,7 +56,7 @@ export default function PageChatSidebar({
     const confirmed = window.confirm('Sign out of your account?');
     if (!confirmed) return;
 
-    clearAuth();
+    logout();
     navigate('/login');
   };
 
@@ -187,7 +188,7 @@ export default function PageChatSidebar({
           {loggedIn ? (
             <div className="group flex items-center gap-3 rounded-2xl bg-white/30 p-2 transition-colors hover:bg-white/50">
               <img
-                src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User'}
+                src={userAvatarUrl}
                 alt="Avatar"
                 className="h-10 w-10 rounded-full border-2 border-white bg-amber-100"
               />
