@@ -3,6 +3,14 @@ import { createPlan } from '../../../src/services/agent/planning/planner.service
 import { ACTION_TYPES } from '../../../src/services/agent/actions/actionTypes.js';
 
 describe('Forkcast agent planner', () => {
+  const restaurantDataset = {
+    availableRestaurants: [
+      { _id: 'little-panda', name: 'Little Panda Takeaway' },
+      { _id: 'campus-cafe', name: 'Campus Cafe' },
+    ],
+    availableMenuItems: [],
+  };
+
   it('selects combo action for food and drink budget requests', () => {
     const plan = createPlan({
       messages: [{ role: 'user', content: 'Can I get salad and lemon tea under $20?' }],
@@ -74,12 +82,12 @@ describe('Forkcast agent planner', () => {
     expect(plan.query.openingHoursIntent).toBe(true);
   });
 
-  it('routes cuisine-specific opening-hours questions to food recommendation', () => {
+  it('routes cuisine-specific opening-hours questions to opening-hours status', () => {
     const plan = createPlan({
       messages: [{ role: 'user', content: 'Japanese restaurant still open?' }],
     });
 
-    expect(plan.actionType).toBe(ACTION_TYPES.RECOMMEND_FOOD);
+    expect(plan.actionType).toBe(ACTION_TYPES.ANSWER_OPENING_HOURS);
     expect(plan.query.cuisines).toContain('japanese');
   });
 
@@ -105,5 +113,47 @@ describe('Forkcast agent planner', () => {
     });
 
     expect(plan.actionType).toBe(ACTION_TYPES.ANSWER_OPENING_HOURS);
+  });
+
+  it.each(['open time', 'closing time', 'close time', 'hours'])(
+    'keeps "%s" follow-up on opening-hours status instead of previous combo recommendation',
+    (latestMessage) => {
+      const plan = createPlan({
+        messages: [
+          { role: 'user', content: 'rice and lemon tea' },
+          { role: 'model', content: 'I would start with rice and lemon tea.' },
+          { role: 'user', content: latestMessage },
+        ],
+      });
+
+      expect(plan.actionType).toBe(ACTION_TYPES.ANSWER_OPENING_HOURS);
+      expect(plan.toolsRequired).not.toContain('MENU_RETRIEVAL');
+    }
+  );
+
+  it.each([
+    'is little panda takeaway opening',
+    'little panda takeaway opening hours',
+    'is little panda takeaway open',
+    'what time does little panda takeaway close',
+  ])('routes named restaurant opening-hours question "%s" to status answers', (content) => {
+    const plan = createPlan({
+      dataset: restaurantDataset,
+      messages: [{ role: 'user', content }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.ANSWER_OPENING_HOURS);
+    expect(plan.query.hasRestaurantTarget).toBe(true);
+    expect(plan.query.restaurantMatches[0].name).toBe('Little Panda Takeaway');
+  });
+
+  it('keeps a real takeaway food request on food recommendation', () => {
+    const plan = createPlan({
+      dataset: restaurantDataset,
+      messages: [{ role: 'user', content: 'recommend takeaway food' }],
+    });
+
+    expect(plan.actionType).toBe(ACTION_TYPES.RECOMMEND_FOOD);
+    expect(plan.query.modifiers).toContain('quick');
   });
 });

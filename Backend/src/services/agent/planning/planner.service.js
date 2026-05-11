@@ -59,10 +59,24 @@ const hasDrinkRecommendationSignal = (query = {}) =>
     query.requestedDrinkTerms?.length
   );
 
+const isOpeningHoursStatusQuestion = (query = {}) =>
+  query.openingHoursIntent === true &&
+  (
+    query.hasRestaurantTarget ||
+    (
+      !query.requestedFoods?.length &&
+      !query.requestedDrinks?.length &&
+      !query.requestedExactDishTerms?.length &&
+      query.budget == null &&
+      !query.isComboRequest
+    )
+  );
+
 const explainActionDecision = ({ query = {}, datasetCountIntent = null, actionType }) => {
   if (actionType === ACTION_TYPES.ACKNOWLEDGE_MESSAGE) return `Detected a short acknowledgement, so ${actionType} responds without making a new recommendation.`;
   if (datasetCountIntent) return `Detected a dataset-count question, so ${actionType} can answer without retrieval.`;
   if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return `Detected a follow-up explanation request, so ${actionType} reuses prior recommendations and includes closing details when requested.`;
+  if (isOpeningHoursStatusQuestion(query)) return `Detected a restaurant opening-hours question, so ${actionType} answers shop status and closing times.`;
   if (query.openingHoursIntent && (hasFoodRecommendationSignal(query) || hasDrinkRecommendationSignal(query))) return `Detected food or drink intent with opening-hours constraints, so ${actionType} retrieves menu candidates that are safe on arrival.`;
   if (query.openingHoursIntent) return `Detected a pure opening-hours question, so ${actionType} answers shop status and closing times.`;
   if (query.shouldClarify) return `Query parser marked the request as ambiguous, so ${actionType} asks or provides a provisional clarification.`;
@@ -70,7 +84,7 @@ const explainActionDecision = ({ query = {}, datasetCountIntent = null, actionTy
   if (query.behaviorType === 'exploratory_comparison' || query.isComparison) return `Detected comparison language, so ${actionType} returns comparable options.`;
   if (query.isComboRequest) return `Detected a food-and-drink combo request, so ${actionType} plans combo building.`;
   if (query.requestedDrinks?.length && !query.requestedFoods?.length) return `Detected a drink-only request, so ${actionType} focuses on drink candidates.`;
-  if (query.requestedFoods?.length || query.requestedDishTerms?.length || query.budget != null || query.wantsNearby) return `Detected food, budget, or distance constraints, so ${actionType} retrieves food candidates.`;
+  if (hasFoodRecommendationSignal(query) || query.modifiers?.length) return `Detected food, budget, preference, or distance constraints, so ${actionType} retrieves food candidates.`;
   return `No specific menu intent was strong enough, so ${actionType} uses the fallback recommendation path.`;
 };
 
@@ -78,6 +92,7 @@ const decideActionType = ({ query, datasetCountIntent }) => {
   if (isAcknowledgementMessage(query.raw || query.normalized)) return ACTION_TYPES.ACKNOWLEDGE_MESSAGE;
   if (datasetCountIntent) return ACTION_TYPES.ANSWER_DATASET_COUNT;
   if (query.behaviorType === 'meta_followup' || query.normalized?.includes('why')) return ACTION_TYPES.EXPLAIN_RECOMMENDATION;
+  if (isOpeningHoursStatusQuestion(query)) return ACTION_TYPES.ANSWER_OPENING_HOURS;
   if (query.openingHoursIntent && (hasFoodRecommendationSignal(query) || hasDrinkRecommendationSignal(query))) {
     if (query.requestedDrinks?.length && !hasFoodRecommendationSignal(query)) {
       return ACTION_TYPES.RECOMMEND_DRINK;
@@ -91,14 +106,14 @@ const decideActionType = ({ query, datasetCountIntent }) => {
   if (query.behaviorType === 'exploratory_comparison' || query.isComparison) return ACTION_TYPES.COMPARE_OPTIONS;
   if (query.isComboRequest) return ACTION_TYPES.RECOMMEND_COMBO;
   if (query.requestedDrinks?.length && !query.requestedFoods?.length) return ACTION_TYPES.RECOMMEND_DRINK;
-  if (query.requestedFoods?.length || query.requestedDishTerms?.length || query.budget != null || query.wantsNearby) return ACTION_TYPES.RECOMMEND_FOOD;
+  if (hasFoodRecommendationSignal(query) || query.modifiers?.length) return ACTION_TYPES.RECOMMEND_FOOD;
   return ACTION_TYPES.FALLBACK_RESPONSE;
 };
 
-export const createPlan = ({ messages = [] } = {}) => {
+export const createPlan = ({ messages = [], dataset } = {}) => {
   const latestUserMessage = getLatestUserMessage(messages);
   const datasetCountIntent = detectDatasetCountIntent(latestUserMessage);
-  const query = parseConversationQuery({ latestMessage: latestUserMessage, messages });
+  const query = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
   const actionType = decideActionType({ query, datasetCountIntent });
   const toolsRequired = getToolsForAction(actionType);
 

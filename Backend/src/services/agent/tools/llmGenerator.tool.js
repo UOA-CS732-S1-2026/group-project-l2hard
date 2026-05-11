@@ -10,6 +10,8 @@ export async function execute(input = {}) {
     providerOverride: input.providerOverride,
     userLocation: input.userLocation,
     preferenceProfile: input.preferenceProfile,
+    now: input.now,
+    timezone: input.timezone,
   });
   const evalArtifacts = response.eval || null;
   delete response.eval;

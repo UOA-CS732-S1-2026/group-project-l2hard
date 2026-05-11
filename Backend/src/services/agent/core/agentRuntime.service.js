@@ -7,6 +7,7 @@ import { createAgentTrace } from '../trace/agentTrace.service.js';
 import { runResponseGroundingGuard } from '../evaluation/responseGroundingGuard.service.js';
 import { saveAgentConversationTurn } from '../memory/conversationMemory.service.js';
 import { savePreferenceMemory } from '../memory/preferenceMemory.service.js';
+import { polishAgentResponse } from '../responseWording.service.js';
 
 const latestUserText = (messages = []) => [...messages].reverse().find((message) => message.role === 'user')?.content || '';
 
@@ -65,8 +66,8 @@ const createToolExecutor = ({ baseContext, trace, plan }) => ({
   },
 });
 
-export const runForkcastAgent = async ({ messages = [], dataset, debug = false, userLocation = null, preferenceProfile = null, userId = null, sessionId = null, providerOverride = null } = {}) => {
-  const plan = createPlan({ messages });
+export const runForkcastAgent = async ({ messages = [], dataset, debug = false, userLocation = null, preferenceProfile = null, userId = null, sessionId = null, providerOverride = null, now = new Date(), timezone = 'Pacific/Auckland' } = {}) => {
+  const plan = createPlan({ messages, dataset });
   const validation = validatePlan(plan);
   const trace = createAgentTrace({ plan });
   trace.mark('plan_created', {
@@ -91,7 +92,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
   let evalArtifacts = null;
   let actionMeta = null;
   const actionHandler = getActionHandler(plan.actionType);
-  const baseContext = { messages, dataset, debug, userLocation, preferenceProfile, userId, sessionId, providerOverride };
+  const baseContext = { messages, dataset, debug, userLocation, preferenceProfile, userId, sessionId, providerOverride, now, timezone };
   const runtimeContext = {
     ...baseContext,
     tools: createToolExecutor({ baseContext, trace, plan }),
@@ -109,6 +110,31 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
     actionMeta,
   });
 
+  const alreadyGeneratedByProvider = evalArtifacts?.providerUsed === true;
+  let wordingProviderUsed = false;
+  if (!alreadyGeneratedByProvider && response?.reply_text) {
+    trace.mark('response_wording_start', { actionType: plan.actionType });
+    const wordingResult = await polishAgentResponse({
+      messages,
+      response,
+      evalArtifacts,
+      actionMeta,
+      plan,
+      providerOverride,
+    });
+    response = wordingResult.response || response;
+    wordingProviderUsed = wordingResult.providerUsed === true;
+    if (evalArtifacts || wordingProviderUsed) {
+      evalArtifacts = {
+        ...(evalArtifacts || {}),
+        providerUsed: alreadyGeneratedByProvider || wordingProviderUsed,
+        wordingProviderUsed,
+        rawWordingOutput: wordingResult.rawLlmOutput || null,
+      };
+    }
+    trace.mark('response_wording_end', { providerUsed: wordingProviderUsed });
+  }
+
   const groundingResult = runResponseGroundingGuard({
     response,
     candidates: evalArtifacts?.topMenuCandidates || [],
@@ -123,7 +149,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
     planSummary: plan.reasoningSummary,
     actionMeta,
     retrievalCandidateIds: (evalArtifacts?.topMenuCandidates || []).map((item) => String(item.id)),
-    providerUsed: evalArtifacts?.providerUsed ? 'deepseek' : 'deterministic_fallback',
+    providerUsed: (evalArtifacts?.providerUsed || wordingProviderUsed) ? 'deepseek' : 'deterministic_fallback',
   };
   let memoryResult = { saved: false };
   const preferenceResult = { saved: Boolean(userId), pending: Boolean(userId) };
@@ -144,7 +170,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
   }
 
   const finishedTrace = trace.finish({
-    providerUsed: evalArtifacts?.providerUsed || false,
+    providerUsed: evalArtifacts?.providerUsed || wordingProviderUsed || false,
     actionType: plan.actionType,
     toolsUsed: plan.toolsRequired,
     validation,
@@ -161,7 +187,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
   response.aiMeta = buildAiMeta({
     plan,
     trace: finishedTrace,
-    providerUsed: evalArtifacts?.providerUsed || false,
+    providerUsed: evalArtifacts?.providerUsed || wordingProviderUsed || false,
     groundingResult,
     memoryResult,
     preferenceResult,

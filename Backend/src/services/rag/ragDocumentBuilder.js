@@ -15,8 +15,6 @@ const buildRestaurantContent = (restaurant) =>
     `Rating: ${restaurant.rating ?? 'unknown'}`,
     `Address: ${restaurant.location?.address || 'unknown'}`,
     `Distance from campus: ${restaurant.location?.distanceFromCampus ?? 'unknown'}`,
-    `Open now: ${restaurant.isOpenNow ? 'yes' : 'no'}`,
-    restaurant.openingStatus?.closesAt ? `Closes at: ${restaurant.openingStatus.closesAt}` : null,
     restaurant.isCampusVendor ? 'Campus vendor' : 'Off-campus vendor',
   ]
     .map(normalizeText)
@@ -44,9 +42,6 @@ const buildMenuContent = (menuItem, restaurant) =>
     `Rating: ${menuItem.rating ?? 'unknown'}`,
     `Restaurant price range: ${restaurant?.priceRange || 'unknown'}`,
     `Address: ${restaurant?.location?.address || 'unknown'}`,
-    `Open now: ${menuItem.isOpenNow ? 'yes' : 'no'}`,
-    menuItem.closesTodayAt ? `Closes at: ${menuItem.closesTodayAt}` : null,
-    menuItem.minutesUntilClose != null ? `Minutes until close: ${menuItem.minutesUntilClose}` : null,
   ]
     .map(normalizeText)
     .filter(Boolean)
