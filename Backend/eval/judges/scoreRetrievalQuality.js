@@ -32,6 +32,7 @@ export const scoreRetrievalQuality = ({ caseItem, response, evalArtifacts }) => 
         falsePositiveCount: 0,
         falseNegativeCount: falseNegative ? 1 : 0,
         top1FalsePositive: 0,
+        top3FalsePositive: 0,
         hasRelevantResult: false,
         falsePositiveRate: 0,
         falseNegativeRate: falseNegative ? 1 : 0,
@@ -50,6 +51,7 @@ export const scoreRetrievalQuality = ({ caseItem, response, evalArtifacts }) => 
   const falseNegativeCount = hasExpectedRelevantItems && !hasRelevantResult ? 1 : 0;
   const topOneText = topItemTexts[0] || '';
   const top1FalsePositive = textIncludesAny(topOneText, caseItem.bad_items || []) ? 1 : 0;
+  const top3FalsePositive = badHits > 0 ? 1 : 0;
   const truePositiveCount = acceptableHits + weakHits;
   const evaluatedCount = topTexts.length;
   const precision = truePositiveCount + falsePositiveCount > 0
@@ -66,6 +68,7 @@ export const scoreRetrievalQuality = ({ caseItem, response, evalArtifacts }) => 
     falsePositiveCount,
     falseNegativeCount,
     top1FalsePositive,
+    top3FalsePositive,
     hasRelevantResult,
     falsePositiveRate: evaluatedCount ? falsePositiveCount / evaluatedCount : 0,
     falseNegativeRate: falseNegativeCount,

@@ -2,6 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { parseConversationQuery } from '../../../src/services/rag/queryParser.service.js';
 
 describe('Query parser edge cases', () => {
+  const restaurantDataset = {
+    availableRestaurants: [
+      { _id: 'little-panda', name: 'Little Panda Takeaway' },
+      { _id: 'campus-cafe', name: 'Campus Cafe' },
+    ],
+    availableMenuItems: [],
+  };
+
   it('extracts a clear request from long noisy text', () => {
     const query = parseConversationQuery({ latestMessage: `${'random words '.repeat(120)} salad under 15` });
     expect(query.budget).toBe(15);
@@ -51,6 +59,49 @@ describe('Query parser edge cases', () => {
     expect(query.cuisines).toContain('japanese');
     expect(query.fallbackDishTerms).toEqual(expect.arrayContaining(['bento', 'ramen', 'gyoza', 'udon']));
     expect(query.openingHoursIntent).toBe(true);
+  });
+
+  it.each(['open time', 'opening time', 'closing time', 'close time', 'hours', 'opening hours'])(
+    'treats "%s" as a pure opening-hours request without reviving previous menu context',
+    (latestMessage) => {
+      const query = parseConversationQuery({
+        latestMessage,
+        messages: [
+          { role: 'user', content: 'rice and lemon tea' },
+          { role: 'model', content: 'I would start with rice and lemon tea.' },
+          { role: 'user', content: latestMessage },
+        ],
+      });
+
+      expect(query.openingHoursIntent).toBe(true);
+      expect(query.intent).toBe('general');
+      expect(query.requestedFoods).toEqual([]);
+      expect(query.requestedDrinks).toEqual([]);
+      expect(query.isComboRequest).toBe(false);
+    }
+  );
+
+  it.each([
+    'is little panda takeaway opening',
+    'little panda takeaway opening hours',
+    'is little panda takeaway open',
+    'what time does little panda takeaway close',
+    'is panda takeaway opening',
+  ])('recognizes "%s" as a named restaurant opening-hours request', (latestMessage) => {
+    const query = parseConversationQuery({ latestMessage, dataset: restaurantDataset });
+
+    expect(query.openingHoursIntent).toBe(true);
+    expect(query.hasRestaurantTarget).toBe(true);
+    expect(query.restaurantMatches[0].name).toBe('Little Panda Takeaway');
+    expect(query.modifiers).not.toContain('quick');
+  });
+
+  it('still treats takeaway as a user preference when it is not part of a matched restaurant name', () => {
+    const query = parseConversationQuery({ latestMessage: 'recommend takeaway food', dataset: restaurantDataset });
+
+    expect(query.openingHoursIntent).toBe(false);
+    expect(query.hasRestaurantTarget).toBe(false);
+    expect(query.modifiers).toContain('quick');
   });
 
   it('excludes a rejected food and keeps the replacement food', () => {

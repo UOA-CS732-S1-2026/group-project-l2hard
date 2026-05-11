@@ -560,6 +560,12 @@ const scoreFoodCandidate = (candidate = {}, query = {}, rankingProfile = null) =
     if (/(burger|bun|dumpling|salad|tea|fries|drink|dessert|snack)/.test(text)) score -= 9;
   }
 
+  if (query.preferenceProfile?.primaryNeed === 'cheap_food') {
+    if (includesAny(titleText, ['rice', 'noodle', 'noodles', 'bowl', 'burger', 'toast', 'wrap', 'dumpling', 'meal', 'curry'])) score += 8;
+    if (includesAny(titleText, ['quail egg', 'egg only', 'extra egg', 'side'])) score -= 18;
+    if (!candidate.isMainDish && !GENERIC_MEAL_POSITIVE_TERMS.some((term) => titleText.includes(term))) score -= 8;
+  }
+
   score += broadMealPreferenceScore(text, candidate, query);
 
   score += profilePreferenceScore(text, query.preferenceProfile);
@@ -915,11 +921,16 @@ const passesHardConstraints = (document, query, stage = 'strict_all_constraints'
 };
 
 const selectByStage = (allMenuDocuments, query, rankingProfile = null) => {
-  const stages = [
-    'strict_all_constraints',
-    'relaxed_requested_term',
-    'relax_cuisine_keep_meal_type',
-  ];
+  const stages = query.preferenceProfile?.primaryNeed === 'steak_exact'
+    ? [
+      'relaxed_requested_term',
+      'relax_cuisine_keep_meal_type',
+    ]
+    : [
+      'strict_all_constraints',
+      'relaxed_requested_term',
+      'relax_cuisine_keep_meal_type',
+    ];
   if (hasSpecificRequestedEntity(query)) stages.push('relax_budget_keep_food_intent');
   stages.push('fallback_semantic_nearest_safe');
 

@@ -21,6 +21,16 @@ const STOP_WORDS = new Set([
   'do', 'you', 'any', 'can', 'could', 'something', 'im', 'i\'m', 'am', 'just', 'only',
   'maybe', 'about', 'around', 'wanting', 'looking', 'craving', 'under', 'in', 'total'
 ]);
+const RESTAURANT_TARGET_STOP_WORDS = new Set([
+  'is', 'are', 'does', 'do', 'when', 'what', 'time', 'times', 'hour', 'hours',
+  'open', 'opened', 'opening', 'close', 'closes', 'closed', 'closing', 'business',
+  'restaurant', 'restaurants', 'shop', 'shops', 'store', 'stores', 'place', 'places',
+  'now', 'today', 'tonight', 'still', 'the', 'a', 'an',
+]);
+const RESTAURANT_NAME_GENERIC_WORDS = new Set([
+  'restaurant', 'restaurants', 'cafe', 'cafes', 'limited', 'ltd', 'uoa', 'university',
+  'auckland', 'takeaway', 'take', 'away', 'food', 'foods', 'kitchen', 'bar',
+]);
 
 const DRINK_TYPES = new Set(['bubble_tea', 'smoothie', 'coffee', 'tea', 'drink', 'juice', 'yogurt_drink', 'lassi', 'soda', 'lemonade']);
 const GENERIC_DRINK_TYPES = new Set(['drink']);
@@ -108,6 +118,69 @@ const includesPhrase = (text = '', phrase = '') => {
   const normalizedPhrase = ` ${normalizeText(phrase)} `;
   return normalizedText.includes(normalizedPhrase);
 };
+const getRestaurantNameTokens = (value = '') =>
+  tokenize(value).filter((token) => token.length >= 2);
+
+const getRestaurantQueryTokens = (value = '') =>
+  tokenize(value).filter((token) => token.length >= 2 && !RESTAURANT_TARGET_STOP_WORDS.has(token));
+
+const removeMatchedRestaurantNames = (value = '', restaurantMatches = []) => {
+  let nextValue = ` ${normalizeText(value)} `;
+  restaurantMatches.forEach((match) => {
+    const name = normalizeText(match.name);
+    if (name) {
+      nextValue = nextValue.replace(` ${name} `, ' ');
+    }
+
+    (match.matchedTokens || []).forEach((token) => {
+      const normalizedToken = normalizeText(token);
+      if (normalizedToken) {
+        nextValue = nextValue.replace(new RegExp(`\\b${normalizedToken}\\b`, 'g'), ' ');
+      }
+    });
+  });
+  return nextValue.replace(/\s+/g, ' ').trim();
+};
+
+const matchRestaurants = (raw = '', dataset = {}) => {
+  const normalized = normalizeText(raw);
+  if (!normalized || !Array.isArray(dataset?.availableRestaurants)) return [];
+
+  const queryTokens = getRestaurantQueryTokens(normalized);
+  const matches = dataset.availableRestaurants
+    .map((restaurant) => {
+      const name = String(restaurant?.name || '').trim();
+      const normalizedName = normalizeText(name);
+      if (!name || !normalizedName) return null;
+
+      if (includesPhrase(normalized, normalizedName)) {
+        return {
+          id: String(restaurant._id),
+          name,
+          confidence: 1,
+          matchType: 'full_name',
+        };
+      }
+
+      const nameTokens = getRestaurantNameTokens(name);
+      if (!nameTokens.length || queryTokens.length < 2) return null;
+      const matchedTokens = queryTokens.filter((token) => nameTokens.includes(token));
+      const distinctiveMatches = matchedTokens.filter((token) => !RESTAURANT_NAME_GENERIC_WORDS.has(token));
+      if (matchedTokens.length < 2 || distinctiveMatches.length < 1) return null;
+
+      return {
+        id: String(restaurant._id),
+        name,
+        confidence: Number((matchedTokens.length / Math.max(nameTokens.length, 1)).toFixed(4)),
+        matchType: 'partial_name',
+        matchedTokens,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.confidence - a.confidence || b.name.length - a.name.length);
+
+  return matches.slice(0, 3);
+};
 const RECOMMENDATION_COUNT_WORD_PATTERN = '(?:recommendations?|reccommendations?|recomendations?|recommedations?|options?|choices?|results?)';
 
 const BROAD_DISH_TERMS = new Set([
@@ -186,17 +259,23 @@ const extractOpeningTimeDetails = (text = '') => {
   return null;
 };
 
-const detectOpeningHoursIntent = (text = '') => {
+const detectOpeningHoursIntent = (text = '', restaurantMatches = []) => {
   const value = String(text || '').toLowerCase();
   const openingTimeDetails = extractOpeningTimeDetails(value);
   const hasOpenCloseWord = OPENING_TIME_PATTERN.test(value);
   const hasShopTarget = /\b(shop|shops|restaurant|restaurants|store|stores|place|places|vendor|vendors|food place|cafe|cafes|food)\b/i.test(value);
   const asksNow = /\b(now|currently|right now|today|tonight|still)\b/i.test(value);
+  const asksOpeningTime = /\b(open|opening)\s+(time|times|hour|hours)\b/i.test(value);
+  const asksClosingTime = /\b(close|closing)\s+(time|times|hour|hours)\b/i.test(value);
+  const asksHoursOnly = /^(?:what\s+are\s+)?(?:the\s+)?(?:hours|opening hours|open hours|business hours|store hours|shop hours)$/i.test(value.trim());
+  const asksSpecificOpen = /\b(?:when|what time)\b.*\b(?:open|opens|opened|opening)\b|\b(?:is|are|does|do)\b.*\b(?:open|opens|opened|opening)\b/i.test(value);
   const asksSpecificClose = /\b(what time|when|how long)\b.*\b(close|closes|closed|closing|shut)\b/i.test(value);
-  const asksOpen = /\b(is|are|any|anything|which|what|who)\b.*\b(open|closed|close|closes|closing)\b/i.test(value);
+  const asksOpen = /\b(is|are|any|anything|which|what|who)\b.*\b(open|opened|opening|closed|close|closes|closing)\b/i.test(value);
 
+  if (asksOpeningTime || asksClosingTime || asksHoursOnly) return true;
+  if (restaurantMatches.length && hasOpenCloseWord) return true;
   if (openingTimeDetails && /\b(open|anything|any|place|places|restaurant|restaurants|food|drink)\b/i.test(value)) return true;
-  if (asksSpecificClose || asksOpen) return true;
+  if (asksSpecificOpen || asksSpecificClose || asksOpen) return true;
   if (hasShopTarget && hasOpenCloseWord && (asksNow || value.includes('after'))) return true;
   return false;
 };
@@ -338,24 +417,27 @@ const parseMenuSlots = (raw = '') => {
 
 const parseSlots = (raw = '', dataset) => {
   const normalized = normalizeText(raw);
+  const restaurantMatches = matchRestaurants(raw, dataset);
+  const slotText = removeMatchedRestaurantNames(raw, restaurantMatches);
   const lexicon = buildTypeLexicon(dataset);
-  const menuSlots = parseMenuSlots(raw);
-  const cuisines = unique([...detectFromSynonymMap(normalized, CUISINE_SYNONYMS), ...menuSlots.requestedCuisines]);
-  const modifiers = unique([...detectFromSynonymMap(normalized, MODIFIER_SYNONYMS), ...menuSlots.requestedModifiers]);
-  const broadCategories = detectFromSynonymMap(normalized, BROAD_CATEGORY_SYNONYMS);
-  const resolvedTypes = detectCanonicalTypes(normalized, lexicon);
+  const menuSlots = parseMenuSlots(slotText);
+  const slotNormalized = normalizeText(slotText);
+  const cuisines = unique([...detectFromSynonymMap(slotNormalized, CUISINE_SYNONYMS), ...menuSlots.requestedCuisines]);
+  const modifiers = unique([...detectFromSynonymMap(slotNormalized, MODIFIER_SYNONYMS), ...menuSlots.requestedModifiers]);
+  const broadCategories = detectFromSynonymMap(slotNormalized, BROAD_CATEGORY_SYNONYMS);
+  const resolvedTypes = detectCanonicalTypes(slotNormalized, lexicon);
   const requestedDrinks = unique([...resolvedTypes.filter((type) => DRINK_TYPES.has(type)), ...menuSlots.requestedDrinks]);
   const proteins = unique([
     ...menuSlots.requestedProteins,
-    /\bbeef\b/i.test(raw) ? 'beef' : null,
-    /\bchicken\b/i.test(raw) ? 'chicken' : null,
-    /\bpork\b/i.test(raw) ? 'pork' : null,
-    /\blamb\b/i.test(raw) ? 'lamb' : null,
-    /\btofu\b/i.test(raw) ? 'tofu' : null,
-    /\bsalmon\b/i.test(raw) ? 'seafood' : null,
-    /\b(seafood|fish|shrimp|prawn|prawns|squid|tuna)\b/i.test(raw) ? 'seafood' : null,
-    /\beggs?\b|\bomelette\b/i.test(raw) ? 'egg' : null,
-    /\bvegan\b/i.test(raw) ? 'vegan' : null,
+    /\bbeef\b/i.test(slotText) ? 'beef' : null,
+    /\bchicken\b/i.test(slotText) ? 'chicken' : null,
+    /\bpork\b/i.test(slotText) ? 'pork' : null,
+    /\blamb\b/i.test(slotText) ? 'lamb' : null,
+    /\btofu\b/i.test(slotText) ? 'tofu' : null,
+    /\bsalmon\b/i.test(slotText) ? 'seafood' : null,
+    /\b(seafood|fish|shrimp|prawn|prawns|squid|tuna)\b/i.test(slotText) ? 'seafood' : null,
+    /\beggs?\b|\bomelette\b/i.test(slotText) ? 'egg' : null,
+    /\bvegan\b/i.test(slotText) ? 'vegan' : null,
   ]).filter((protein) => !menuSlots.excludedProteins.includes(protein));
   const proteinSet = new Set(proteins);
   const requestedFoods = unique([
@@ -372,12 +454,14 @@ const parseSlots = (raw = '', dataset) => {
   const fallbackDishTerms = hasSushiIntent ? JAPANESE_FALLBACK_TERMS.sushi : [];
   const nextCuisines = hasSushiIntent ? unique([...cuisines, 'japanese']) : cuisines;
 
-  if (includesPhrase(normalized, 'light')) modifiers.push('light');
-  if (includesPhrase(normalized, 'cheap')) modifiers.push('cheap');
+  if (includesPhrase(slotNormalized, 'light')) modifiers.push('light');
+  if (includesPhrase(slotNormalized, 'cheap')) modifiers.push('cheap');
 
   return {
     normalized,
     lexicon,
+    restaurantMatches,
+    hasRestaurantTarget: restaurantMatches.length > 0,
     cuisines: nextCuisines,
     modifiers: unique(modifiers),
     broadCategories,
@@ -530,6 +614,19 @@ const isRecommendationCountOnlyMessage = (value = '', dataset) => {
   return new RegExp(`\\b${RECOMMENDATION_COUNT_WORD_PATTERN}\\b`, 'i').test(raw);
 };
 
+const isPureOpeningHoursQuery = (query = {}) =>
+  query.openingHoursIntent === true &&
+  !(query.requestedFoods || []).length &&
+  !(query.requestedDrinks || []).length &&
+  !(query.cuisines || []).length &&
+  !(query.modifiers || []).length &&
+  !(query.proteins || []).length &&
+  !(query.broadCategories || []).length &&
+  !(query.budgetMentioned || query.budget != null) &&
+  !query.isComboRequest &&
+  !query.wantsNearby &&
+  query.maxWalkingMinutes == null;
+
 const buildCountFollowupContext = (messages = [], dataset) => {
   const userMessages = messages
     .filter((message) => message?.role === 'user' && typeof message?.content === 'string')
@@ -550,11 +647,12 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const latestHasDrink = (baseQuery.requestedDrinks || []).length > 0;
   const latestHasCuisine = (baseQuery.cuisines || []).length > 0;
   const latestHasProtein = (baseQuery.proteins || []).length > 0;
+  const latestHasRestaurantTarget = (baseQuery.restaurantMatches || []).length > 0;
   const latestAddsToPrevious = /\b(with|add|also|plus|and|under|below|less than|within|near|nearby|close|walking|walk)\b/i.test(latestMessage);
   const shouldStartNewSpecificRequest =
     behaviorType !== 'correction_request' &&
     !latestAddsToPrevious &&
-    (latestHasFood || latestHasDrink || latestHasCuisine || latestHasProtein);
+    (latestHasFood || latestHasDrink || latestHasCuisine || latestHasProtein || latestHasRestaurantTarget);
   const shouldReplaceFoodContext = shouldStartNewSpecificRequest || (latestHasFood && behaviorType !== 'correction_request' && !latestAddsToPrevious);
   const shouldReplaceDrinkContext = shouldStartNewSpecificRequest || (latestHasDrink && behaviorType !== 'correction_request' && !latestAddsToPrevious);
   const shouldReplaceCuisineContext = shouldStartNewSpecificRequest || (latestHasCuisine && behaviorType !== 'correction_request' && !latestAddsToPrevious);
@@ -641,11 +739,14 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
   const proteins = shouldReplaceProteinContext
     ? unique(baseQuery.proteins || [])
     : unique([...(contextQuery.proteins || []), ...(baseQuery.proteins || [])]);
+  const restaurantMatches = latestHasRestaurantTarget
+    ? baseQuery.restaurantMatches || []
+    : [...(contextQuery.restaurantMatches || []), ...(baseQuery.restaurantMatches || [])];
   const broadCategories = unique([...(contextQuery.broadCategories || []), ...(baseQuery.broadCategories || [])]);
   const intent = resolveIntent({ requestedFoods, requestedDrinks, proteins, broadCategories, cuisines, modifiers, comboRequested, budgetMentioned, raw: latestMessage });
   const needsDrinkTypeForCombo = false;
   const needsFoodTypeForCombo = false;
-  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || broadCategories.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested || baseQuery.openingHoursIntent || contextQuery.openingHoursIntent;
+  const hasMeaningfulSignal = requestedFoods.length || requestedDrinks.length || cuisines.length || modifiers.length || proteins.length || broadCategories.length || restaurantMatches.length || excludedFoods.length || excludedDrinks.length || excludedProteins.length || excludedModifiers.length || budgetMentioned || comboRequested || baseQuery.openingHoursIntent || contextQuery.openingHoursIntent;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
@@ -675,6 +776,8 @@ const mergeQueryState = ({ contextQuery, baseQuery, latestMessage = '', behavior
     intent,
     cuisines,
     cuisine: cuisines[0] || null,
+    restaurantMatches,
+    hasRestaurantTarget: restaurantMatches.length > 0,
     modifiers,
     proteins,
     requestedProteins: proteins,
@@ -733,7 +836,7 @@ export const parseConversationQuery = ({ latestMessage = '', messages = [], data
   const effectiveContext = shouldResetContext ? '' : conversationContext;
   const baseQuery = parseQuery(latestMessage || effectiveContext || '', { dataset, behaviorType });
 
-  if (!effectiveContext || normalizeText(effectiveContext) === normalizeText(latestMessage || '')) {
+  if (isPureOpeningHoursQuery(baseQuery) || !effectiveContext || normalizeText(effectiveContext) === normalizeText(latestMessage || '')) {
     return {
       ...baseQuery,
       behaviorType,
@@ -752,7 +855,8 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   const raw = normalizeNoisyMenuText(String(rawMessage || '')).trim();
   const tokens = tokenize(raw);
   const openingTimeDetails = extractOpeningTimeDetails(raw);
-  const openingHoursIntent = detectOpeningHoursIntent(raw);
+  const preliminaryRestaurantMatches = matchRestaurants(raw, dataset);
+  const openingHoursIntent = detectOpeningHoursIntent(raw, preliminaryRestaurantMatches);
   const keywords = tokens.filter((token) => !STOP_WORDS.has(token));
   const budgetDetails = extractBudgetDetails(raw);
   const desiredRecommendationCount = extractRecommendationCount(raw);
@@ -779,7 +883,7 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
   });
   const needsDrinkTypeForCombo = false;
   const needsFoodTypeForCombo = false;
-  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.broadCategories.length || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested || openingHoursIntent;
+  const hasMeaningfulSignal = slots.requestedFoods.length || slots.requestedDrinks.length || slots.cuisines.length || slots.modifiers.length || slots.proteins.length || slots.broadCategories.length || slots.hasRestaurantTarget || slots.excludedFoods.length || slots.excludedDrinks.length || slots.excludedProteins.length || slots.excludedModifiers.length || budgetMentioned || comboRequested || openingHoursIntent;
 
   let clarificationMode = null;
   if (intent === 'greeting') clarificationMode = 'greeting';
@@ -820,6 +924,8 @@ export const parseQuery = (rawMessage = '', { dataset, behaviorType = 'explicit_
     intent,
     cuisines: slots.cuisines,
     cuisine: slots.cuisines[0] || null,
+    restaurantMatches: slots.restaurantMatches || [],
+    hasRestaurantTarget: slots.hasRestaurantTarget === true,
     proteins: slots.proteins,
     requestedProteins: slots.proteins,
     requestedProteinTerms: slots.requestedProteinTerms || [],

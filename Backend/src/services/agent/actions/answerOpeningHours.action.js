@@ -15,6 +15,70 @@ const toArray = (value) => Array.isArray(value) ? value : [];
 const formatTime = (value) => value || 'unknown time';
 const hasTargetOpeningTime = (query = {}) => Boolean(query.targetOpeningTime || query.openAfterTime);
 const getTargetOpeningTime = (query = {}) => query.targetOpeningTime || query.openAfterTime || null;
+const getPreviousRecommendations = (messages = []) => {
+  const latestUserMessage = [...messages].reverse().find((message) => message.role === 'user');
+  if (latestUserMessage?.referencedRecommendation) return [latestUserMessage.referencedRecommendation];
+
+  const previousAssistantMessage = [...messages]
+    .reverse()
+    .find((message) =>
+      (message.role === 'assistant' || message.role === 'model') &&
+      Array.isArray(message.structuredContent?.recommendations) &&
+      message.structuredContent.recommendations.length
+    );
+
+  return previousAssistantMessage?.structuredContent?.recommendations || [];
+};
+
+const getRecommendationRestaurantNames = (recommendations = []) => {
+  const names = recommendations.flatMap((recommendation) => [
+    recommendation.restaurantName,
+    recommendation.restaurant_name,
+    ...toArray(recommendation.restaurants).map((restaurant) => restaurant?.name),
+    ...toArray(recommendation.items).flatMap((item) => [
+      item?.restaurantName,
+      item?.restaurant_name,
+      ...toArray(item?.restaurants).map((restaurant) => restaurant?.name),
+    ]),
+  ])
+    .filter(Boolean)
+    .flatMap((name) => String(name).split(/\s+\+\s+/))
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+  return [...new Set(names)];
+};
+
+const filterRestaurantsToPreviousRecommendations = (restaurants = [], messages = []) => {
+  const targetNames = getRecommendationRestaurantNames(getPreviousRecommendations(messages));
+  if (!targetNames.length) return { restaurants, scoped: false, targetNames: [] };
+
+  const targetNameSet = new Set(targetNames.map(normalizeText));
+  const scopedRestaurants = restaurants.filter((restaurant) => targetNameSet.has(normalizeText(restaurant.name)));
+  return {
+    restaurants: scopedRestaurants.length ? scopedRestaurants : restaurants,
+    scoped: scopedRestaurants.length > 0,
+    targetNames,
+  };
+};
+
+const filterRestaurantsToQueryMatches = (restaurants = [], query = {}) => {
+  const targetIds = new Set(toArray(query.restaurantMatches).map((match) => String(match.id)).filter(Boolean));
+  const targetNames = toArray(query.restaurantMatches).map((match) => match.name).filter(Boolean);
+  if (!targetIds.size && !targetNames.length) return { restaurants, scoped: false, targetNames: [] };
+
+  const targetNameSet = new Set(targetNames.map(normalizeText));
+  const scopedRestaurants = restaurants.filter((restaurant) =>
+    targetIds.has(String(restaurant._id)) || targetNameSet.has(normalizeText(restaurant.name))
+  );
+
+  return {
+    restaurants: scopedRestaurants.length ? scopedRestaurants : restaurants,
+    scoped: scopedRestaurants.length > 0,
+    targetNames,
+  };
+};
+
 const formatOpeningIntentLabel = (query = {}) => {
   const targetTime = getTargetOpeningTime(query);
   if (!targetTime) return 'now';
@@ -69,6 +133,8 @@ const restaurantMatchesQuery = (restaurant = {}, query = {}) => {
 
 const hasSpecificOpeningFilter = (query = {}) =>
   Boolean(
+    query.hasRestaurantTarget ||
+    query.restaurantMatches?.length ||
     query.cuisines?.length ||
     query.requestedFoods?.length ||
     query.requestedDishTerms?.length ||
@@ -138,7 +204,14 @@ const formatClosedRow = (row, { targetMode = false } = {}) => {
     : `- ${row.name}: closed now; ${todayHours}.`;
 };
 
-const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) => {
+const buildOpeningReply = ({
+  rows = [],
+  query = {},
+  userLocation = null,
+  scopedToPreviousRecommendations = false,
+  scopedToRestaurantTarget = false,
+  targetRestaurantNames = [],
+} = {}) => {
   const safeRows = rows
     .filter((row) => row.isSafeToVisit)
     .sort((a, b) => {
@@ -169,7 +242,17 @@ const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) 
 
   const lines = [];
   const intentLabel = formatOpeningIntentLabel(query);
-  lines.push(currentTime ? `Checked Auckland opening hours for ${intentLabel} today.` : 'Checked against Auckland opening hours.');
+  if (scopedToPreviousRecommendations) {
+    lines.push(currentTime
+      ? `Checked Auckland opening hours for the previous recommendation today.`
+      : 'Checked the previous recommendation against Auckland opening hours.');
+  } else if (scopedToRestaurantTarget && targetRestaurantNames.length) {
+    lines.push(currentTime
+      ? `Checked Auckland opening hours for ${targetRestaurantNames.join(', ')} today.`
+      : `Checked ${targetRestaurantNames.join(', ')} against Auckland opening hours.`);
+  } else {
+    lines.push(currentTime ? `Checked Auckland opening hours for ${intentLabel} today.` : 'Checked against Auckland opening hours.');
+  }
 
   if (closedIntent) {
     if (closedRows.length) {
@@ -183,12 +266,16 @@ const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) 
       lines.push('I do not see any matching places marked closed in the current data.');
     }
   } else if (safeRows.length) {
-    lines.push(`${hasTargetOpeningTime(query) ? `Open ${intentLabel}` : 'Safe to go now'}${OPEN_ONLY_ENABLED && !hasTargetOpeningTime(query) ? ' and eligible for recommendations' : ''}:`);
+    lines.push(`${hasTargetOpeningTime(query) ? `Open ${intentLabel}` : 'Safe to go now'}${OPEN_ONLY_ENABLED && !hasTargetOpeningTime(query) && !scopedToRestaurantTarget ? ' and eligible for recommendations' : ''}:`);
     lines.push(...safeRows.slice(0, 3).map(formatOpenRow));
     const hiddenSafeCount = Math.max(0, safeRows.length - 3);
     if (hiddenSafeCount > 0) {
       lines.push(`There are ${hiddenSafeCount} more open options not shown.`);
     }
+  } else if (scopedToRestaurantTarget && closedRows.length) {
+    const targetMode = hasTargetOpeningTime(query);
+    lines.push(targetMode ? `Not open ${intentLabel}:` : 'Closed now:');
+    lines.push(...closedRows.slice(0, 3).map((row) => formatClosedRow(row, { targetMode })));
   } else {
     lines.push('I cannot find a shop that is safely open long enough from the current data.');
   }
@@ -198,7 +285,7 @@ const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) 
     lines.push(...closingTooSoonRows.slice(0, 2).map(formatOpenRow));
   }
 
-  if (!closedIntent && closedRows.length) {
+  if (!closedIntent && closedRows.length && !(scopedToRestaurantTarget && !safeRows.length)) {
     const targetMode = hasTargetOpeningTime(query);
     lines.push(targetMode ? `Not open ${intentLabel}:` : 'Closed now:');
     lines.push(...closedRows.slice(0, 3).map((row) => formatClosedRow(row, { targetMode })));
@@ -210,8 +297,14 @@ const buildOpeningReply = ({ rows = [], query = {}, userLocation = null } = {}) 
 };
 
 export async function execute(context = {}, plan = {}) {
-  const restaurants = toArray(context.dataset?.availableRestaurants);
   const query = plan.query || {};
+  const allRestaurants = toArray(context.dataset?.availableRestaurants);
+  const queryRestaurantScope = filterRestaurantsToQueryMatches(allRestaurants, query);
+  const restaurantScope = queryRestaurantScope.scoped
+    ? queryRestaurantScope
+    : filterRestaurantsToPreviousRecommendations(allRestaurants, context.messages || []);
+  const scopedToPreviousRecommendations = !queryRestaurantScope.scoped && restaurantScope.scoped;
+  const restaurants = restaurantScope.restaurants;
   const rows = buildStatusRows({
     restaurants,
     query,
@@ -238,6 +331,9 @@ export async function execute(context = {}, plan = {}) {
         dispatchedByRegistry: true,
         source: 'opening_hours_status',
         toolsInvoked: [],
+        scopedToPreviousRecommendations,
+        scopedToQueryRestaurant: queryRestaurantScope.scoped,
+        scopedRestaurantNames: restaurantScope.scoped ? restaurantScope.targetNames : [],
         safeOpenRestaurantIds: [],
         riskyOpenRestaurantIds: [],
         closedRestaurantIds: [],
@@ -245,7 +341,14 @@ export async function execute(context = {}, plan = {}) {
     };
   }
 
-  const reply = buildOpeningReply({ rows, query, userLocation: context.userLocation || null });
+  const reply = buildOpeningReply({
+    rows,
+    query,
+    userLocation: context.userLocation || null,
+    scopedToPreviousRecommendations,
+    scopedToRestaurantTarget: queryRestaurantScope.scoped,
+    targetRestaurantNames: queryRestaurantScope.scoped ? queryRestaurantScope.targetNames : [],
+  });
 
   return {
     response: {
@@ -266,6 +369,9 @@ export async function execute(context = {}, plan = {}) {
       dispatchedByRegistry: true,
       source: 'opening_hours_status',
       toolsInvoked: [],
+      scopedToPreviousRecommendations,
+      scopedToQueryRestaurant: queryRestaurantScope.scoped,
+      scopedRestaurantNames: restaurantScope.scoped ? restaurantScope.targetNames : [],
       safeOpenRestaurantIds: rows.filter((row) => row.isSafeToVisit).map((row) => row.id),
       riskyOpenRestaurantIds: rows.filter((row) => row.isOpenNow && !row.isSafeToVisit).map((row) => row.id),
       closedRestaurantIds: rows.filter((row) => !row.isOpenNow).map((row) => row.id),

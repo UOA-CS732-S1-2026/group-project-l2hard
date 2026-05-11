@@ -32,11 +32,13 @@ export const writeEvalReports = async ({
     `- False positives: ${report.retrievalMetrics?.falsePositiveCount || 0}`,
     `- False negatives: ${report.retrievalMetrics?.falseNegativeCount || 0}`,
     `- Top-1 false positives: ${report.retrievalMetrics?.top1FalsePositive || 0}`,
+    `- Top-3 false positive cases: ${report.retrievalMetrics?.top3FalsePositive || 0}`,
     formatRateLine('Precision', report.retrievalMetrics?.precision),
     formatRateLine('Recall', report.retrievalMetrics?.recall),
     formatRateLine('False positive rate', report.retrievalMetrics?.falsePositiveRate),
     formatRateLine('False negative rate', report.retrievalMetrics?.falseNegativeRate),
     formatRateLine('Top-1 false positive rate', report.retrievalMetrics?.top1FalsePositiveRate),
+    formatRateLine('Top-3 false positive case rate', report.retrievalMetrics?.top3FalsePositiveRate),
     '',
     '## Weak cases',
     ...(weakCases.length
