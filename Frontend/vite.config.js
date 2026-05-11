@@ -10,11 +10,20 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] })
   ],
   server: {
+    host: '0.0.0.0',
+    port: 5173,
     proxy: {
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
     },
+  },
+  test: {
+    environment: 'jsdom',
+    setupFiles: './src/test/setup.js',
+    globals: true,
+    include: ['src/tests/**/*.{test,spec}.{js,jsx}'],
+    exclude: ['tests/e2e/**', 'node_modules/**', 'dist/**'],
   },
 })

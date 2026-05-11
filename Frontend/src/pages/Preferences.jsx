@@ -5,6 +5,8 @@ import {
   Utensils,
   Loader2,
   Check,
+  Flame,
+  Leaf,
   MapPin,
   Wallet,
   Sparkles,
@@ -23,58 +25,59 @@ const FOOD_OPTIONS = [
   { id: 'rice', label: 'Rice', emoji: '🍚' },
 ];
 
-const BUDGET_OPTIONS = [
-  { value: 1, label: 'Low', range: '$5 – $10', emoji: '🪙' },
-  { value: 2, label: 'Moderate', range: '$10 – $20', emoji: '🪙🪙' },
-  { value: 3, label: 'Flexible', range: '$20 – $35', emoji: '🪙🪙🪙' },
-  { value: 4, label: 'Treat', range: '$35+', emoji: '🪙🪙🪙🪙' },
+const TASTE_OPTIONS = [
+  { id: 'spicy', label: 'Spicy', Icon: Flame, detail: 'Hot, chilli, Sichuan, or peppery picks' },
+  { id: 'sweet', label: 'Sweet', Icon: Sparkles, detail: 'Dessert-like drinks, teas, and treats' },
+  { id: 'vegetarian', label: 'Vegetarian', Icon: Leaf, detail: 'Vegetable, tofu, vegan, or no-meat options' },
+  { id: 'light', label: 'Light', Icon: Leaf, detail: 'Fresh, less heavy meals' },
+  { id: 'filling', label: 'Filling', Icon: Utensils, detail: 'Rice, noodles, bowls, and bigger meals' },
 ];
 
 const DEFAULT_FOODS = ['burger', 'noodles', 'drinks'];
+const DEFAULT_TASTE_PREFERENCES = ['vegetarian'];
+const DEFAULT_MIN_BUDGET = 6;
+const DEFAULT_MAX_BUDGET = 20;
+const DEFAULT_WALKING_TIME_MINUTES = 10;
+const WALKING_TIME_OPTIONS = [5, 10, 15, 30];
 
-const clampBudgetToSlider = (value) => {
+const normalizeBudgetValue = (value, fallback) => {
   const numeric = Number(value);
 
-  if (!Number.isFinite(numeric)) return 2;
-  if (numeric <= 10) return 1;
-  if (numeric <= 20) return 2;
-  if (numeric <= 35) return 3;
-  return 4;
+  if (!Number.isFinite(numeric)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(numeric)));
 };
 
-const sliderToBudgetValue = (slider) => {
-  switch (Number(slider)) {
-    case 1:
-      return 10;
-    case 2:
-      return 20;
-    case 3:
-      return 35;
-    case 4:
-      return 50;
-    default:
-      return 20;
-  }
-};
 
-const getBudgetMeta = (budget) => {
-  return BUDGET_OPTIONS.find((item) => item.value === Number(budget)) || BUDGET_OPTIONS[1];
+const normalizeDistanceMinutes = (value) => {
+  const numeric = Number(value);
+
+  if (!Number.isFinite(numeric)) return DEFAULT_WALKING_TIME_MINUTES;
+
+  // Backward-compatible support for older metre values saved by the previous UI.
+  const minutes = numeric > 60 ? Math.round(numeric / 100) : Math.round(numeric);
+  return Math.max(5, Math.min(30, minutes));
 };
 
 export default function Preferences() {
   const [selectedFoods, setSelectedFoods] = useState(DEFAULT_FOODS);
-  const [budget, setBudget] = useState(2);
-  const [distance, setDistance] = useState(1000);
+  const [selectedTastePreferences, setSelectedTastePreferences] = useState(DEFAULT_TASTE_PREFERENCES);
+  const [minBudget, setMinBudget] = useState(DEFAULT_MIN_BUDGET);
+  const [maxBudget, setMaxBudget] = useState(DEFAULT_MAX_BUDGET);
+  const [distance, setDistance] = useState(DEFAULT_WALKING_TIME_MINUTES);
   const [isEditing, setIsEditing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
-  const budgetMeta = useMemo(() => getBudgetMeta(budget), [budget]);
+  const budgetSummary = useMemo(() => `$${minBudget} - $${maxBudget}`, [maxBudget, minBudget]);
 
   const selectedFoodObjects = useMemo(() => {
     return FOOD_OPTIONS.filter((food) => selectedFoods.includes(food.id));
   }, [selectedFoods]);
+
+  const selectedTasteObjects = useMemo(() => {
+    return TASTE_OPTIONS.filter((taste) => selectedTastePreferences.includes(taste.id));
+  }, [selectedTastePreferences]);
 
   useEffect(() => {
     let isMounted = true;
@@ -102,12 +105,25 @@ export default function Preferences() {
           setSelectedFoods(mergedFoods);
         }
 
-        if (profile.defaultBudget !== undefined && profile.defaultBudget !== null) {
-          setBudget(clampBudgetToSlider(profile.defaultBudget));
+        if (Array.isArray(profile.preferredModifiers) && profile.preferredModifiers.length > 0) {
+          setSelectedTastePreferences(profile.preferredModifiers);
+        }
+
+        const profileMinBudget = profile.defaultMinBudget;
+        const profileMaxBudget = profile.defaultMaxBudget ?? profile.defaultBudget;
+        const nextMinBudget = normalizeBudgetValue(profileMinBudget, DEFAULT_MIN_BUDGET);
+        const nextMaxBudget = normalizeBudgetValue(profileMaxBudget, DEFAULT_MAX_BUDGET);
+
+        if (profileMinBudget !== undefined && profileMinBudget !== null) {
+          setMinBudget(nextMinBudget);
+        }
+
+        if (profileMaxBudget !== undefined && profileMaxBudget !== null) {
+          setMaxBudget(Math.max(nextMaxBudget, nextMinBudget));
         }
 
         if (profile.defaultDistance !== undefined && profile.defaultDistance !== null) {
-          setDistance(Number(profile.defaultDistance));
+          setDistance(normalizeDistanceMinutes(profile.defaultDistance));
         }
 
         setStatusMessage('Preferences loaded successfully.');
@@ -144,6 +160,22 @@ export default function Preferences() {
     setStatusMessage('');
   };
 
+  const toggleTastePreference = (tasteId) => {
+    if (!isEditing) {
+      setStatusMessage('Click "Edit Preferences" first before changing taste preferences.');
+      return;
+    }
+
+    setSelectedTastePreferences((current) => {
+      if (current.includes(tasteId)) {
+        return current.filter((id) => id !== tasteId);
+      }
+      return [...current, tasteId];
+    });
+
+    setStatusMessage('');
+  };
+
   const handleDistanceChange = (value) => {
     const numberValue = Number(value);
 
@@ -152,8 +184,18 @@ export default function Preferences() {
       return;
     }
 
-    const safeValue = Math.max(100, Math.min(50000, numberValue));
+    const safeValue = Math.max(5, Math.min(30, Math.round(numberValue)));
     setDistance(safeValue);
+  };
+
+  const handleMinBudgetChange = (value) => {
+    const nextMinBudget = normalizeBudgetValue(value, DEFAULT_MIN_BUDGET);
+    setMinBudget(Math.min(nextMinBudget, maxBudget));
+  };
+
+  const handleMaxBudgetChange = (value) => {
+    const nextMaxBudget = normalizeBudgetValue(value, DEFAULT_MAX_BUDGET);
+    setMaxBudget(Math.max(nextMaxBudget, minBudget));
   };
 
   const savePreferences = async () => {
@@ -163,7 +205,10 @@ export default function Preferences() {
       await updateProfile({
         preferredCuisine: selectedFoods,
         favoriteFoodCategories: selectedFoods,
-        defaultBudget: sliderToBudgetValue(budget),
+        preferredModifiers: selectedTastePreferences,
+        defaultBudget: Number(maxBudget),
+        defaultMinBudget: Number(minBudget),
+        defaultMaxBudget: Number(maxBudget),
         defaultDistance: Number(distance),
       });
 
@@ -178,11 +223,14 @@ export default function Preferences() {
   };
 
   const resetPreferences = async () => {
-    const defaultBudgetValue = 20;
-    const defaultDistanceValue = 1000;
+    const defaultMinBudgetValue = DEFAULT_MIN_BUDGET;
+    const defaultMaxBudgetValue = DEFAULT_MAX_BUDGET;
+    const defaultDistanceValue = DEFAULT_WALKING_TIME_MINUTES;
 
     setSelectedFoods(DEFAULT_FOODS);
-    setBudget(clampBudgetToSlider(defaultBudgetValue));
+    setSelectedTastePreferences(DEFAULT_TASTE_PREFERENCES);
+    setMinBudget(defaultMinBudgetValue);
+    setMaxBudget(defaultMaxBudgetValue);
     setDistance(defaultDistanceValue);
     setIsEditing(false);
 
@@ -192,7 +240,10 @@ export default function Preferences() {
       await updateProfile({
         preferredCuisine: DEFAULT_FOODS,
         favoriteFoodCategories: DEFAULT_FOODS,
-        defaultBudget: defaultBudgetValue,
+        preferredModifiers: DEFAULT_TASTE_PREFERENCES,
+        defaultBudget: defaultMaxBudgetValue,
+        defaultMinBudget: defaultMinBudgetValue,
+        defaultMaxBudget: defaultMaxBudgetValue,
         defaultDistance: defaultDistanceValue,
       });
 
@@ -210,7 +261,7 @@ export default function Preferences() {
       <PageHeader
         eyebrow="Your Food Hub"
         title="Food Preferences"
-        description="Set your default food interests, budget range, and search distance so Forkcast can personalize suggestions before you start chatting."
+        description="Set your default food interests, budget range, and walking time so Forkcast can personalize suggestions before you start chatting."
         action={statusMessage ? (
           <div className="inline-flex items-center gap-2 rounded-2xl border border-orange-200 bg-white/80 px-4 py-3 text-sm font-bold text-orange-700 shadow-sm backdrop-blur-sm">
             <Sparkles size={16} />
@@ -228,7 +279,7 @@ export default function Preferences() {
             </div>
           ) : (
             <>
-              <div className="mb-6 grid gap-4 md:grid-cols-3">
+              <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-3xl border border-orange-100 bg-white/85 p-5 shadow-sm backdrop-blur-sm">
                   <div className="mb-3 flex items-center gap-3">
                     <div className="rounded-2xl bg-orange-50 p-3 text-orange-600">
@@ -258,18 +309,45 @@ export default function Preferences() {
 
                 <div className="rounded-3xl border border-orange-100 bg-white/85 p-5 shadow-sm backdrop-blur-sm">
                   <div className="mb-3 flex items-center gap-3">
+                    <div className="rounded-2xl bg-emerald-50 p-3 text-emerald-700">
+                      <Leaf size={20} />
+                    </div>
+                    <div>
+                      <p className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">
+                        Taste habits
+                      </p>
+                      <p className="text-2xl font-black text-stone-900">
+                        {selectedTasteObjects.length}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedTasteObjects.map((taste) => (
+                      <span
+                        key={taste.id}
+                        className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-800"
+                      >
+                        <taste.Icon size={14} />
+                        <span>{taste.label}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-3xl border border-orange-100 bg-white/85 p-5 shadow-sm backdrop-blur-sm">
+                  <div className="mb-3 flex items-center gap-3">
                     <div className="rounded-2xl bg-amber-50 p-3 text-amber-600">
                       <Wallet size={20} />
                     </div>
                     <div>
                       <p className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">
-                        Budget level
+                        Budget range
                       </p>
-                      <p className="text-2xl font-black text-stone-900">{budgetMeta.label}</p>
+                      <p className="text-2xl font-black text-stone-900">{budgetSummary}</p>
                     </div>
                   </div>
                   <p className="text-sm font-semibold text-stone-600">
-                    {budgetMeta.emoji} <span className="ml-1">{budgetMeta.range}</span>
+                    Forkcast will prioritize homepage cards inside this range.
                   </p>
                 </div>
 
@@ -280,13 +358,13 @@ export default function Preferences() {
                     </div>
                     <div>
                       <p className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">
-                        Walking range
+                        Walking time
                       </p>
-                      <p className="text-2xl font-black text-stone-900">{distance}m</p>
+                      <p className="text-2xl font-black text-stone-900">{distance} min</p>
                     </div>
                   </div>
                   <p className="text-sm font-semibold text-stone-600">
-                    Nearby recommendations use your saved walking range.
+                    Nearby recommendations use your saved walking time.
                   </p>
                 </div>
               </div>
@@ -371,31 +449,54 @@ export default function Preferences() {
                   </div>
 
                   <div className="rounded-[2rem] border border-orange-100 bg-white/82 p-6 shadow-[0_20px_60px_-35px_rgba(120,80,30,0.4)] backdrop-blur-sm">
-                    <div className="mb-5">
-                      <h2 className="text-2xl font-black text-stone-900">Budget Preference</h2>
-                      <p className="mt-1 text-sm font-medium text-stone-500">
-                        Pick the price range you usually want Forkcast to focus on.
-                      </p>
+                    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <h2 className="text-2xl font-black text-stone-900">Taste Preferences</h2>
+                        <p className="mt-1 text-sm font-medium text-stone-500">
+                          Add flavour and diet signals Forkcast should consider when ranking recommendations.
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-emerald-50 p-3 text-emerald-700">
+                        <Flame size={20} />
+                      </div>
                     </div>
 
-                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                      {BUDGET_OPTIONS.map((item) => {
-                        const active = budget === item.value;
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                      {TASTE_OPTIONS.map((taste) => {
+                        const isSelected = selectedTastePreferences.includes(taste.id);
 
                         return (
                           <button
-                            key={item.value}
+                            key={taste.id}
                             type="button"
-                            onClick={() => setBudget(item.value)}
-                            className={`rounded-2xl border p-4 text-left transition ${
-                              active
-                                ? 'border-orange-300 bg-orange-50 shadow-sm'
-                                : 'border-stone-200 bg-white hover:border-orange-200 hover:bg-orange-50/40'
-                            }`}
+                            onClick={() => toggleTastePreference(taste.id)}
+                            className={`rounded-2xl border px-4 py-4 text-left transition ${
+                              isSelected
+                                ? 'border-emerald-300 bg-emerald-50 shadow-sm'
+                                : 'border-stone-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/40'
+                            } ${isEditing ? 'cursor-pointer' : 'cursor-not-allowed opacity-90'}`}
                           >
-                            <p className="text-lg font-black text-amber-600">{item.emoji}</p>
-                            <p className="mt-2 text-base font-black text-stone-900">{item.label}</p>
-                            <p className="mt-1 text-sm font-semibold text-stone-600">{item.range}</p>
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex min-w-0 gap-3">
+                                <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                                  <taste.Icon size={19} />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-base font-black text-stone-900">{taste.label}</p>
+                                  <p className="mt-1 text-xs font-medium leading-5 text-stone-500">{taste.detail}</p>
+                                </div>
+                              </div>
+
+                              <div
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border ${
+                                  isSelected
+                                    ? 'border-emerald-400 bg-emerald-500 text-white'
+                                    : 'border-stone-300 bg-white text-transparent'
+                                }`}
+                              >
+                                <Check size={14} />
+                              </div>
+                            </div>
                           </button>
                         );
                       })}
@@ -404,9 +505,56 @@ export default function Preferences() {
 
                   <div className="rounded-[2rem] border border-orange-100 bg-white/82 p-6 shadow-[0_20px_60px_-35px_rgba(120,80,30,0.4)] backdrop-blur-sm">
                     <div className="mb-5">
-                      <h2 className="text-2xl font-black text-stone-900">Walking Range</h2>
+                      <h2 className="text-2xl font-black text-stone-900">Budget Preference</h2>
                       <p className="mt-1 text-sm font-medium text-stone-500">
-                        Set the default range for nearby food recommendations.
+                        Pick the price range you usually want Forkcast to focus on.
+                      </p>
+                    </div>
+
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <label className="rounded-2xl border border-stone-200 bg-white p-4">
+                        <span className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">Minimum</span>
+                        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-3">
+                          <span className="text-xl font-black text-orange-600">$</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={minBudget}
+                            onChange={(event) => handleMinBudgetChange(event.target.value)}
+                            className="min-w-0 flex-1 bg-transparent text-2xl font-black text-stone-900 outline-none"
+                          />
+                        </div>
+                      </label>
+
+                      <label className="rounded-2xl border border-stone-200 bg-white p-4">
+                        <span className="text-xs font-black uppercase tracking-[0.18em] text-stone-400">Maximum</span>
+                        <div className="mt-3 flex items-center gap-3 rounded-2xl border border-orange-100 bg-orange-50/70 px-4 py-3">
+                          <span className="text-xl font-black text-orange-600">$</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="1"
+                            value={maxBudget}
+                            onChange={(event) => handleMaxBudgetChange(event.target.value)}
+                            className="min-w-0 flex-1 bg-transparent text-2xl font-black text-stone-900 outline-none"
+                          />
+                        </div>
+                      </label>
+                    </div>
+
+                    <p className="mt-4 text-sm font-medium text-stone-500">
+                      Homepage recommendations use this as a price range, while chat still treats the maximum as your default cap.
+                    </p>
+                  </div>
+
+                  <div className="rounded-[2rem] border border-orange-100 bg-white/82 p-6 shadow-[0_20px_60px_-35px_rgba(120,80,30,0.4)] backdrop-blur-sm">
+                    <div className="mb-5">
+                      <h2 className="text-2xl font-black text-stone-900">Walking Time</h2>
+                      <p className="mt-1 text-sm font-medium text-stone-500">
+                        Set the default walking time for nearby food recommendations.
                       </p>
                     </div>
 
@@ -414,19 +562,19 @@ export default function Preferences() {
                       <div className="flex items-center gap-3 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-4">
                         <input
                           type="number"
-                          min="100"
-                          max="50000"
-                          step="100"
+                          min="5"
+                          max="30"
+                          step="1"
                           value={distance}
                           onChange={(event) => handleDistanceChange(event.target.value)}
                           className="min-w-0 flex-1 bg-transparent text-2xl font-black text-stone-900 outline-none"
                         />
-                        <span className="text-lg font-bold text-stone-500">m</span>
+                        <span className="text-lg font-bold text-stone-500">min</span>
                         <MapPin size={20} className="text-orange-500" />
                       </div>
 
                       <div className="flex flex-wrap gap-3">
-                        {[500, 1000, 2000, 5000].map((value) => (
+                        {WALKING_TIME_OPTIONS.map((value) => (
                           <button
                             key={value}
                             type="button"
@@ -437,13 +585,13 @@ export default function Preferences() {
                                 : 'border border-stone-200 bg-white text-stone-600 hover:border-orange-200 hover:text-orange-700'
                             }`}
                           >
-                            {value}m
+                            {value} min
                           </button>
                         ))}
                       </div>
 
                       <p className="text-sm font-medium text-stone-500">
-                        Recommended range: 500m – 2000m. Maximum allowed: 50000m.
+                        Recommended range: 5–15 min. Maximum allowed: 30 min.
                       </p>
                     </div>
                   </div>
@@ -512,11 +660,17 @@ export default function Preferences() {
                           {selectedFoodObjects.map((item) => item.label).join(', ')}
                         </li>
                         <li>
-                          <span className="font-bold text-stone-800">Budget:</span>{' '}
-                          {budgetMeta.label} ({budgetMeta.range})
+                          <span className="font-bold text-stone-800">Taste:</span>{' '}
+                          {selectedTasteObjects.length
+                            ? selectedTasteObjects.map((item) => item.label).join(', ')
+                            : 'No extra taste signals'}
                         </li>
                         <li>
-                          <span className="font-bold text-stone-800">Distance:</span> {distance}m
+                          <span className="font-bold text-stone-800">Budget:</span>{' '}
+                          {budgetSummary}
+                        </li>
+                        <li>
+                          <span className="font-bold text-stone-800">Walking time:</span> {distance} min
                         </li>
                       </ul>
                     </div>

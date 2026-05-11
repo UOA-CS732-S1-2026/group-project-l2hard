@@ -177,7 +177,7 @@ const Register = () => {
   const currentDistance = distanceOptions.find((d) => d.value === formData.distance);
 
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-sans relative overflow-hidden">
+    <div className="min-h-screen w-full flex items-center justify-center bg-[#fdf5e6] p-4 sm:p-6 lg:p-8 font-body relative overflow-hidden">
       <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
         <img
           src="/menu-bg.png"
@@ -199,10 +199,10 @@ const Register = () => {
             <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white text-2xl shadow-inner">
               🍜
             </div>
-            <span className="text-3xl font-bold tracking-tight text-white">Forkcast</span>
+            <span className="font-brand text-3xl font-bold text-white">Forkcast</span>
           </div>
           <div className="relative z-10 mb-10">
-            <h2 className="text-5xl font-extrabold text-white leading-tight tracking-tight mb-4">
+            <h2 className="font-brand text-5xl font-extrabold text-white leading-tight mb-4">
               Create your <span className="text-orange-400">Forkcast</span> account
             </h2>
             <p className="text-white/80 text-lg max-w-md">
@@ -221,7 +221,7 @@ const Register = () => {
               Back to Home
             </Link>
 
-            <h1 className="text-3xl lg:text-4xl font-extrabold text-stone-900 tracking-tight mb-2 lg:mb-3">
+            <h1 className="font-brand text-3xl lg:text-4xl font-extrabold text-stone-900 mb-2 lg:mb-3">
               Create Account
             </h1>
             <p className="text-sm lg:text-base text-stone-600 mb-8 lg:mb-10">

@@ -50,6 +50,14 @@ const buildChatRequestDiagnostics = ({ messages = [], userLocation = null, sessi
   latestUserMessagePreview: getLatestUserMessagePreview(messages),
 });
 
+const getClientTimezone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+  } catch {
+    return null;
+  }
+};
+
 const logApiFailure = (label, details) => {
   console.error(label, {
     endpoint: details.endpoint,
@@ -115,7 +123,14 @@ export const requestChatResponse = async (
     const response = await fetch(apiUrl('/api/ai/chat'), {
       method: 'POST',
       headers: buildAuthHeaders(),
-      body: JSON.stringify({ messages, userLocation, sessionId, conversationId }),
+      body: JSON.stringify({
+        messages,
+        userLocation,
+        sessionId,
+        conversationId,
+        requestedAt: new Date().toISOString(),
+        clientTimezone: getClientTimezone(),
+      }),
     });
 
     return parseJsonResponse(response, requestDiagnostics);

@@ -5,14 +5,20 @@
  */
 
 import { MENU_IMAGE_GROUPS } from '../data/menuImageGroups.js';
-import { resolveMenuImageKey, normalizeMenuImageName } from './menuImage.service.js';
+import { resolveMenuImageKey } from './menuImage.service.js';
+import {
+  normalizeCategoryText,
+  resolveCategoryFromImageType,
+  resolveCategoryFromRawMetadata,
+  resolveCategoryFromTitle,
+} from './menuClassificationRules.service.js';
 
 export const MAJOR_CATEGORY_DEFINITIONS = [
   {
     id: 'noodles',
     label: 'Noodles',
     icon: '🍜',
-    match: ['noodle', 'noodles', 'ramen', 'udon', 'pho', 'vermicelli', 'pasta', 'spaghetti'],
+    match: ['noodle', 'noodles', 'ramen', 'udon', 'pho', 'vermicelli', 'pasta', 'spaghetti', 'laksa'],
   },
   {
     id: 'rice',
@@ -36,13 +42,19 @@ export const MAJOR_CATEGORY_DEFINITIONS = [
     id: 'burger_wrap',
     label: 'Burgers & Wraps',
     icon: '🍔',
-    match: ['burger', 'sandwich', 'wrap', 'burrito', 'toastie', 'bagel', 'pita'],
+    match: ['burger', 'sandwich', 'wrap', 'burrito', 'pita'],
+  },
+  {
+    id: 'breakfast_bakery',
+    label: 'Breakfast & Bakery',
+    icon: '🍳',
+    match: ['eggs bene', 'egg bene', 'ham and egg', 'breakfast', 'croissant', 'toastie', 'bagel', 'toast', 'muffin'],
   },
   {
     id: 'dumpling_bun',
     label: 'Dumplings & Buns',
     icon: '🥟',
-    match: ['dumpling', 'dumplings', 'gyoza', 'bao', 'bun', 'buns'],
+    match: ['dumpling', 'dumplings', 'gyoza', 'bao', 'bun', 'buns', 'wonton'],
   },
   {
     id: 'bento_set',
@@ -60,77 +72,25 @@ export const MAJOR_CATEGORY_DEFINITIONS = [
     id: 'dessert_snack',
     label: 'Dessert & Snacks',
     icon: '🍰',
-    match: ['dessert', 'cake', 'waffle', 'cookie', 'ice cream', 'pudding', 'snack', 'mochi', 'croissant'],
+    match: ['dessert', 'tiramisu', 'cake', 'waffle', 'cookie', 'ice cream', 'pudding', 'snack', 'mochi', 'croissant'],
   },
   {
     id: 'soup_hotpot',
     label: 'Soup & Hotpot',
     icon: '🍲',
-    match: ['soup', 'hotpot', 'stew', 'jigae'],
+    match: ['soup', 'hotpot', 'hot pot', 'stew', 'jigae', 'jjigae'],
   },
 ];
 
 const DEFAULT_CATEGORY_ID = 'dessert_snack';
 
-const IMAGE_TYPE_TO_CATEGORY = {
-  'fried-noodles': 'noodles',
-  'soup-noodle': 'noodles',
-  ramen: 'noodles',
-  pasta: 'noodles',
-
-  'rice-bowl': 'rice',
-  'fried-rice': 'rice',
-  'curry-rice': 'rice',
-
-  'milk-tea': 'drinks',
-  'fruit-tea': 'drinks',
-  smoothie: 'drinks',
-  'foam-tea': 'drinks',
-  frappe: 'drinks',
-
-  burger: 'burger_wrap',
-  'fried-chicken': 'chicken_fried',
-
-  dumpling: 'dumpling_bun',
-  bao: 'dumpling_bun',
-
-  bento: 'bento_set',
-  soup: 'soup_hotpot',
-};
-
 const IMAGE_GROUP_BY_KEY = new Map(
   MENU_IMAGE_GROUPS.map((group) => [group.imageGroupKey, group])
 );
 
-const normalize = (value = '') => normalizeMenuImageName(value);
-
-const hasAnyTerm = (text = '', terms = []) =>
-  terms.some((term) => text.includes(normalize(term)));
-
-const getMenuCategoryText = (menuItem = {}, imageGroup = null) =>
-  [
-    menuItem.imageGroupKey,
-    menuItem.image_group_key,
-    imageGroup?.imageGroupKey,
-    imageGroup?.displayName,
-    imageGroup?.imageType,
-    imageGroup?.sampleMenuItems,
-    menuItem.name,
-    menuItem.displayName,
-    menuItem.category,
-    menuItem.normalizedCategory,
-    menuItem.primaryDishType,
-    ...(Array.isArray(menuItem.dishTypes) ? menuItem.dishTypes : []),
-    ...(Array.isArray(menuItem.proteinTags) ? menuItem.proteinTags : []),
-    ...(Array.isArray(menuItem.cuisineTags) ? menuItem.cuisineTags : []),
-    ...(Array.isArray(menuItem.mealTags) ? menuItem.mealTags : []),
-  ]
-    .filter(Boolean)
-    .map(normalize)
-    .join(' ');
-
 const getImageGroupMeta = (menuItem = {}) => {
-  const imageGroupKey = menuItem.imageGroupKey || menuItem.image_group_key || resolveMenuImageKey(menuItem);
+  const explicitImageGroupKey = menuItem.imageGroupKey || menuItem.image_group_key;
+  const imageGroupKey = explicitImageGroupKey || resolveMenuImageKey(menuItem);
   if (!imageGroupKey) return null;
 
   const group = IMAGE_GROUP_BY_KEY.get(imageGroupKey);
@@ -140,91 +100,58 @@ const getImageGroupMeta = (menuItem = {}) => {
     displayName: group?.displayName || menuItem.displayName || imageGroupKey,
     imageType: group?.imageType || null,
     sampleMenuItems: group?.sampleMenuItems || '',
+    isResolvedFromTitle: !explicitImageGroupKey,
   };
-};
-
-const getCategoryOverrideFromText = (text = '') => {
-  // Some generated image rows have a noisy imageType. The key/name is safer here.
-  if (hasAnyTerm(text, ['milk tea', 'fruit tea', 'green tea', 'black tea', 'lemon tea', 'bubble tea', 'smoothie', 'frappe', 'coffee', 'latte', 'americano', 'mocha', 'juice', 'drink'])) {
-    return 'drinks';
-  }
-
-  if (hasAnyTerm(text, ['burger', 'sandwich', 'wrap', 'burrito', 'toastie', 'bagel', 'pita'])) {
-    return 'burger_wrap';
-  }
-
-  if (hasAnyTerm(text, ['fried chicken', 'crispy chicken', 'chicken wing', 'wings', 'nuggets', 'karaage', 'popcorn chicken', 'chips', 'fries'])) {
-    return 'chicken_fried';
-  }
-
-  if (hasAnyTerm(text, ['dumpling', 'dumplings', 'gyoza', 'bao', 'bun'])) {
-    return 'dumpling_bun';
-  }
-
-  if (hasAnyTerm(text, ['bento', 'gozen', 'set meal', 'meal set', 'box'])) {
-    return 'bento_set';
-  }
-
-  if (hasAnyTerm(text, ['fried rice', 'rice bowl', 'curry rice', 'donburi', 'bibimbap'])) {
-    return 'rice';
-  }
-
-  if (hasAnyTerm(text, ['noodle', 'noodles', 'ramen', 'udon', 'vermicelli', 'pho', 'pasta', 'spaghetti'])) {
-    return 'noodles';
-  }
-
-  if (hasAnyTerm(text, ['soup', 'hotpot', 'stew', 'jigae'])) {
-    return 'soup_hotpot';
-  }
-
-  if (hasAnyTerm(text, ['salad', 'poke bowl', 'healthy bowl', 'greens'])) {
-    return 'salad_healthy';
-  }
-
-  if (hasAnyTerm(text, ['dessert', 'cake', 'waffle', 'cookie', 'ice cream', 'pudding', 'snack', 'mochi', 'croissant'])) {
-    return 'dessert_snack';
-  }
-
-  return null;
 };
 
 const getDefinitionById = (categoryId) =>
   MAJOR_CATEGORY_DEFINITIONS.find((definition) => definition.id === categoryId) || null;
 
-export const resolveMajorCategoryDefinition = (menuItem = {}) => {
-  const imageGroup = getImageGroupMeta(menuItem);
-  const primaryText = [
-    menuItem.imageGroupKey,
-    menuItem.image_group_key,
-    imageGroup?.imageGroupKey,
-    imageGroup?.displayName,
+const buildTitleText = (menuItem = {}, imageGroup = null) =>
+  [
     menuItem.name,
     menuItem.displayName,
+    menuItem.imageGroupKey,
+    menuItem.image_group_key,
+    imageGroup?.isResolvedFromTitle ? null : imageGroup?.imageGroupKey,
+    imageGroup?.isResolvedFromTitle ? null : imageGroup?.displayName,
+    imageGroup?.isResolvedFromTitle ? null : imageGroup?.sampleMenuItems,
+  ]
+    .filter(Boolean)
+    .map(normalizeCategoryText)
+    .join(' ');
+
+const buildRawMetadataText = (menuItem = {}, imageGroup = null) =>
+  [
     menuItem.category,
     menuItem.normalizedCategory,
     menuItem.primaryDishType,
+    imageGroup?.imageType,
+    ...(Array.isArray(menuItem.dishTypes) ? menuItem.dishTypes : []),
+    ...(Array.isArray(menuItem.proteinTags) ? menuItem.proteinTags : []),
+    ...(Array.isArray(menuItem.cuisineTags) ? menuItem.cuisineTags : []),
+    ...(Array.isArray(menuItem.mealTags) ? menuItem.mealTags : []),
   ]
     .filter(Boolean)
-    .map(normalize)
+    .map(normalizeCategoryText)
     .join(' ');
-  const fullText = getMenuCategoryText(menuItem, imageGroup);
 
-  if (!primaryText && !fullText) return null;
+export const resolveMajorCategoryDefinition = (menuItem = {}) => {
+  const imageGroup = getImageGroupMeta(menuItem);
+  const titleText = buildTitleText(menuItem, imageGroup);
+  const rawMetadataText = buildRawMetadataText(menuItem, imageGroup);
 
-  // Key/name override comes first to fix noisy CSV rows such as wrap/burger rows
-  // with an incorrect imageType. Avoid sampleMenuItems here because many rows
-  // contain generic words such as "with drink" or "set".
-  const primaryOverrideCategoryId = getCategoryOverrideFromText(primaryText);
-  if (primaryOverrideCategoryId) return getDefinitionById(primaryOverrideCategoryId);
+  const titleCategoryId = resolveCategoryFromTitle(titleText);
+  if (titleCategoryId) return getDefinitionById(titleCategoryId);
 
-  const imageTypeCategoryId = IMAGE_TYPE_TO_CATEGORY[imageGroup?.imageType];
+  const imageTypeCategoryId = resolveCategoryFromImageType(imageGroup?.imageType);
   if (imageTypeCategoryId) return getDefinitionById(imageTypeCategoryId);
 
-  const fallbackCategoryId = getCategoryOverrideFromText(fullText);
+  const fallbackCategoryId = resolveCategoryFromRawMetadata(rawMetadataText);
   if (fallbackCategoryId) return getDefinitionById(fallbackCategoryId);
 
   return MAJOR_CATEGORY_DEFINITIONS.find((definition) =>
-    definition.match.some((term) => fullText.includes(normalize(term)))
+    definition.match.some((term) => rawMetadataText.includes(normalizeCategoryText(term)))
   ) || null;
 };
 
@@ -232,13 +159,15 @@ export const resolveMajorCategoryId = (menuItem = {}) =>
   resolveMajorCategoryDefinition(menuItem)?.id || DEFAULT_CATEGORY_ID;
 
 export const attachMajorCategory = (menuItem = {}) => {
-  const definition = resolveMajorCategoryDefinition(menuItem) || getDefinitionById(DEFAULT_CATEGORY_ID);
+  const resolvedDefinition = resolveMajorCategoryDefinition(menuItem);
+  const definition = resolvedDefinition || getDefinitionById(DEFAULT_CATEGORY_ID);
 
   return {
     ...menuItem,
     majorCategory: definition.id,
     majorCategoryLabel: definition.label,
     majorCategoryIcon: definition.icon,
+    majorCategoryIsFallback: !resolvedDefinition,
   };
 };
 

@@ -21,9 +21,19 @@ const userProfileSchema = new Schema(
             default: 20,
             min: 0
         },
+        defaultMinBudget: {
+            type: Number,
+            default: 5,
+            min: 0
+        },
+        defaultMaxBudget: {
+            type: Number,
+            default: 20,
+            min: 0
+        },
         defaultDistance: {
             type: Number,
-            default: 1,
+            default: 10,
             min: 0
         },
         favoriteFoodCategories: [
@@ -44,7 +54,17 @@ const userProfileSchema = new Schema(
                 trim: true
             }
         ],
+        preferredModifiers: [
+            {
+                type: String,
+                trim: true
+            }
+        ],
         agentMemory: {
+            type: Schema.Types.Mixed,
+            default: {}
+        },
+        rankingSignals: {
             type: Schema.Types.Mixed,
             default: {}
         },

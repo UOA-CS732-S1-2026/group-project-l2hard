@@ -5,11 +5,13 @@ export default function PageHeader({ eyebrow, title, description, action, childr
         {eyebrow ? (
           <p className="mb-2 text-xs font-black uppercase tracking-[0.24em] text-orange-600/80">{eyebrow}</p>
         ) : null}
-        <h1 className="text-4xl font-black tracking-tight text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
+        <h1 className="font-brand text-4xl font-black text-stone-950 drop-shadow-[0_3px_0_rgba(255,255,255,0.8)] md:text-5xl">
           {title}
         </h1>
         {description ? (
-          <p className="mt-2 max-w-2xl text-sm font-semibold leading-6 text-stone-600 md:text-base">{description}</p>
+          <p className="mt-2 max-w-2xl rounded-xl bg-[#fff7e8]/38 px-2.5 py-1.5 text-sm font-semibold leading-6 text-stone-700 ring-1 ring-white/35 backdrop-blur-[2px] [text-shadow:0_1px_0_rgba(255,255,255,0.85)] md:text-base">
+            {description}
+          </p>
         ) : null}
         {children}
       </div>

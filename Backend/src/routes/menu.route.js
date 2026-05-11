@@ -1,5 +1,5 @@
 import express from 'express';
-import protect from '../middleware/auth.middleware.js';
+import protect, { optionalProtect } from '../middleware/auth.middleware.js';
 import adminOnly from '../middleware/admin.middleware.js';
 import {
   getAllMenus,
@@ -19,8 +19,8 @@ const router = express.Router();
 router.get('/', getAllMenus);
 router.get('/search/query', searchMenus);
 router.get('/stats/categories', getCategoryStats);
-router.get('/homepage/options', getHomepageOptions);
-router.get('/homepage/offers', getHomepageOffers);
+router.get('/homepage/options', optionalProtect, getHomepageOptions);
+router.get('/homepage/offers', optionalProtect, getHomepageOffers);
 router.get('/:id', getMenuById);
 
 // Admin-only routes

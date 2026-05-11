@@ -3,18 +3,36 @@ import Menu from '../models/Menu.model.js';
 import { deriveRestaurantMetadata, normalizeMenuMetadata } from './normalization.service.js';
 import { attachMenuImage } from './menuImage.service.js';
 import { attachMajorCategory } from './menuCategory.service.js';
+import { attachOpeningStatus } from './openingHours.service.js';
 
-export const loadDataset = async () => {
+const DATASET_CACHE_TTL_MS = 5 * 60 * 1000;
+
+let datasetCache = null;
+let datasetCacheExpiresAt = 0;
+let datasetCachePromise = null;
+
+export const clearDatasetCache = () => {
+  datasetCache = null;
+  datasetCacheExpiresAt = 0;
+  datasetCachePromise = null;
+};
+
+const buildDataset = async () => {
   const [restaurantData, menuData] = await Promise.all([
     Restaurant.find({ isAvailable: true }).lean(),
     Menu.find({ isAvailable: true }).lean(),
   ]);
 
-  const restaurantById = new Map(
-    restaurantData.map((restaurant) => [String(restaurant._id), restaurant])
+  const restaurantsWithOpeningStatus = restaurantData.map((restaurant) =>
+    attachOpeningStatus(restaurant)
   );
 
-  const normalizedMenuItems = menuData.map((item) => {
+  const restaurantById = new Map(
+    restaurantsWithOpeningStatus.map((restaurant) => [String(restaurant._id), restaurant])
+  );
+
+  const normalizedMenuItems = menuData
+    .map((item) => {
     const restaurant = restaurantById.get(String(item.restaurantId));
     const normalized = normalizeMenuMetadata(item, restaurant || {});
     return {
@@ -33,6 +51,12 @@ export const loadDataset = async () => {
       address: restaurant?.location?.address ?? null,
       restaurantGeo: restaurant?.location?.geo ?? null,
       distanceFromCampus: restaurant?.location?.distanceFromCampus ?? null,
+      openingHours: restaurant?.openingHours ?? [],
+      openingStatus: restaurant?.openingStatus ?? null,
+      isOpenNow: restaurant?.isOpenNow ?? false,
+      opensTodayAt: restaurant?.opensTodayAt ?? null,
+      closesTodayAt: restaurant?.closesTodayAt ?? null,
+      minutesUntilClose: restaurant?.minutesUntilClose ?? null,
       ...normalized,
     };
   });
@@ -45,7 +69,7 @@ export const loadDataset = async () => {
     normalizedMenuByRestaurantId.set(key, bucket);
   });
 
-  const availableRestaurants = restaurantData.map((restaurant) => {
+  const availableRestaurants = restaurantsWithOpeningStatus.map((restaurant) => {
     const normalizedMenus = normalizedMenuByRestaurantId.get(String(restaurant._id)) || [];
     const derived = deriveRestaurantMetadata(restaurant, normalizedMenus);
     return {
@@ -64,6 +88,12 @@ export const loadDataset = async () => {
       ...item,
       restaurantCuisineTypes: restaurant?.cuisineTypes ?? item.restaurantCuisineTypes,
       restaurantDerivedCuisineTypes: restaurant?.derivedCuisineTypes ?? item.restaurantDerivedCuisineTypes,
+      openingHours: restaurant?.openingHours ?? item.openingHours ?? [],
+      openingStatus: restaurant?.openingStatus ?? item.openingStatus ?? null,
+      isOpenNow: restaurant?.isOpenNow ?? item.isOpenNow ?? false,
+      opensTodayAt: restaurant?.opensTodayAt ?? item.opensTodayAt ?? null,
+      closesTodayAt: restaurant?.closesTodayAt ?? item.closesTodayAt ?? null,
+      minutesUntilClose: restaurant?.minutesUntilClose ?? item.minutesUntilClose ?? null,
     }));
   });
 
@@ -85,6 +115,30 @@ export const loadDataset = async () => {
     availableRestaurants,
     availableMenuItems,
   };
+};
+
+export const loadDataset = async ({ forceRefresh = false } = {}) => {
+  const now = Date.now();
+
+  if (!forceRefresh && datasetCache && now < datasetCacheExpiresAt) {
+    return datasetCache;
+  }
+
+  if (!forceRefresh && datasetCachePromise) {
+    return datasetCachePromise;
+  }
+
+  datasetCachePromise = buildDataset()
+    .then((dataset) => {
+      datasetCache = dataset;
+      datasetCacheExpiresAt = Date.now() + DATASET_CACHE_TTL_MS;
+      return dataset;
+    })
+    .finally(() => {
+      datasetCachePromise = null;
+    });
+
+  return datasetCachePromise;
 };
 
 const countIntentSignals = [

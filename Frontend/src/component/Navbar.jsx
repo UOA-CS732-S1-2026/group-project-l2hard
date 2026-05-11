@@ -14,8 +14,11 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { useAuth } from '../context/AuthContext.jsx';
+import { useAuth } from '../hooks/useAuth.js';
+import { getUserAvatarUrl } from '../features/auth/utils/avatar.js';
 import brandIcon from '../assets/forkcast-brand-icon.png';
+
+const APP_VERSION = 'V2.3.0';
 
 const NavItem = ({ Icon, label, active = false, onClick }) => (
   <button
@@ -42,21 +45,24 @@ const NavItem = ({ Icon, label, active = false, onClick }) => (
   </button>
 );
 
-export default function Navbar() {
+export default function Navbar({ forceExpanded = false, onNavigate }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, isAuthenticated: loggedIn, isAdmin, logout } = useAuth();
+  const userAvatarUrl = getUserAvatarUrl(user);
 
   const goTo = (path) => {
     navigate(path);
     setIsMobileMenuOpen(false);
+    onNavigate?.();
   };
 
   const handleLogout = (event) => {
     event.stopPropagation();
     logout();
     setIsMobileMenuOpen(false);
+    onNavigate?.();
     navigate('/login');
   };
 
@@ -71,7 +77,7 @@ export default function Navbar() {
   const isAdminPage = location.pathname.startsWith('/admin');
 
   return (
-    <aside className="w-full md:w-64 bg-[#f8f3ea]/95 md:bg-[#f8f3ea]/95 backdrop-blur-xl border-b md:border-b-0 md:border-r border-orange-100/50 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
+    <aside className="w-full md:w-64 bg-[#fff7e7] md:bg-[#fff7e7] border-b md:border-b-0 md:border-r border-[#d8a062]/28 flex flex-col md:p-6 h-auto md:h-screen shrink-0 sticky top-0 z-50 transition-all">
       <div className="flex items-center justify-between p-4 md:p-0 md:mb-10">
         <button
           type="button"
@@ -85,7 +91,7 @@ export default function Navbar() {
             className="h-12 w-12 md:h-14 md:w-14 object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-105"
           />
           <div className="flex flex-col">
-            <h1 className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-br from-orange-600 to-orange-400 tracking-tight leading-none mb-0.5">
+            <h1 className="font-brand text-2xl font-black text-transparent bg-clip-text bg-gradient-to-br from-orange-600 to-orange-400 tracking-tight leading-none mb-0.5">
               Forkcast
             </h1>
             <p className="text-[10px] font-extrabold text-stone-400 tracking-widest uppercase">
@@ -97,9 +103,9 @@ export default function Navbar() {
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="md:hidden p-2 text-stone-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-colors"
+          className={`md:hidden ${forceExpanded ? 'hidden' : ''} p-2 text-stone-500 hover:text-orange-600 hover:bg-orange-50 rounded-xl transition-colors`}
           aria-label="Toggle navigation menu"
-          aria-expanded={isMobileMenuOpen}
+          aria-expanded={forceExpanded || isMobileMenuOpen}
           aria-controls="site-navigation"
         >
           {isMobileMenuOpen ? (
@@ -114,12 +120,14 @@ export default function Navbar() {
         id="site-navigation"
         className={`
           ${
-            isMobileMenuOpen
-              ? 'absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-orange-100 shadow-2xl flex p-5'
-              : 'hidden'
+            forceExpanded
+              ? 'flex p-5 pt-0 bg-transparent'
+              : isMobileMenuOpen
+                ? 'absolute top-full left-0 w-full bg-white/95 backdrop-blur-xl border-b border-orange-100 shadow-2xl flex p-5'
+                : 'hidden'
           }
           md:static md:flex md:w-auto md:bg-transparent md:border-none md:shadow-none md:p-0
-          flex-col flex-1 z-40 max-h-[85vh] overflow-y-auto custom-scrollbar
+          flex-col flex-1 z-40 max-h-[85vh] overflow-y-auto custom-scrollbar ${forceExpanded ? 'static max-h-none h-full' : ''}
         `}
       >
         <nav className="flex flex-col gap-1.5 mb-8">
@@ -151,7 +159,7 @@ export default function Navbar() {
           {loggedIn ? (
             <div className="flex items-center gap-3 p-3 bg-gradient-to-br from-stone-50 to-white rounded-2xl border border-stone-200 transition-all duration-300 group">
               <img
-                src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User'}
+                src={userAvatarUrl}
                 alt={user?.username ? `${user.username} avatar` : 'User avatar'}
                 className="w-11 h-11 rounded-full border-2 border-white bg-amber-100"
               />
@@ -199,6 +207,12 @@ export default function Navbar() {
               </span>
             </button>
           )}
+
+          <div className="mt-3 flex justify-center px-3">
+            <span className="inline-flex rounded-full border border-orange-100 bg-white/70 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-stone-400 shadow-sm">
+              {APP_VERSION}
+            </span>
+          </div>
         </div>
       </div>
     </aside>

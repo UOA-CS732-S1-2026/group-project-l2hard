@@ -40,6 +40,18 @@ export const verifyCodeAndRegister = ({
     },
   });
 
+export const sendPasswordResetCode = ({ email }) =>
+  apiRequest('/api/auth/forgot-password/send-code', {
+    method: 'POST',
+    body: { email },
+  });
+
+export const resetPasswordWithCode = ({ email, code, newPassword }) =>
+  apiRequest('/api/auth/forgot-password/reset', {
+    method: 'POST',
+    body: { email, code, newPassword },
+  });
+
 
 export const getCurrentUser = () =>
   apiRequest('/api/auth/me', { auth: true });
