@@ -208,6 +208,17 @@ const ActionTile = ({ icon: Icon, title, detail, onClick }) => (
   </button>
 );
 
+const SnapshotStat = ({ icon: Icon, label, value, detail }) => (
+  <div className="min-h-32 rounded-2xl border border-orange-100/70 bg-[#fffdf8]/86 p-4">
+    <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+      <Icon size={18} />
+    </div>
+    <p className="text-[11px] font-black uppercase tracking-[0.2em] text-stone-400">{label}</p>
+    <p className="mt-2 break-words text-xl font-black leading-tight text-stone-950">{value}</p>
+    {detail ? <p className="mt-2 text-sm font-semibold leading-5 text-stone-500">{detail}</p> : null}
+  </div>
+);
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const [conversations, setConversations] = useState([]);
@@ -215,6 +226,7 @@ export default function Dashboard() {
   const [profile, setProfile] = useState(DEFAULT_PROFILE);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [favoritesLoadError, setFavoritesLoadError] = useState('');
 
   useEffect(() => {
     let isMounted = true;
@@ -237,6 +249,10 @@ export default function Dashboard() {
         if (favoriteResult.status === 'fulfilled') {
           const items = Array.isArray(favoriteResult.value?.data) ? favoriteResult.value.data : [];
           setFavorites(items.map(normalizeFavoriteItem));
+          setFavoritesLoadError('');
+        } else {
+          setFavorites([]);
+          setFavoritesLoadError(favoriteResult.reason?.message || 'Could not load favorites.');
         }
 
         if (profileResult.status === 'fulfilled' && profileResult.value?.data) {
@@ -296,8 +312,14 @@ export default function Dashboard() {
   const latestActivityAt = conversations[0]?.updatedAt || conversations[0]?.createdAt || '';
   const primaryFood = selectedFoodLabels[0] || 'Campus Meal';
   const tasteSummary = selectedFoodLabels.slice(0, 4).join(', ');
-  const topFavoriteCategory = getTopLabel(favorites.map((item) => item.cuisine), primaryFood);
-  const topRestaurant = getTopLabel(favorites.map((item) => item.restaurantName), 'No go-to spot yet');
+  const topFavoriteCategory = getTopLabel(
+    favorites.map((item) => item.cuisine).filter((category) => category && category !== 'Other'),
+    'No saved category yet'
+  );
+  const topRestaurant = getTopLabel(
+    favorites.map((item) => item.restaurantName).filter((name) => name && name !== 'Campus food spot'),
+    'No go-to spot yet'
+  );
   const topConversationTopic = getTopLabel(
     conversations
       .map((item) => detectFoodTopic(`${item.title || ''} ${item.lastMessage || ''}`))
@@ -307,6 +329,7 @@ export default function Dashboard() {
   const averageFavoritePrice = averageFavoritePriceValue === null ? '--' : formatPrice(averageFavoritePriceValue);
   const budgetStyle = getBudgetStyle(profile.defaultBudget, averageFavoritePriceValue);
   const walkStyle = getWalkStyle(profile.defaultDistance);
+  const hasFavoriteSignals = favorites.length > 0 && !favoritesLoadError;
 
   const profileSignals = [
     selectedFoodLabels.length > 0,
@@ -384,7 +407,12 @@ export default function Dashboard() {
               ))}
             </div>
             <div className="grid gap-3 md:grid-cols-2">
-              <SignalRow icon={Utensils} label="Taste Pattern" value={tasteSummary || primaryFood} detail={`Most visible category: ${topFavoriteCategory}`} />
+              <SignalRow
+                icon={Utensils}
+                label="Taste Pattern"
+                value={tasteSummary || primaryFood}
+                detail={hasFavoriteSignals ? `Most saved category: ${topFavoriteCategory}` : 'Save favorites to build this signal'}
+              />
               <SignalRow icon={Wallet} label="Budget Pattern" value={budgetStyle} detail={`Default budget $${profile.defaultBudget}; saved average ${averageFavoritePrice}`} />
               <SignalRow icon={MapPin} label="Distance Pattern" value={walkStyle} detail={`Usually filters around ${profile.defaultDistance} minutes from campus`} />
               <SignalRow icon={Star} label="Go-To Spot" value={topRestaurant} detail={favorites.length ? 'Based on saved menu items' : 'Save favorites to build this signal'} />
@@ -407,19 +435,28 @@ export default function Dashboard() {
         <section>
           <SectionHeader eyebrow="Saved Pattern" title="Favorites Snapshot" />
           <div className="rounded-2xl border border-white/65 bg-white/84 p-5 shadow-[0_18px_48px_-38px_rgba(93,64,55,0.62)] backdrop-blur-xl">
+            {favoritesLoadError ? (
+              <p className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm font-bold text-red-600">{favoritesLoadError}</p>
+            ) : null}
             <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Top Category</p>
-                <p className="mt-2 text-xl font-black text-stone-950">{topFavoriteCategory}</p>
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Top Restaurant</p>
-                <p className="mt-2 truncate text-xl font-black text-stone-950">{topRestaurant}</p>
-              </div>
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.2em] text-stone-400">Avg Price</p>
-                <p className="mt-2 text-xl font-black text-stone-950">{averageFavoritePrice}</p>
-              </div>
+              <SnapshotStat
+                icon={Utensils}
+                label="Top Saved Category"
+                value={favoritesLoadError ? '--' : topFavoriteCategory}
+                detail="Most common category among saved items"
+              />
+              <SnapshotStat
+                icon={Star}
+                label="Most Saved Restaurant"
+                value={favoritesLoadError ? '--' : topRestaurant}
+                detail="Restaurant appearing most in favorites"
+              />
+              <SnapshotStat
+                icon={Wallet}
+                label="Average Saved Price"
+                value={favoritesLoadError ? '--' : averageFavoritePrice}
+                detail="Mean price across saved menu items"
+              />
             </div>
           </div>
         </section>
