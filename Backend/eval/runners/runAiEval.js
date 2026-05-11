@@ -1,8 +1,11 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 import { runForkcastAgent } from '../../src/services/agent/core/agentRuntime.service.js';
-import { loadFileDataset } from '../../src/services/localDataset.service.js';
+import connectDB from '../../src/config/db.js';
+import { loadDataset } from '../../src/services/dataset.service.js';
 import { scoreRetrievalQuality } from '../judges/scoreRetrievalQuality.js';
 import { scoreReasonQuality } from '../judges/scoreReasonQuality.js';
 import { scoreConversationUsefulness } from '../judges/scoreConversationUsefulness.js';
@@ -12,6 +15,7 @@ import { writeEvalReports } from '../helpers/evalReportWriter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 const evalDir = path.resolve(__dirname, '..');
 const reportsDir = path.join(evalDir, 'reports');
 const datasetPath = path.join(evalDir, 'datasets', 'food-ai-eval-set.v1.json');
@@ -109,6 +113,7 @@ const buildRetrievalMetricsSummary = (caseResults = []) => {
     falsePositiveCount: accumulator.falsePositiveCount + Number(item.falsePositiveCount || 0),
     falseNegativeCount: accumulator.falseNegativeCount + Number(item.falseNegativeCount || 0),
     top1FalsePositive: accumulator.top1FalsePositive + Number(item.top1FalsePositive || 0),
+    top3FalsePositive: accumulator.top3FalsePositive + Number(item.top3FalsePositive || 0),
   }), {
     evaluatedCount: 0,
     acceptableHits: 0,
@@ -118,6 +123,7 @@ const buildRetrievalMetricsSummary = (caseResults = []) => {
     falsePositiveCount: 0,
     falseNegativeCount: 0,
     top1FalsePositive: 0,
+    top3FalsePositive: 0,
   });
   const casesWithExpectedRelevant = metrics.filter((item) => item.hasExpectedRelevantItems).length || metrics.length;
 
@@ -126,6 +132,7 @@ const buildRetrievalMetricsSummary = (caseResults = []) => {
     caseCount: metrics.length,
     falsePositiveRate: roundMetric(totals.evaluatedCount ? totals.falsePositiveCount / totals.evaluatedCount : 0),
     top1FalsePositiveRate: roundMetric(metrics.length ? totals.top1FalsePositive / metrics.length : 0),
+    top3FalsePositiveRate: roundMetric(metrics.length ? totals.top3FalsePositive / metrics.length : 0),
     falseNegativeRate: roundMetric(casesWithExpectedRelevant ? totals.falseNegativeCount / casesWithExpectedRelevant : 0),
     precision: roundMetric(
       totals.truePositiveCount + totals.falsePositiveCount
@@ -142,9 +149,14 @@ const buildRetrievalMetricsSummary = (caseResults = []) => {
 
 const main = async () => {
   const saveTimestamped = process.argv.includes('--save');
+  const isDatabaseConnected = await connectDB();
+  if (!isDatabaseConnected) {
+    throw new Error('AI eval requires MongoDB because it now uses the database dataset source.');
+  }
+
   const [cases, dataset, judgeProvider] = await Promise.all([
     readJson(datasetPath),
-    loadFileDataset(),
+    loadDataset({ forceRefresh: true }),
     maybeCreateJudgeProvider(),
   ]);
 
@@ -223,6 +235,7 @@ const main = async () => {
   const report = {
     generatedAt: new Date().toISOString(),
     datasetSource: datasetPath,
+    dataSource: 'mongodb',
     judgeMode: judgeProvider ? 'deepseek_optional' : 'rule_only',
     caseResults,
     averages: {
@@ -251,4 +264,8 @@ const main = async () => {
 main().catch((error) => {
   console.error('AI eval failed:', error);
   process.exitCode = 1;
+}).finally(async () => {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
 });
