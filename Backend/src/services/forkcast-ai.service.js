@@ -260,6 +260,8 @@ export const getStructuredChatReply = async ({
   providerOverride = null,
   userLocation = null,
   preferenceProfile = null,
+  now = new Date(),
+  timezone = 'Pacific/Auckland',
 } = {}) => {
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
@@ -271,6 +273,8 @@ export const getStructuredChatReply = async ({
     debug,
     userLocation,
     preferenceProfile,
+    now,
+    timezone,
   });
 
   let llmOutput = null;

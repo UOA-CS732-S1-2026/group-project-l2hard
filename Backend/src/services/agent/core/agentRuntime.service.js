@@ -65,8 +65,8 @@ const createToolExecutor = ({ baseContext, trace, plan }) => ({
   },
 });
 
-export const runForkcastAgent = async ({ messages = [], dataset, debug = false, userLocation = null, preferenceProfile = null, userId = null, sessionId = null, providerOverride = null } = {}) => {
-  const plan = createPlan({ messages });
+export const runForkcastAgent = async ({ messages = [], dataset, debug = false, userLocation = null, preferenceProfile = null, userId = null, sessionId = null, providerOverride = null, now = new Date(), timezone = 'Pacific/Auckland' } = {}) => {
+  const plan = createPlan({ messages, dataset });
   const validation = validatePlan(plan);
   const trace = createAgentTrace({ plan });
   trace.mark('plan_created', {
@@ -91,7 +91,7 @@ export const runForkcastAgent = async ({ messages = [], dataset, debug = false, 
   let evalArtifacts = null;
   let actionMeta = null;
   const actionHandler = getActionHandler(plan.actionType);
-  const baseContext = { messages, dataset, debug, userLocation, preferenceProfile, userId, sessionId, providerOverride };
+  const baseContext = { messages, dataset, debug, userLocation, preferenceProfile, userId, sessionId, providerOverride, now, timezone };
   const runtimeContext = {
     ...baseContext,
     tools: createToolExecutor({ baseContext, trace, plan }),

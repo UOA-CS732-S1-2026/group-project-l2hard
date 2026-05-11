@@ -32,4 +32,21 @@ describe('agent context builder', () => {
 
     expect(context.userId).toBe('64b7f86c8b0f4baf0a7d7b22');
   });
+
+  it('captures request time and client timezone for time-sensitive chat logic', () => {
+    const context = buildAgentContextFromRequest({
+      req: {
+        body: {
+          messages: [{ role: 'user', content: 'which shops are closed now' }],
+          requestedAt: '2026-05-11T10:30:00.000Z',
+          clientTimezone: 'Pacific/Auckland',
+        },
+        query: {},
+      },
+      dataset: {},
+    });
+
+    expect(context.now.toISOString()).toBe('2026-05-11T10:30:00.000Z');
+    expect(context.timezone).toBe('Pacific/Auckland');
+  });
 });

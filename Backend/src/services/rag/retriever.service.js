@@ -12,7 +12,12 @@ import {
 } from './slotMatcher.service.js';
 import { attachDistanceInfo, getDistanceRankingScore } from '../location.service.js';
 import { MIN_RECOMMENDATION_PRICE, isAddonRecommendationItem } from '../menuRecommendationRules.service.js';
-import { attachOpenOnArrivalStatus, isSafelyOpenOnArrival } from '../openingHours.service.js';
+import {
+  attachOpenOnArrivalStatus,
+  getRestaurantOpeningStatus,
+  hasCompleteOpeningHours,
+  isSafelyOpenOnArrival,
+} from '../openingHours.service.js';
 
 const tokenize = (value = '') =>
   String(value || '')
@@ -277,18 +282,26 @@ const isOpenRecommendationCandidate = (candidate = {}) =>
 const resolveLiveRestaurant = (candidate = {}, dataset = {}) =>
   dataset.restaurantById?.get(String(candidate.restaurantId)) || null;
 
-const mergeLiveOpeningStatus = (candidate = {}, dataset = {}) => {
+const hasUsableOpeningHours = (restaurant = {}) =>
+  Array.isArray(restaurant.openingHours) &&
+  restaurant.openingHours.length > 0 &&
+  hasCompleteOpeningHours(restaurant);
+
+const mergeLiveOpeningStatus = (candidate = {}, dataset = {}, { now = new Date(), timezone = 'Pacific/Auckland' } = {}) => {
   const restaurant = resolveLiveRestaurant(candidate, dataset);
   if (!restaurant) return candidate;
+  const openingStatus = hasUsableOpeningHours(restaurant)
+    ? getRestaurantOpeningStatus(restaurant, { now, timezone })
+    : (restaurant.openingStatus || candidate.openingStatus || null);
 
   return {
     ...candidate,
     openingHours: restaurant.openingHours || candidate.openingHours || [],
-    openingStatus: restaurant.openingStatus || candidate.openingStatus || null,
-    isOpenNow: restaurant.isOpenNow === true,
-    opensTodayAt: restaurant.opensTodayAt || null,
-    closesTodayAt: restaurant.closesTodayAt || null,
-    minutesUntilClose: restaurant.minutesUntilClose ?? candidate.minutesUntilClose ?? null,
+    openingStatus,
+    isOpenNow: openingStatus?.isOpenNow === true || restaurant.isOpenNow === true,
+    opensTodayAt: openingStatus?.open || restaurant.opensTodayAt || null,
+    closesTodayAt: openingStatus?.close || restaurant.closesTodayAt || null,
+    minutesUntilClose: openingStatus?.minutesUntilClose ?? restaurant.minutesUntilClose ?? candidate.minutesUntilClose ?? null,
   };
 };
 
@@ -298,19 +311,25 @@ const getCandidateTravelMinutes = (candidate = {}, query = {}) => {
   return null;
 };
 
-const attachArrivalSafety = (candidate = {}, query = {}) => attachOpenOnArrivalStatus(candidate, {
+const attachArrivalSafety = (candidate = {}, query = {}, { now = new Date(), timezone = 'Pacific/Auckland' } = {}) => attachOpenOnArrivalStatus(candidate, {
   travelMinutes: getCandidateTravelMinutes(candidate, query),
+  now,
+  timezone,
 });
 
-const isSafeRecommendationCandidate = (candidate = {}, query = {}) =>
+const isSafeRecommendationCandidate = (candidate = {}, query = {}, { now = new Date(), timezone = 'Pacific/Auckland' } = {}) =>
   isOpenRecommendationCandidate(candidate) && isSafelyOpenOnArrival(candidate, {
     travelMinutes: getCandidateTravelMinutes(candidate, query),
+    now,
+    timezone,
   });
 
-const isOpenMenuDocument = (document = {}, dataset = {}) => {
+const isOpenMenuDocument = (document = {}, dataset = {}, { now = new Date(), timezone = 'Pacific/Auckland' } = {}) => {
   if (!RECOMMEND_OPEN_RESTAURANTS_ONLY) return true;
   const restaurant = dataset.restaurantById?.get(String(document.metadata?.restaurantId || document.source?.restaurantId));
-  return restaurant?.isOpenNow === true;
+  if (!restaurant) return false;
+  if (!hasUsableOpeningHours(restaurant)) return restaurant.isOpenNow === true || restaurant.openingStatus?.isOpenNow === true;
+  return getRestaurantOpeningStatus(restaurant, { now, timezone }).isOpenNow === true;
 };
 
 const hasValidCandidatePrice = (candidate = {}) => {
@@ -915,7 +934,7 @@ const selectByStage = (allMenuDocuments, query, rankingProfile = null) => {
   return { docs: [], stage: 'none', stageQuery: query };
 };
 
-export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false, userLocation = null, preferenceProfile = null } = {}) => {
+export const retrieveCandidates = async ({ dataset, latestUserMessage = '', messages = [], debug = false, userLocation = null, preferenceProfile = null, now = new Date(), timezone = 'Pacific/Auckland' } = {}) => {
   const parsedQuery = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
   const mergedPreferenceProfile = {
     ...(parsedQuery.preferenceProfile || {}),
@@ -954,11 +973,12 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   }
 
   const ragIndex = await ensureRagIndex({ dataset });
+  const openingTimeContext = { now, timezone };
   const allDocuments = ragIndex.docs || [];
   const explicitDrinkRequest = query.intent === 'drink' && (query.requestedDrinks || []).some((type) => type && type !== 'drink');
   const allMenuDocuments = allDocuments.filter((document) => {
     if (document.type !== 'menu_item') return false;
-    if (!isOpenMenuDocument(document, dataset)) return false;
+    if (!isOpenMenuDocument(document, dataset, openingTimeContext)) return false;
     const item = {
       ...(document.source || {}),
       ...(document.metadata || {}),
@@ -1035,7 +1055,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
   const enrichedCandidates = fusedMenuResults
     .map((entry) => {
       const rawCandidate = toCandidateFromDocument(entry.document, entry.totalScore);
-      const candidate = rawCandidate ? mergeLiveOpeningStatus(rawCandidate, dataset) : null;
+      const candidate = rawCandidate ? mergeLiveOpeningStatus(rawCandidate, dataset, openingTimeContext) : null;
       const restaurant = candidate ? dataset.restaurantById?.get(String(candidate.restaurantId)) : null;
 
       return candidate
@@ -1049,8 +1069,8 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
         : null;
     })
     .filter(Boolean)
-    .map((candidate) => attachArrivalSafety(candidate, retrievalQuery))
-    .filter((candidate) => isSafeRecommendationCandidate(candidate, retrievalQuery))
+    .map((candidate) => attachArrivalSafety(candidate, retrievalQuery, openingTimeContext))
+    .filter((candidate) => isSafeRecommendationCandidate(candidate, retrievalQuery, openingTimeContext))
     .filter((candidate) => !isAddonRecommendationItem(candidate));
 
   let candidatePool = [...enrichedCandidates];
@@ -1062,7 +1082,7 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       const semanticBoosted = menuItemDocuments
         .map((document) => toCandidateFromDocument(document, semanticScore(document, stageQuery, rankingProfile)))
         .filter(Boolean)
-        .map((candidate) => mergeLiveOpeningStatus(candidate, dataset))
+        .map((candidate) => mergeLiveOpeningStatus(candidate, dataset, openingTimeContext))
         .filter(isOpenRecommendationCandidate)
         .sort((a, b) => Number(b.score || 0) - Number(a.score || 0))
         .slice(0, 120);
@@ -1070,14 +1090,14 @@ export const retrieveCandidates = async ({ dataset, latestUserMessage = '', mess
       semanticBoosted.forEach((item) => {
         if (!byId.has(String(item.id))) {
           const restaurant = dataset.restaurantById?.get(String(item.restaurantId));
-          byId.set(String(item.id), attachArrivalSafety(attachDistanceInfo(item, { userLocation, restaurant: restaurant || item }), retrievalQuery));
+          byId.set(String(item.id), attachArrivalSafety(attachDistanceInfo(item, { userLocation, restaurant: restaurant || item }), retrievalQuery, openingTimeContext));
         }
       });
       candidatePool = [...byId.values()];
     }
   }
 
-  candidatePool = candidatePool.filter((candidate) => isSafeRecommendationCandidate(candidate, retrievalQuery));
+  candidatePool = candidatePool.filter((candidate) => isSafeRecommendationCandidate(candidate, retrievalQuery, openingTimeContext));
 
   const rerankedFoodCandidates = [...candidatePool].sort((a, b) => scoreFoodCandidate(b, selectionQuery, rankingProfile) - scoreFoodCandidate(a, selectionQuery, rankingProfile));
   const rerankedDrinkCandidates = [...candidatePool].sort((a, b) => scoreDrinkCandidate(b, selectionQuery) - scoreDrinkCandidate(a, selectionQuery));
