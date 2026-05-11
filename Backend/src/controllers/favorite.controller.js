@@ -29,36 +29,59 @@ const toPlainMenu = (menu) => {
 const serializeFavorite = (favorite) => ({
   _id: favorite._id,
   userId: favorite.userId,
-  menuId: favorite.menuId,
+  menuId: favorite.menuId?._id || favorite.menuId,
   savedAt: favorite.savedAt,
 });
 
 const serializeFavoriteListItem = (favorite) => {
   const snapshot = favorite.snapshot || {};
+  const populatedMenu = favorite.menuId && typeof favorite.menuId === "object"
+    ? toPlainMenu(favorite.menuId)
+    : null;
+  const populatedRestaurant = populatedMenu?.restaurantId &&
+    typeof populatedMenu.restaurantId === "object"
+    ? populatedMenu.restaurantId
+    : null;
+  const hasSnapshot = Boolean(snapshot.menuName);
+  const menuId = populatedMenu?._id || favorite.menuId;
+  const restaurantId =
+    snapshot.restaurantId ||
+    populatedRestaurant?._id ||
+    populatedMenu?.restaurantId ||
+    null;
+  const restaurantName =
+    snapshot.restaurantName ||
+    populatedRestaurant?.name ||
+    "";
 
   return {
     _id: favorite._id,
     savedAt: favorite.savedAt,
     menu: {
-      _id: favorite.menuId,
-      restaurantId: snapshot.restaurantId || null,
-      name: snapshot.menuName || "Saved menu item",
-      category: snapshot.category || "",
-      majorCategory: snapshot.majorCategory || null,
-      majorCategoryLabel: snapshot.majorCategoryLabel || null,
-      price: snapshot.price ?? null,
-      rating: snapshot.rating ?? null,
+      _id: menuId,
+      restaurantId,
+      name: snapshot.menuName || populatedMenu?.name || "Saved menu item",
+      category: snapshot.category || populatedMenu?.category || "",
+      majorCategory: snapshot.majorCategory || populatedMenu?.majorCategory || null,
+      majorCategoryLabel: snapshot.majorCategoryLabel || populatedMenu?.majorCategoryLabel || null,
+      price: snapshot.price ?? populatedMenu?.price ?? null,
+      rating: snapshot.rating ?? populatedMenu?.rating ?? null,
       isAvailable:
-        typeof snapshot.isAvailable === "boolean" ? snapshot.isAvailable : true,
-      imageUrl: snapshot.imageUrl || "",
-      imageGroupKey: snapshot.imageGroupKey || "",
-      restaurant: snapshot.restaurantName
+        typeof snapshot.isAvailable === "boolean" && hasSnapshot
+          ? snapshot.isAvailable
+          : populatedMenu?.isAvailable ?? true,
+      imageUrl: snapshot.imageUrl || populatedMenu?.imageUrl || "",
+      imageGroupKey: snapshot.imageGroupKey || populatedMenu?.imageGroupKey || "",
+      restaurant: restaurantName
         ? {
-            _id: snapshot.restaurantId || null,
-            name: snapshot.restaurantName,
-            priceRange: snapshot.priceRange || "",
+            _id: restaurantId,
+            name: restaurantName,
+            priceRange: snapshot.priceRange || populatedRestaurant?.priceRange || "",
             location: {
-              distanceFromCampus: snapshot.distanceFromCampus ?? null,
+              distanceFromCampus:
+                snapshot.distanceFromCampus ??
+                parseDistanceValue(populatedRestaurant?.location?.distanceFromCampus) ??
+                null,
             },
           }
         : null,
@@ -188,6 +211,10 @@ export const addFavorite = async (req, res) => {
       return errorResponse(res, "menuId or menuName is required");
     }
 
+    if (menuId && !mongoose.Types.ObjectId.isValid(menuId)) {
+      return errorResponse(res, "Invalid menuId format");
+    }
+
     const menu = await resolveMenu({ menuId, menuName, restaurantName });
 
     if (!menu) {
@@ -255,7 +282,16 @@ export const getMyFavorites = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    const favorites = await Favorite.find({ userId }).sort({ savedAt: -1 }).lean();
+    const favorites = await Favorite.find({ userId })
+      .sort({ savedAt: -1 })
+      .populate({
+        path: "menuId",
+        populate: {
+          path: "restaurantId",
+          select: "name priceRange location",
+        },
+      })
+      .lean();
 
     const serialized = favorites.map(serializeFavoriteListItem);
 
