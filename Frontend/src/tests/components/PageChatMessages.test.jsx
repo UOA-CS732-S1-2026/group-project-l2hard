@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PageChatMessages from '../../component/chat/PageChatMessages.jsx';
+import { AuthContext } from '../../context/authContextCore.js';
 import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../../services/favoriteApi.js';
 import { isLoggedIn } from '../../utils/auth.js';
 
@@ -27,19 +28,36 @@ vi.mock('../../utils/auth.js', () => ({
   isLoggedIn: vi.fn(() => false),
 }));
 
-const renderMessages = (props = {}) => render(
-  <MemoryRouter>
-    <PageChatMessages
-      messages={[]}
-      onSuggestionClick={vi.fn()}
-      pendingReply={null}
-      pendingReplyLabel=""
-      pendingReplyTimestamp={null}
-      scrollRef={{ current: null }}
-      {...props}
-    />
-  </MemoryRouter>
-);
+const renderMessages = (props = {}) => {
+  const authenticated = isLoggedIn();
+
+  return render(
+    <AuthContext.Provider
+      value={{
+        user: authenticated ? { _id: 'user-1', email: 'test@example.com', role: 'user' } : null,
+        token: authenticated ? 'test-token' : '',
+        loading: false,
+        isAuthenticated: authenticated,
+        isAdmin: false,
+        login: vi.fn(),
+        logout: vi.fn(),
+        refreshCurrentUser: vi.fn(),
+      }}
+    >
+      <MemoryRouter>
+        <PageChatMessages
+          messages={[]}
+          onSuggestionClick={vi.fn()}
+          pendingReply={null}
+          pendingReplyLabel=""
+          pendingReplyTimestamp={null}
+          scrollRef={{ current: null }}
+          {...props}
+        />
+      </MemoryRouter>
+    </AuthContext.Provider>
+  );
+};
 
 const structuredMessage = {
   id: 'a1',

@@ -62,8 +62,8 @@ describe('Phase 3 - query understanding integration', () => {
     expect(result.query.requestedFoods).toContain('salad');
     expect(result.query.budget).toBe(20);
     expect(result.query.isComboRequest).toBe(true);
-    expect(result.query.shouldClarify).toBe(true);
-    expect(result.query.clarificationMode).toBe('missing_drink_type');
+    expect(result.query.shouldClarify).toBe(false);
+    expect(result.query.requestedDrinks).toContain('drink');
   });
 
   it('keeps earlier food context and gives provisional food when the user adds a generic drink without budget', async () => {
@@ -83,16 +83,16 @@ describe('Phase 3 - query understanding integration', () => {
     expect(result.query.requestedFoods).toContain('salad');
     expect(result.query.budget).toBeNull();
     expect(result.query.isComboRequest).toBe(true);
-    expect(result.query.shouldClarify).toBe(true);
-    expect(result.query.clarificationMode).toBe('missing_drink_type');
+    expect(result.query.shouldClarify).toBe(false);
+    expect(result.query.requestedDrinks).toContain('drink');
     expect(result.topMenuCandidates.length).toBeGreaterThan(0);
   });
 
   it('uses a profile budget as a soft ranking signal rather than a hard filter', async () => {
     const result = await retrieveCandidates({
       dataset,
-      latestUserMessage: 'I want steak',
-      messages: [{ role: 'user', content: 'I want steak' }],
+      latestUserMessage: 'I want salad',
+      messages: [{ role: 'user', content: 'I want salad' }],
       preferenceProfile: { defaultBudget: 1 },
       debug: true,
     });

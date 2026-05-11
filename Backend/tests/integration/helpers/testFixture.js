@@ -3,7 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import Restaurant from '../../../src/models/Restaurant.model.js';
 import Menu from '../../../src/models/Menu.model.js';
-import { loadDataset } from '../../../src/services/dataset.service.js';
+import { clearDatasetCache, loadDataset } from '../../../src/services/dataset.service.js';
 import { deriveRestaurantMetadata, normalizeMenuMetadata } from '../../../src/services/normalization.service.js';
 import { resetRagIndexForTesting } from '../../../src/services/rag/ragIndex.service.js';
 import { isMongoAvailable } from './testDb.js';
@@ -110,6 +110,7 @@ export const seedIntegrationTestData = async () => {
   const payload = await readFixturePayload();
   await fs.rm(ragTempDir, { recursive: true, force: true });
   resetRagIndexForTesting();
+  clearDatasetCache();
 
   if (!isMongoAvailable()) {
     return payload;
@@ -119,6 +120,7 @@ export const seedIntegrationTestData = async () => {
   await Menu.deleteMany({});
   await Restaurant.insertMany(payload.restaurants, { ordered: true });
   await Menu.insertMany(payload.menus, { ordered: true });
+  clearDatasetCache();
   return payload;
 };
 

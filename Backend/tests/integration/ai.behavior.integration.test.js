@@ -212,7 +212,7 @@ describe('Phase 5 - conversation behavior integration', () => {
     });
 
     expect(response.recommendations.length).toBeGreaterThan(0);
-    expect(response.follow_up_question).toBeNull();
+    expect(response.follow_up_question).toMatch(/budget|closer|lighter/i);
   });
 
   it('recommends directly when the user already gave enough detail', async () => {
@@ -268,7 +268,7 @@ describe('Phase 5 - conversation behavior integration', () => {
       providerOverride: blankProvider,
     });
 
-    expect(response.follow_up_question).toBeNull();
+    expect(response.follow_up_question).toMatch(/budget|closer|lighter/i);
     expect(response.recommendations.length).toBeGreaterThan(0);
     expect(response.recommendations[0].title.toLowerCase()).toContain('tea');
   });

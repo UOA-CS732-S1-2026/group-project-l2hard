@@ -492,6 +492,12 @@ export const createMenu = async (req, res) => {
             });
         }
 
+        if (!mongoose.Types.ObjectId.isValid(restaurantId)) {
+            return res.status(400).json({
+                message: 'Invalid restaurantId format'
+            });
+        }
+
         // 验证餐厅是否存在
         const restaurant = await Restaurant.findById(restaurantId);
         if (!restaurant) {
@@ -553,6 +559,21 @@ export const updateMenu = async (req, res) => {
             return res.status(400).json({
                 message: 'Price must be a non-negative number'
             });
+        }
+
+        if (updates.restaurantId !== undefined) {
+            if (!mongoose.Types.ObjectId.isValid(updates.restaurantId)) {
+                return res.status(400).json({
+                    message: 'Invalid restaurantId format'
+                });
+            }
+
+            const restaurant = await Restaurant.findById(updates.restaurantId);
+            if (!restaurant) {
+                return res.status(404).json({
+                    message: 'Restaurant not found'
+                });
+            }
         }
 
         // 查找并更新菜单项

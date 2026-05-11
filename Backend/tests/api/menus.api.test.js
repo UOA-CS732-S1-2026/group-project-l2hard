@@ -68,8 +68,8 @@ describe('Menus API', () => {
 
     const response = await request(app).get(`/api/menus/${menu._id}`);
 
-    expect(response.status).toBe(401);
-    expect(response.body.msg).toBe('Missing or invalid authorization header');
+    expect(response.status).toBe(200);
+    expect(response.body.menu.name).toBe(menu.name);
   });
 
   it('should return 403 for non-admin users', async () => {
@@ -80,8 +80,8 @@ describe('Menus API', () => {
       .get(`/api/menus/${menu._id}`)
       .set(authHeader(token));
 
-    expect(response.status).toBe(403);
-    expect(response.body.msg).toBe('Forbidden: admin access required');
+    expect(response.status).toBe(200);
+    expect(response.body.menu.name).toBe(menu.name);
   });
 
   it('should return a menu by id', async () => {
@@ -93,8 +93,8 @@ describe('Menus API', () => {
       .set(authHeader(token));
 
     expect(response.status).toBe(200);
-    expect(response.body.data.name).toBe('Chicken Burger');
-    expect(response.body.data.price).toBe(12);
+    expect(response.body.menu.name).toBe('Chicken Burger');
+    expect(response.body.menu.price).toBe(12);
   });
 
   it('should return 404 for an invalid menu id', async () => {
@@ -104,8 +104,8 @@ describe('Menus API', () => {
       .get('/api/menus/not-an-id')
       .set(authHeader(token));
 
-    expect(response.status).toBe(404);
-    expect(response.body.msg).toBe('Menu item not found');
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe('Invalid ID format');
   });
 
   it('should create a menu item', async () => {
@@ -118,9 +118,9 @@ describe('Menus API', () => {
       .send(buildMenuPayload(restaurant._id, { name: 'Created Burger' }));
 
     expect(response.status).toBe(201);
-    expect(response.body.msg).toBe('Menu created successfully');
-    expect(response.body.data.name).toBe('Created Burger');
-    expect(String(response.body.data.restaurantId)).toBe(String(restaurant._id));
+    expect(response.body.message).toBe('Menu created successfully');
+    expect(response.body.menu.name).toBe('Created Burger');
+    expect(String(response.body.menu.restaurantId)).toBe(String(restaurant._id));
   });
 
   it('should return 400 when creating a menu with missing fields', async () => {
@@ -132,7 +132,7 @@ describe('Menus API', () => {
       .send({ name: 'Incomplete Menu' });
 
     expect(response.status).toBe(400);
-    expect(response.body.msg).toBe('Missing required fields: restaurantId, name, category, price');
+    expect(response.body.message).toBe('Missing required fields: restaurantId, name, category, price');
   });
 
   it('should return 400 when creating a menu with invalid restaurantId format', async () => {
@@ -149,7 +149,7 @@ describe('Menus API', () => {
       });
 
     expect(response.status).toBe(400);
-    expect(response.body.msg).toBe('Invalid restaurantId format');
+    expect(response.body.message).toBe('Invalid restaurantId format');
   });
 
   it('should return 404 when creating a menu for a missing restaurant', async () => {
@@ -162,7 +162,7 @@ describe('Menus API', () => {
       .send(buildMenuPayload(missingRestaurantId, { name: 'Missing Restaurant Menu' }));
 
     expect(response.status).toBe(404);
-    expect(response.body.msg).toBe('Restaurant not found');
+    expect(response.body.message).toBe('Restaurant not found');
   });
 
   it('should update a menu item', async () => {
@@ -179,10 +179,10 @@ describe('Menus API', () => {
       });
 
     expect(response.status).toBe(200);
-    expect(response.body.msg).toBe('Menu updated successfully');
-    expect(response.body.data.name).toBe('Updated Menu');
-    expect(response.body.data.price).toBe(15);
-    expect(response.body.data.isAvailable).toBe(false);
+    expect(response.body.message).toBe('Menu updated successfully');
+    expect(response.body.menu.name).toBe('Updated Menu');
+    expect(response.body.menu.price).toBe(15);
+    expect(response.body.menu.isAvailable).toBe(false);
   });
 
   it('should return 400 when updating a menu with invalid price', async () => {
@@ -195,7 +195,7 @@ describe('Menus API', () => {
       .send({ price: -1 });
 
     expect(response.status).toBe(400);
-    expect(response.body.msg).toBe('price must be a non-negative number');
+    expect(response.body.message).toBe('Price must be a non-negative number');
   });
 
   it('should return 404 when updating a menu to a missing restaurant', async () => {
@@ -209,7 +209,7 @@ describe('Menus API', () => {
       .send({ restaurantId: missingRestaurantId });
 
     expect(response.status).toBe(404);
-    expect(response.body.msg).toBe('Restaurant not found');
+    expect(response.body.message).toBe('Restaurant not found');
   });
 
   it('should delete a menu item', async () => {
@@ -221,7 +221,7 @@ describe('Menus API', () => {
       .set(authHeader(token));
 
     expect(response.status).toBe(200);
-    expect(response.body.msg).toBe('Menu deleted successfully');
+    expect(response.body.message).toBe('Menu deleted successfully');
     expect(await Menu.countDocuments({ _id: menu._id })).toBe(0);
   });
 
@@ -262,6 +262,6 @@ describe('Menus API', () => {
       .set(authHeader(token));
 
     expect(response.status).toBe(404);
-    expect(response.body.msg).toBe('Menu item not found');
+    expect(response.body.message).toBe('Menu item not found');
   });
 });

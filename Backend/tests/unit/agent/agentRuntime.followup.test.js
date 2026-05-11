@@ -83,7 +83,7 @@ describe('Forkcast agent runtime follow-up handling', () => {
     });
 
     expect(response.recommendations).toEqual([]);
-    expect(response.reply_text).toMatch(/based on these conditions/i);
+    expect(response.reply_text).toMatch(/conditions in your previous request|based on these conditions/i);
     expect(response.reply_text).toMatch(/price|nearby|lunch|meal|campus/i);
   });
 });

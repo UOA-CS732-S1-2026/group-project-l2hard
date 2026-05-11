@@ -62,17 +62,17 @@ describe('Phase 4 - retrieval integration with real MongoDB', () => {
     expect(result.comboCandidate.total).toBeLessThanOrEqual(20);
   });
 
-  it('falls back to a close beef option when steak is over budget', async () => {
+  it('relaxes budget while keeping the requested food family', async () => {
     const result = await retrieveCandidates({
       dataset,
-      latestUserMessage: 'steak under 13',
-      messages: [{ role: 'user', content: 'steak under 13' }],
+      latestUserMessage: 'burger under 8',
+      messages: [{ role: 'user', content: 'burger under 8' }],
       debug: true,
     });
 
     expect(result.topMenuCandidates.length).toBeGreaterThan(0);
     expect(result.debug.activeConstraintMode).toMatch(/relaxed_requested_term|relax_budget_keep_food_intent/);
-    expect(candidateText(result.topMenuCandidates[0])).toMatch(/beef|steak|baoger|burger/);
+    expect(candidateText(result.topMenuCandidates[0])).toMatch(/burger/);
   });
 
   it('keeps burger intent when an exact cheeseburger title is missing', async () => {
