@@ -95,10 +95,10 @@ const decideActionType = ({ query, datasetCountIntent }) => {
   return ACTION_TYPES.FALLBACK_RESPONSE;
 };
 
-export const createPlan = ({ messages = [] } = {}) => {
+export const createPlan = ({ messages = [], dataset } = {}) => {
   const latestUserMessage = getLatestUserMessage(messages);
   const datasetCountIntent = detectDatasetCountIntent(latestUserMessage);
-  const query = parseConversationQuery({ latestMessage: latestUserMessage, messages });
+  const query = parseConversationQuery({ latestMessage: latestUserMessage, messages, dataset });
   const actionType = decideActionType({ query, datasetCountIntent });
   const toolsRequired = getToolsForAction(actionType);
 

@@ -10,9 +10,6 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const defaultDataDir = path.resolve(__dirname, '../../original_data');
 
-const RECOMMEND_OPEN_RESTAURANTS_ONLY =
-  String(process.env.FORKCAST_RECOMMEND_OPEN_ONLY || 'true').toLowerCase() !== 'false';
-
 const readJson = async (filePath) => JSON.parse(await fs.readFile(filePath, 'utf8'));
 
 export const loadFileDataset = async ({
@@ -32,15 +29,8 @@ export const loadFileDataset = async ({
     availableRestaurantsRaw.map((restaurant) => [String(restaurant._id), restaurant])
   );
 
-  const recommendableRestaurantIds = new Set(
-    availableRestaurantsRaw
-      .filter((restaurant) => !RECOMMEND_OPEN_RESTAURANTS_ONLY || restaurant.isOpenNow === true)
-      .map((restaurant) => String(restaurant._id))
-  );
-
   const normalizedMenuItems = menuData
     .filter((item) => item?.isAvailable !== false)
-    .filter((item) => recommendableRestaurantIds.has(String(item.restaurantId)))
     .map((item) => {
       const restaurant = restaurantByIdRaw.get(String(item.restaurantId)) || {};
       const normalized = normalizeMenuMetadata(item, restaurant);
