@@ -7,9 +7,6 @@ import { attachOpeningStatus } from './openingHours.service.js';
 
 const DATASET_CACHE_TTL_MS = 5 * 60 * 1000;
 
-const RECOMMEND_OPEN_RESTAURANTS_ONLY =
-  String(process.env.FORKCAST_RECOMMEND_OPEN_ONLY || 'true').toLowerCase() !== 'false';
-
 let datasetCache = null;
 let datasetCacheExpiresAt = 0;
 let datasetCachePromise = null;
@@ -34,14 +31,7 @@ const buildDataset = async () => {
     restaurantsWithOpeningStatus.map((restaurant) => [String(restaurant._id), restaurant])
   );
 
-  const recommendableRestaurantIds = new Set(
-    restaurantsWithOpeningStatus
-      .filter((restaurant) => !RECOMMEND_OPEN_RESTAURANTS_ONLY || restaurant.isOpenNow === true)
-      .map((restaurant) => String(restaurant._id))
-  );
-
   const normalizedMenuItems = menuData
-    .filter((item) => recommendableRestaurantIds.has(String(item.restaurantId)))
     .map((item) => {
     const restaurant = restaurantById.get(String(item.restaurantId));
     const normalized = normalizeMenuMetadata(item, restaurant || {});
