@@ -28,13 +28,14 @@ export const scoreReasonQuality = ({ caseItem, response }) => {
     .filter(Boolean);
 
   if (!reasons.length) {
+    const noReasonPenaltyStyles = new Set(['clarification', 'explanation']);
     return {
-      score: caseItem.expected_conversation_style === 'clarification' ? 2 : 0,
-      label: caseItem.expected_conversation_style === 'clarification' ? 'not_applicable' : 'weak',
-      notes: caseItem.expected_conversation_style === 'clarification'
-        ? ['No reason quality penalty because the system was expected to clarify first.']
+      score: noReasonPenaltyStyles.has(caseItem.expected_conversation_style) ? 2 : 0,
+      label: noReasonPenaltyStyles.has(caseItem.expected_conversation_style) ? 'not_applicable' : 'weak',
+      notes: noReasonPenaltyStyles.has(caseItem.expected_conversation_style)
+        ? ['No reason quality penalty because this case does not require recommendation-card reasons.']
         : ['No recommendation reasons were returned.'],
-      failureTypes: caseItem.expected_conversation_style === 'clarification' ? [] : ['missing_reasons'],
+      failureTypes: noReasonPenaltyStyles.has(caseItem.expected_conversation_style) ? [] : ['missing_reasons'],
     };
   }
 

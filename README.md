@@ -13,6 +13,8 @@ Forkcast helps students make quick food decisions around campus. It supports nat
 - "Can I get salad and lemon tea under $20?"
 - "Not bubble tea. Show me something else."
 - "Which option is better?"
+- "Is Little Panda Takeaway open?"
+- "What time does Gong cha close?"
 
 For AI chat requests, Forkcast first retrieves matching menu items from the dataset, ranks candidates using budget, category, cuisine, distance, and conversation context, then returns a grounded response with structured recommendation cards.
 
@@ -31,7 +33,24 @@ For AI chat requests, Forkcast first retrieves matching menu items from the data
 | Feedback | Users can submit feedback for the team to review. |
 | Admin Portal | Admin users can view dashboard metrics and manage restaurants, menus, and feedback. |
 | Retrieval-Grounded AI | The backend uses query parsing, retrieval, ranking, combo building, deterministic fallback, and grounding checks. |
-| AI Evaluation | Backend evaluation scripts measure retrieval quality, reason quality, conversation usefulness, and final usefulness. |
+| Opening-Hours Answers | The agent can answer restaurant opening, closing, and open-now questions using the restaurant dataset, with no recommendation cards for pure hours questions. |
+| AI Evaluation | Backend evaluation scripts measure retrieval quality, reason quality, conversation usefulness, and final usefulness against the MongoDB-backed dataset. |
+
+## Current Progress
+
+As of 11 May 2026, the backend AI pipeline has been updated and re-evaluated against the live MongoDB dataset.
+
+| Area | Current status |
+|---|---|
+| AI eval data source | `npm run eval:ai` now loads restaurants and menu items directly from MongoDB instead of local fixture data. |
+| Latest AI eval | 50 cases run, latest overall average: `1.97`. Reports are written to `Backend/eval/reports/ai-eval-report.latest.md` and `.json`. |
+| Retrieval quality reporting | Eval reports include top-1 and top-3 false-positive retrieval diagnostics. |
+| Opening-hours intent | Added support for natural phrases such as `is X opening`, `is X open`, `is X opened`, `X opening hours`, `when does X open`, and `what time does X close`. |
+| Restaurant name matching | Query parsing now matches restaurant names from `dataset.availableRestaurants` before slot parsing, so names such as `Little Panda Takeaway` are treated as restaurant targets. |
+| Takeaway disambiguation | `takeaway` inside a matched restaurant name is not treated as a quick/takeaway preference, while requests such as `recommend takeaway food` still work as food recommendations. |
+| Opening-hours priority | The planner routes clear restaurant status/time questions to `ANSWER_OPENING_HOURS` before recommendation actions. |
+| Follow-up hours questions | Short follow-ups like `open time`, `closing time`, and `hours` use the previous recommendation card restaurants when no new restaurant target is named. |
+| Verification | Backend unit tests pass: `79` tests across `11` files. |
 
 ## Application Routes
 
@@ -124,7 +143,7 @@ flowchart TD
 Forkcast uses an agent-style workflow instead of sending every user message directly to the LLM.
 
 1. Build request context from the latest message, recent messages, dataset information, saved preferences, and optional user location.
-2. Create an action plan, such as food recommendation, drink recommendation, combo recommendation, correction handling, comparison, explanation, clarification, dataset count, or fallback response.
+2. Create an action plan, such as food recommendation, drink recommendation, combo recommendation, opening-hours answer, correction handling, comparison, explanation, clarification, dataset count, or fallback response.
 3. Retrieve real menu candidates from the dataset using query parsing, budget constraints, food and drink terms, excluded terms, cuisine signals, semantic signals, and distance ranking.
 4. Generate a response from retrieved candidates when the DeepSeek provider is available.
 5. Fall back to deterministic dataset-based recommendations when the provider is unavailable.
@@ -306,6 +325,15 @@ cd Backend
 npm run eval:ai
 npm run eval:ai:save
 npm run eval:ai:compare
+```
+
+The AI eval runner connects to the configured MongoDB source through `Backend/.env`. Use `npm run eval:ai:save` when you want to preserve a timestamped report for comparison.
+
+Run backend unit tests:
+
+```bash
+cd Backend
+npm run test:unit
 ```
 
 Check menu image mappings:

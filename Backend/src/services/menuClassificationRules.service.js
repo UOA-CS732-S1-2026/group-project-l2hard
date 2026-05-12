@@ -6,16 +6,52 @@
  * - Keep image type and raw category as fallback signals only.
  */
 
-import { normalizeMenuImageName } from './menuImage.service.js';
+export const normalizeCategoryText = (value = '') =>
+  String(value || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/\+/g, ' and ')
+    .replace(/\((?:[^)]*)\)/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-export const normalizeCategoryText = (value = '') => normalizeMenuImageName(value);
+const escapeRegex = (value = '') => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const hasAnyTerm = (text = '', terms = []) =>
-  terms.some((term) => text.includes(normalizeCategoryText(term)));
+  terms.some((term) => {
+    const normalizedTerm = normalizeCategoryText(term);
+    if (!normalizedTerm) return false;
+
+    const pattern = new RegExp(`(^|\\s)${escapeRegex(normalizedTerm).replace(/\\s+/g, '\\s+')}($|\\s)`);
+    return pattern.test(text);
+  });
 
 const hasRegex = (text = '', regexList = []) => regexList.some((regex) => regex.test(text));
 
 const TITLE_RULES = [
+  {
+    categoryId: 'drinks',
+    terms: [
+      'milk tea',
+      'fruit tea',
+      'green tea',
+      'black tea',
+      'lemon tea',
+      'bubble tea',
+      'smoothie',
+      'frappe',
+      'coffee',
+      'latte',
+      'americano',
+      'mocha',
+      'juice',
+      'drink',
+      'soda',
+      'fresh milk',
+      'foam tea',
+    ],
+  },
   {
     categoryId: 'dessert_snack',
     terms: [
@@ -25,7 +61,6 @@ const TITLE_RULES = [
       'waffle',
       'cookie',
       'ice cream',
-      'pudding',
       'mochi',
       'brownie',
       'cheesecake',
@@ -50,32 +85,12 @@ const TITLE_RULES = [
     terms: ['eggs bene', 'egg bene', 'ham and egg', 'breakfast', 'croissant', 'toastie', 'bagel', 'toast', 'muffin'],
   },
   {
-    categoryId: 'drinks',
-    terms: [
-      'milk tea',
-      'fruit tea',
-      'green tea',
-      'black tea',
-      'lemon tea',
-      'bubble tea',
-      'smoothie',
-      'frappe',
-      'coffee',
-      'latte',
-      'americano',
-      'mocha',
-      'juice',
-      'drink',
-      'soda',
-    ],
-  },
-  {
     categoryId: 'burger_wrap',
-    terms: ['burger', 'sandwich', 'wrap', 'burrito', 'pita'],
+    terms: ['burger', 'cheeseburga', 'sandwich', 'wrap', 'burrito', 'pita', 'subway', 'six inch', 'footlong', 'b m t', 'blt', 'falafel'],
   },
   {
     categoryId: 'chicken_fried',
-    terms: ['fried chicken', 'crispy chicken', 'chicken wing', 'wings', 'nuggets', 'karaage', 'popcorn chicken', 'chips', 'fries'],
+    terms: ['fried chicken', 'crispy chicken', 'chicken wing', 'wings', 'nuggets', 'karaage', 'popcorn chicken', 'chips', 'fries', 'chicken tenders', 'chicken chop', 'chicken katsu', 'southern style chicken'],
   },
   {
     categoryId: 'dumpling_bun',
@@ -83,7 +98,7 @@ const TITLE_RULES = [
   },
   {
     categoryId: 'bento_set',
-    terms: ['bento', 'take away box', 'takeaway box', 'gozen', 'set meal', 'meal set', 'lunch set', 'box'],
+    terms: ['bento', 'take away box', 'takeaway box', 'gozen', 'set meal', 'meal set', 'lunch set', 'box', 'combo', 'full breakkie', 'full breakfast'],
   },
   {
     categoryId: 'salad_healthy',

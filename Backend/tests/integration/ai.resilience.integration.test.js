@@ -6,6 +6,9 @@ import { DeepSeekProvider } from '../../src/services/ai/deepseekProvider.js';
 
 let dataset;
 
+const recommendationText = (item = {}) =>
+  [item.title, item.name, item.reason].filter(Boolean).join(' ').toLowerCase();
+
 describe('Phase 8 - resilience integration', () => {
   beforeAll(async () => {
     await connectTestMongo();
@@ -26,6 +29,20 @@ describe('Phase 8 - resilience integration', () => {
 
     expect(response.recommendations.length).toBeGreaterThan(0);
     expect(response.reply_text).toBeTruthy();
+  });
+
+  it('keeps deterministic fallback responses in the requested food family', async () => {
+    const noKeyProvider = new DeepSeekProvider({ apiKey: '' });
+    const response = await getStructuredChatReply({
+      dataset,
+      messages: [{ role: 'user', content: 'I want cheeseburger' }],
+      providerOverride: noKeyProvider,
+    });
+
+    expect(response.reply_text.toLowerCase()).toContain('exact cheeseburger');
+    expect(response.reply_text.toLowerCase()).toContain('burger');
+    expect(response.recommendations.length).toBeGreaterThan(0);
+    expect(response.recommendations.every((item) => recommendationText(item).includes('burger'))).toBe(true);
   });
 
   it('falls back cleanly when the provider throws', async () => {

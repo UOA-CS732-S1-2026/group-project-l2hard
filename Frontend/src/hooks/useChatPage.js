@@ -18,6 +18,49 @@ const EMPTY_MESSAGES = [];
 
 const loadInitialSessions = (loggedIn) => (loggedIn ? [] : loadLocalSessions());
 
+const isRecommendationExplanationRequest = (value = '') =>
+  /\bwhy\b/i.test(value) || /为什么|為什麼|爲什麼/.test(value);
+
+const getReferencedRecommendationIndex = (value = '') => {
+  const normalized = String(value || '').toLowerCase();
+  if (/\b(second|2nd|number two|option 2)\b/.test(normalized) || /第二/.test(normalized)) return 1;
+  if (/\b(third|3rd|number three|option 3)\b/.test(normalized) || /第三/.test(normalized)) return 2;
+  if (/\b(fourth|4th|number four|option 4)\b/.test(normalized) || /第四/.test(normalized)) return 3;
+  if (/\b(fifth|5th|number five|option 5)\b/.test(normalized) || /第五/.test(normalized)) return 4;
+  return 0;
+};
+
+const getLatestRecommendations = (messages = []) => {
+  const latestModelMessage = [...messages]
+    .reverse()
+    .find((message) => message.role === 'model' && Array.isArray(message.structuredContent?.recommendations));
+  return latestModelMessage?.structuredContent?.recommendations || [];
+};
+
+const buildReferencedRecommendation = (input, messages = []) => {
+  if (!isRecommendationExplanationRequest(input)) return null;
+  const recommendations = getLatestRecommendations(messages);
+  if (!recommendations.length) return null;
+
+  const recommendation = recommendations[Math.min(getReferencedRecommendationIndex(input), recommendations.length - 1)];
+  if (!recommendation) return null;
+
+  return {
+    id: recommendation.id ?? null,
+    menu_id: recommendation.menu_id ?? null,
+    title: recommendation.title ?? recommendation.name ?? '',
+    name: recommendation.name ?? recommendation.title ?? '',
+    price: recommendation.price ?? null,
+    price_breakdown: recommendation.price_breakdown ?? null,
+    restaurant_name: recommendation.restaurant_name ?? recommendation.restaurantName ?? '',
+    restaurantName: recommendation.restaurantName ?? recommendation.restaurant_name ?? '',
+    reason: recommendation.reason ?? '',
+    recommendationType: recommendation.recommendationType ?? null,
+    distanceLabel: recommendation.distanceLabel ?? null,
+    restaurants: recommendation.restaurants ?? [],
+  };
+};
+
 export const useChatPage = (searchContext) => {
   const loggedIn = isLoggedIn();
   const appliedSearchRef = useRef(null);
@@ -75,7 +118,7 @@ export const useChatPage = (searchContext) => {
     setActiveSessionId,
   });
 
-  const { isLoading, pendingReply, runAssistantReply, setIsLoading, setPendingReply } = useAssistantReply({
+  const { isLoading, pendingReply, hasPendingReply, runAssistantReply, setIsLoading, setPendingReply } = useAssistantReply({
     activeSession,
     loggedIn,
     sessions,
@@ -141,19 +184,24 @@ export const useChatPage = (searchContext) => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [currentMessages, pendingReply]);
 
-  const handleSendMessage = async () => {
-    const trimmedInput = inputValue.trim();
-    if (!trimmedInput || isLoading) return;
+  const handleSendMessage = async (messageOverride) => {
+    const sourceInput = typeof messageOverride === 'string' ? messageOverride : inputValue;
+    const trimmedInput = sourceInput.trim();
+    if (!trimmedInput) return;
 
+    const baseSession = activeSession || createDraftSession({ source: loggedIn ? 'mongo' : 'local' });
+    const targetSessionId = activeSession?.id ?? baseSession.id;
+    if (hasPendingReply(targetSessionId)) return;
+
+    const referencedRecommendation = buildReferencedRecommendation(trimmedInput, baseSession.messages ?? []);
     const userMessage = {
       id: createId(),
       role: 'user',
       content: trimmedInput,
       timestamp: Date.now(),
+      ...(referencedRecommendation ? { referencedRecommendation } : {}),
     };
 
-    const baseSession = activeSession || createDraftSession({ source: loggedIn ? 'mongo' : 'local' });
-    const targetSessionId = activeSession?.id ?? baseSession.id;
     const nextMessages = [...(baseSession.messages ?? []), userMessage];
 
     setInputValue('');

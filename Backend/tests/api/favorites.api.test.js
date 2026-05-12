@@ -74,7 +74,7 @@ describe('Favorites API', () => {
       .send({});
 
     expect(response.status).toBe(400);
-    expect(response.body.msg).toBe('menuId is required');
+    expect(response.body.msg).toBe('menuId or menuName is required');
   });
 
   it('should return 400 when menuId format is invalid', async () => {

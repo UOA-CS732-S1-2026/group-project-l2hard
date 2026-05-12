@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { createHash } from 'crypto';
 import { batchGenerateEmbeddings, loadPersistedEmbeddings, persistEmbeddings } from './embedding.service.js';
 import { buildDocumentChunks } from './chunking.service.js';
 import { buildRagDocuments } from './ragDocumentBuilder.js';
@@ -34,22 +35,36 @@ const state = {
   chunkStore: new InMemoryVectorStore([]),
 };
 
+const hashContent = (value = '') =>
+  createHash('sha256').update(String(value || '')).digest('hex');
+
 /**
- * Generates signature for dataset to detect changes.
- * @param {Object} dataset - Dataset object.
+ * Generates signature for indexed content to detect menu and restaurant changes.
+ * @param {Array} documents - RAG documents.
+ * @param {Array} chunks - RAG chunks.
  * @returns {string} JSON signature.
  */
-const buildDatasetSignature = (dataset = {}) => {
-  const restaurantIds = (dataset.availableRestaurants || []).map((item) => String(item._id)).sort();
-  const menuIds = (dataset.availableMenuItems || []).map((item) => String(item.id)).sort();
-
+const buildDatasetSignature = ({ documents = [], chunks = [] } = {}) => {
   return JSON.stringify({
-    restaurantCount: restaurantIds.length,
-    menuCount: menuIds.length,
-    restaurantIds,
-    menuIds,
+    documentCount: documents.length,
+    chunkCount: chunks.length,
+    documents: documents
+      .map((document) => ({ id: document.id, contentHash: hashContent(document.content) }))
+      .sort((left, right) => left.id.localeCompare(right.id)),
+    chunks: chunks
+      .map((chunk) => ({ id: chunk.id, contentHash: hashContent(chunk.content) }))
+      .sort((left, right) => left.id.localeCompare(right.id)),
   });
 };
+
+const withContentHashes = (entries = [], sourceById = new Map()) =>
+  entries.map((entry) => ({
+    ...entry,
+    contentHash: hashContent(sourceById.get(entry.documentId)?.content),
+  }));
+
+const canReuseEntry = (entry = {}, source = {}) =>
+  entry.documentId === source.id && entry.contentHash === hashContent(source.content);
 
 /**
  * Ensures RAG data directory exists.
@@ -139,7 +154,12 @@ const hydrateState = async ({ documents, chunks, documentEntries, chunkEntries, 
  * @returns {Object} Index state.
  */
 export const ensureRagIndex = async ({ dataset, forceReindex = false, logger = console } = {}) => {
-  const datasetSignature = buildDatasetSignature(dataset);
+  const { restaurantDocuments, menuItemDocuments } = buildRagDocuments(dataset);
+  const documents = [...menuItemDocuments, ...restaurantDocuments];
+  const chunks = buildDocumentChunks(documents);
+  const documentsById = new Map(documents.map((document) => [document.id, document]));
+  const chunksById = new Map(chunks.map((chunk) => [chunk.id, chunk]));
+  const datasetSignature = buildDatasetSignature({ documents, chunks });
 
   if (!forceReindex && state.ready && state.datasetSignature === datasetSignature) {
     return state;
@@ -147,12 +167,6 @@ export const ensureRagIndex = async ({ dataset, forceReindex = false, logger = c
 
   state.loading = true;
   await writeStatusFile();
-
-  const { restaurantDocuments, menuItemDocuments } = buildRagDocuments(dataset);
-  const documents = [...menuItemDocuments, ...restaurantDocuments];
-  const chunks = buildDocumentChunks(documents);
-  const documentsById = new Map(documents.map((document) => [document.id, document]));
-  const chunksById = new Map(chunks.map((chunk) => [chunk.id, chunk]));
 
   let persistedDocumentEntries = [];
   let persistedChunkEntries = [];
@@ -165,20 +179,20 @@ export const ensureRagIndex = async ({ dataset, forceReindex = false, logger = c
   const canReuseDocumentEmbeddings =
     !forceReindex &&
     persistedDocumentEntries.length === documents.length &&
-    documents.every((document) => persistedDocumentEntries.some((entry) => entry.documentId === document.id));
+    documents.every((document) => persistedDocumentEntries.some((entry) => canReuseEntry(entry, document)));
 
   const canReuseChunkEmbeddings =
     !forceReindex &&
     persistedChunkEntries.length === chunks.length &&
-    chunks.every((chunk) => persistedChunkEntries.some((entry) => entry.documentId === chunk.id));
+    chunks.every((chunk) => persistedChunkEntries.some((entry) => canReuseEntry(entry, chunk)));
 
   const documentEntries = canReuseDocumentEmbeddings
     ? attachDocumentSource(persistedDocumentEntries, documentsById)
-    : attachDocumentSource(await batchGenerateEmbeddings(documents), documentsById);
+    : attachDocumentSource(withContentHashes(await batchGenerateEmbeddings(documents), documentsById), documentsById);
 
   const chunkEntries = canReuseChunkEmbeddings
     ? attachChunkSource(persistedChunkEntries, chunksById)
-    : attachChunkSource(await batchGenerateEmbeddings(chunks), chunksById);
+    : attachChunkSource(withContentHashes(await batchGenerateEmbeddings(chunks), chunksById), chunksById);
 
   if (!canReuseDocumentEmbeddings) {
     logger.info?.(`Persisting ${documentEntries.length} document embeddings`);

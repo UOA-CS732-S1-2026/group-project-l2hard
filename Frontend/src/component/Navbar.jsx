@@ -15,9 +15,10 @@ import {
   X,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth.js';
+import { getUserAvatarUrl } from '../features/auth/utils/avatar.js';
 import brandIcon from '../assets/forkcast-brand-icon.png';
 
-const APP_VERSION = 'V2.0.0';
+const APP_VERSION = 'V2.3.0';
 
 const NavItem = ({ Icon, label, active = false, onClick }) => (
   <button
@@ -49,6 +50,7 @@ export default function Navbar({ forceExpanded = false, onNavigate }) {
   const location = useLocation();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { user, isAuthenticated: loggedIn, isAdmin, logout } = useAuth();
+  const userAvatarUrl = getUserAvatarUrl(user);
 
   const goTo = (path) => {
     navigate(path);
@@ -157,7 +159,7 @@ export default function Navbar({ forceExpanded = false, onNavigate }) {
           {loggedIn ? (
             <div className="flex items-center gap-3 p-3 bg-gradient-to-br from-stone-50 to-white rounded-2xl border border-stone-200 transition-all duration-300 group">
               <img
-                src={user?.avatar || 'https://api.dicebear.com/7.x/avataaars/svg?seed=User'}
+                src={userAvatarUrl}
                 alt={user?.username ? `${user.username} avatar` : 'User avatar'}
                 className="w-11 h-11 rounded-full border-2 border-white bg-amber-100"
               />

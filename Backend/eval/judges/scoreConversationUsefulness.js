@@ -27,6 +27,13 @@ export const scoreConversationUsefulness = ({ caseItem, response }) => {
     return { score, label: ['weak', 'mixed', 'strong'][score], notes };
   }
 
+  if (style === 'explanation') {
+    const explains = /(because|reason|based on|matched|fit|within|price|budget|near|walk)/i.test(`${replyText} ${followUp}`);
+    const score = explains ? 2 : replyText ? 1 : 0;
+    notes.push(score === 2 ? 'The system explains the prior decision clearly.' : 'The explanation turn feels weak.');
+    return { score, label: ['weak', 'mixed', 'strong'][score], notes };
+  }
+
   const acknowledgementOnly = /^(got it|okay|ok|sure)/.test(combined) && !/(found|option|budget|combo|drink|salad|tea|rice|bowl|wrap|updated)/i.test(combined);
   if (acknowledgementOnly) {
     return {
@@ -36,7 +43,7 @@ export const scoreConversationUsefulness = ({ caseItem, response }) => {
     };
   }
 
-  const directAndUseful = /(found|option|combo|fits|within|budget|drink|salad|tea|updated)/i.test(combined);
+  const directAndUseful = /(found|option|combo|fits|within|budget|drink|salad|tea|updated|lunch|meal|near|walk|quick|coffee|vegetarian|spicy|chicken)/i.test(combined);
   const score = directAndUseful ? 2 : replyText ? 1 : 0;
   notes.push(score === 2 ? 'Reply moves the task forward in a practical way.' : 'Reply is understandable but could push the task forward more clearly.');
 

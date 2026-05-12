@@ -13,3 +13,4 @@ process.env.NODE_ENV = process.env.NODE_ENV || 'test';
 process.env.TEST_MONGODB_DB_NAME = process.env.TEST_MONGODB_DB_NAME || 'forkcast_vitest_real';
 process.env.RAG_DATA_DIR = process.env.RAG_DATA_DIR || '.vitest/rag';
 process.env.VITEST_REAL_AI = process.env.VITEST_REAL_AI || 'true';
+process.env.FORKCAST_RECOMMEND_OPEN_ONLY = process.env.FORKCAST_RECOMMEND_OPEN_ONLY || 'false';

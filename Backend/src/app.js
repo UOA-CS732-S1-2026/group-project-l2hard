@@ -14,6 +14,9 @@ const parseAllowedOrigins = (value = '') =>
 
 const allowedOrigins = [
     'http://localhost:5173',
+    'http://localhost:5174',
+    'http://127.0.0.1:5173',
+    'http://127.0.0.1:5174',
     ...parseAllowedOrigins(process.env.CLIENT_ORIGIN),
     ...parseAllowedOrigins(process.env.CORS_ORIGINS),
 ];

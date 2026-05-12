@@ -32,6 +32,9 @@ const buildSystemPrompt = ({ retrievalResult }) => {
         `rating: ${item.rating ?? 'unknown'}`,
         `address: ${item.address || 'unknown'}`,
         `distance: ${item.distanceLabel || 'unknown'}`,
+        `open status: ${item.isOpenOnArrival ? 'safe on arrival' : item.isOpenNow ? 'open now' : 'closed'}`,
+        `closes at: ${item.closesTodayAt || 'unknown'}`,
+        `minutes until close: ${item.minutesUntilClose ?? 'unknown'}`,
       ].join('\n')
     )
     .join('\n\n');
@@ -61,9 +64,11 @@ Core role:
 
 Grounding rules:
 - Use only the provided candidates and supporting evidence.
-- Do not invent or assume dishes, restaurants, prices, ratings, addresses, map links, or attributes.
+- Do not invent or assume dishes, restaurants, prices, ratings, addresses, map links, opening hours, closing times, or attributes.
 - Do not describe an item as healthy, popular, best value, affordable, light, or convenient unless the provided data clearly supports it.
 - If the user asked for both food and drink, prefer the combo candidate when it clearly fits.
+- Only recommend candidates that are marked safe on arrival. Mention closing time when it helps the decision.
+- Budget is optional. If the user did not give one, recommend from intent, preferences, distance, and available menu evidence instead of asking for budget first.
 - Do not force clarification when the user has already given enough direction to recommend something useful.
 - Restaurants are supporting information for the food, not the main recommendation.
 
@@ -76,6 +81,7 @@ Reason-writing rules:
 - If you mention price fit, explain how it fits, such as staying within budget or leaving room for a drink.
 - Avoid robotic phrases such as "strong match", "retrieval signal", "semantic score", or "based on the data provided".
 - Do not repeat the same reason wording across multiple recommendations.
+- Only mention budget or price fit when the user gave a budget or a saved profile budget was used.
 
 Conversation style:
 - Start from the user's intent, and acknowledge it naturally.
@@ -117,11 +123,11 @@ Rules:
 - Do not make reply_text sound robotic, repetitive, or overly generic.
 - reply_text must not be a bare acknowledgement like "Got it, you want salad." by itself.
 - If the user is comparing or following up, reply_text may introduce a short comparison or explanation instead of a fresh recommendation intro.
-- If more detail is needed, either put the follow-up question directly into reply_text or provide a non-empty follow_up_question.
+- If more detail is needed, either put the follow-up question directly into reply_text or provide a non-empty follow_up_question. Do not make budget the default follow-up when a food, drink, cuisine, or nearby signal would help more.
 - Each reason must be grounded in the provided candidate details only.
 - Each reason must be specific and user-facing, not generic filler.
 - A reason like "budget-friendly" is not enough by itself.
-- Prefer reasons that combine request match and budget fit when possible.
+- Prefer reasons that combine request match and price fit when a user or saved budget exists.
 - Do not claim the item satisfies conditions it does not satisfy.
 - Do not repeat the same wording across recommendation reasons.
 - If there is a combo candidate and the user asked for both food and drink, you may return up to 2 recommendation objects, one for the food item and one for the drink item.
@@ -148,6 +154,8 @@ const buildModelMessages = (messages = [], retrievalResult) => {
 };
 
 const getRequestedDishTerms = (query = {}) => [
+  ...(query.requestedDrinkTerms || []),
+  ...(query.requestedProteinTerms || []),
   ...(query.requestedDishTerms || []),
   ...(query.requested_dish_terms || []),
   ...(query.requestedFoods || []),
@@ -177,10 +185,13 @@ const buildFallbackReason = (item, query) => {
   }
 
   if (query.budget != null && Number.isFinite(Number(item.price))) {
+    const budgetLabel = query.budgetSource === 'profile' && !query.budgetMentioned
+      ? `saved ${formatPrice(query.budget)} price preference`
+      : `${formatPrice(query.budget)} budget`;
     parts.push(
       Number(item.price) <= query.budget
-        ? `it stays within your ${formatPrice(query.budget)} budget`
-        : `it is close to your ${formatPrice(query.budget)} budget`
+        ? `it stays within your ${budgetLabel}`
+        : `it is close to your ${budgetLabel}`
     );
   }
 
@@ -203,9 +214,11 @@ const buildFallbackReason = (item, query) => {
 const buildFallbackComboOutput = (retrievalResult) => {
   const combo = retrievalResult.comboCandidate;
   if (!combo?.food || !combo?.drink) return null;
+  const foodName = combo.food.name || 'the food option';
+  const drinkName = combo.drink.name || 'the drink';
 
   return {
-    reply_text: 'I would start with this food and drink pairing because it fits your request.',
+    reply_text: `I would start with ${foodName} and ${drinkName} because that covers the food and drink you asked for.`,
     recommendations: [
       {
         menu_id: String(combo.food.id),
@@ -235,7 +248,7 @@ const buildFallbackLlmOutput = (retrievalResult) => {
     })),
     follow_up_question: retrievalResult.topMenuCandidates.length
       ? null
-      : 'What kind of cuisine, food type, or budget do you want?',
+      : 'What kind of cuisine, food type, drink, or nearby option do you want?',
   };
 };
 
@@ -247,6 +260,8 @@ export const getStructuredChatReply = async ({
   providerOverride = null,
   userLocation = null,
   preferenceProfile = null,
+  now = new Date(),
+  timezone = 'Pacific/Auckland',
 } = {}) => {
   const latestUserMessage =
     [...messages].reverse().find((message) => message.role === 'user')?.content || '';
@@ -258,6 +273,8 @@ export const getStructuredChatReply = async ({
     debug,
     userLocation,
     preferenceProfile,
+    now,
+    timezone,
   });
 
   let llmOutput = null;

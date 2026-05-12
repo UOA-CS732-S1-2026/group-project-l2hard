@@ -50,6 +50,7 @@ export default function RecommendationCard({
         message: helpful ? `Good recommendation match: ${displayDish}` : `Not a good recommendation match: ${displayDish}`,
         page: feedbackPage,
         relatedMenuId: id,
+        relatedItemName: displayDish,
       });
       showToast(helpful ? 'Thanks, Forkcast will learn from that.' : 'Got it, we will tune recommendations.', 'success');
     } catch (error) {

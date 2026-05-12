@@ -1,9 +1,10 @@
 /**
  * File responsibility: Render recommendation cards inside assistant messages.
  */
+import { isOfferFavorited } from '../../../features/favorites/favoriteKeys.js';
 import RecommendationCard from '../../RecommendationCard.jsx';
 
-export default function ChatRecommendationList({ cards, savingFavoriteIds, onSaveFavorite }) {
+export default function ChatRecommendationList({ cards, favoriteLookup, savingFavoriteIds, onFavoriteToggle }) {
   return (
     <div className="grid gap-4">
       {cards.map((card) => {
@@ -21,8 +22,9 @@ export default function ChatRecommendationList({ cards, savingFavoriteIds, onSav
             distanceLabel={card.distanceLabel}
             restaurants={card.restaurants}
             title={card.title}
+            isFavorite={isOfferFavorited(card, favoriteLookup)}
             isSavingFavorite={savingFavoriteIds.includes(savingKey)}
-            onFavoriteToggle={() => onSaveFavorite(card)}
+            onFavoriteToggle={() => onFavoriteToggle(card)}
             showFeedbackButtons
             feedbackPage="chat"
           />

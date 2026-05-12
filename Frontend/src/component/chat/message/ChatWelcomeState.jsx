@@ -12,7 +12,7 @@ export default function ChatWelcomeState({ welcomeMessage, onSuggestionClick }) 
       <h2 className="font-faster-one mb-3 text-2xl text-[#4e342e] md:text-3xl">Hi, I’m Forkcast</h2>
       <p className="max-w-xl px-4 text-xs leading-relaxed text-stone-500 md:text-sm">{welcomeMessage}</p>
       <p className="mt-3 max-w-xl px-4 text-xs leading-relaxed text-stone-500 md:text-sm">
-        Ask for a dish, a drink, or a combo. You can also mention your total budget, like rice and lemon tea under $20.
+        Ask for a dish, a drink, a combo, or a quick nearby pick. Add a price cap only when you want one.
       </p>
       <div className="mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-2 px-2 md:gap-3">
         {CHAT_EMPTY_STATE_SUGGESTIONS.map((suggestion) => (

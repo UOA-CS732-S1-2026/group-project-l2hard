@@ -36,6 +36,7 @@ export const FOOD_BASE_TERMS = {
   ],
   dumpling: ['dumpling', 'dumplings', 'wonton'],
   bento: ['bento', 'bento box'],
+  sushi: ['sushi', 'maki', 'nigiri', 'sashimi'],
   burger: ['burger', 'hamburger', 'cheeseburger'],
   wrap: ['wrap', 'roll', 'burrito'],
   salad: ['salad', 'greens'],
@@ -69,7 +70,7 @@ export const DRINK_TERMS = {
   yogurt_drink: ['yogurt drink', 'yogurt'],
   juice: ['juice'],
   lassi: ['lassi', 'mango lassi'],
-  soda: ['softdrink', 'softdrinks', 'soft drink', 'soft drinks', 'coke', 'coca cola', 'coca-cola', 'sprite', 'soda'],
+  soda: ['softdrink', 'softdrinks', 'soft drink', 'soft drinks', 'coke', 'cola', 'coca cola', 'coca-cola', 'sprite', 'soda'],
   lemonade: ['lemonade', 'lemon soda', 'lemon drink'],
 };
 
@@ -78,7 +79,7 @@ export const CUISINE_TERMS = {
   taiwanese: ['taiwanese', 'taiwan style', 'popcorn chicken', 'baoger'],
   thai: ['thai', 'tom yum', 'satay'],
   vietnamese: ['vietnamese', 'viet'],
-  japanese: ['japanese', 'teriyaki', 'miso', 'bento', 'matcha'],
+  japanese: ['japanese', 'teriyaki', 'miso', 'bento', 'matcha', 'sushi', 'sashimi', 'donburi'],
   korean: ['korean'],
   western: ['western', 'burger', 'pasta', 'frappuccino'],
   mexican: ['mexico', 'mexican', 'burrito'],

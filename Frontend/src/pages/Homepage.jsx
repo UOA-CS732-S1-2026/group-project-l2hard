@@ -10,6 +10,12 @@ import { addFavoriteByMenuId, getFavorites, removeFavoriteByMenuId } from '../se
 import { isLoggedIn } from '../utils/auth.js';
 import { useToast } from '../hooks/useToast.js';
 import { getBrowserLocation, isValidLocation, saveBrowserLocation } from '../utils/location';
+import {
+  buildFavoriteLookup,
+  buildFavoriteNameKey,
+  getOfferMenuId,
+  isOfferFavorited,
+} from '../features/favorites/favoriteKeys.js';
 
 const DEFAULT_CATEGORY_OPTIONS = [
   { id: 'noodles', icon: '🍜', label: 'Noodles', count: 0 },
@@ -28,6 +34,7 @@ const DEFAULT_DISTANCE_OPTIONS = [
 
 const HERO_BACKGROUND_FADE_DISTANCE = 420;
 const HERO_BACKGROUND_MIN_OPACITY = 0.25;
+const HOMEPAGE_SEARCH_STATE_KEY = 'forkcast_homepage_search_state';
 
 const BASE_SORT_OPTIONS = [
   { value: 'recommended', label: 'Recommended' },
@@ -105,15 +112,88 @@ const normalizeDistanceOptions = (options = DEFAULT_DISTANCE_OPTIONS) =>
     })
     .filter(Boolean);
 
+const readHomepageSearchState = () => {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const parsed = JSON.parse(window.sessionStorage.getItem(HOMEPAGE_SEARCH_STATE_KEY) || 'null');
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeHomepageSearchState = (state) => {
+  if (typeof window === 'undefined') return;
+  window.sessionStorage.setItem(HOMEPAGE_SEARCH_STATE_KEY, JSON.stringify(state));
+};
+
+const HOMEPAGE_AGENT_STEPS = [
+  'Reading your filters',
+  'Checking nearby menus',
+  'Ranking best matches',
+];
+
+const RecommendationSkeletonCard = () => (
+  <div
+    role="status"
+    aria-label="Loading homepage recommendations"
+    className="h-96 min-w-[66vw] snap-start overflow-hidden rounded-[28px] border border-orange-100/70 bg-white/75 shadow-sm backdrop-blur-sm sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
+  >
+    <div className="relative h-44 animate-pulse bg-gradient-to-br from-orange-100 via-amber-50 to-stone-100">
+      <div className="absolute left-5 top-5 rounded-full border border-white/80 bg-white/85 px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.16em] text-orange-600 shadow-sm">
+        Ranking matches
+      </div>
+    </div>
+    <div className="space-y-4 p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-2">
+          <div className="h-4 w-24 animate-pulse rounded-full bg-orange-100" />
+          <div className="h-6 w-44 animate-pulse rounded-full bg-stone-200" />
+        </div>
+        <div className="h-10 w-16 animate-pulse rounded-full bg-orange-100" />
+      </div>
+      <ol className="grid gap-2 rounded-2xl border border-orange-100/80 bg-orange-50/55 p-2.5" aria-label="Homepage recommendation progress">
+        {HOMEPAGE_AGENT_STEPS.map((step, index) => (
+          <li
+            key={step}
+            className={`flex items-center gap-2 rounded-xl px-2.5 py-2 text-xs font-extrabold ${
+              index === HOMEPAGE_AGENT_STEPS.length - 1 ? 'bg-white text-orange-700 shadow-sm' : 'text-stone-500'
+            }`}
+          >
+            <span
+              className={`h-2 w-2 rounded-full ${
+                index === HOMEPAGE_AGENT_STEPS.length - 1 ? 'animate-pulse bg-orange-500' : 'bg-emerald-400'
+              }`}
+              aria-hidden="true"
+            />
+            {step}
+          </li>
+        ))}
+      </ol>
+      <div className="space-y-2">
+        <div className="h-3 w-full animate-pulse rounded-full bg-stone-200" />
+        <div className="h-3 w-5/6 animate-pulse rounded-full bg-stone-200" />
+      </div>
+      <div className="flex gap-2">
+        <div className="h-8 w-24 animate-pulse rounded-full bg-orange-100" />
+        <div className="h-8 w-28 animate-pulse rounded-full bg-stone-200" />
+      </div>
+    </div>
+  </div>
+);
+
 export default function Homepage() {
   const location = useLocation();
   const navigate = useNavigate();
   const incomingContext = location.state || null;
+  const restoredSearchStateRef = useRef(readHomepageSearchState());
+  const restoredSearchState = restoredSearchStateRef.current;
 
-  const [minBudget, setMinBudget] = useState(6);
-  const [maxBudget, setMaxBudget] = useState(15);
-  const [category, setCategory] = useState('noodles');
-  const [distance, setDistance] = useState('10');
+  const [minBudget, setMinBudget] = useState(() => Number(restoredSearchState?.minBudget) || 6);
+  const [maxBudget, setMaxBudget] = useState(() => Number(restoredSearchState?.maxBudget) || 15);
+  const [category, setCategory] = useState(() => restoredSearchState?.category || 'noodles');
+  const [distance, setDistance] = useState(() => restoredSearchState?.distance || '10');
   const [categoryOptions, setCategoryOptions] = useState(DEFAULT_CATEGORY_OPTIONS);
   const [distanceOptions, setDistanceOptions] = useState(DEFAULT_DISTANCE_OPTIONS);
   const [budgetRange, setBudgetRange] = useState({ min: 6, max: 100, defaultMin: 6, defaultMax: 15 });
@@ -128,11 +208,12 @@ export default function Homepage() {
   const [isOptionsLoading, setIsOptionsLoading] = useState(true);
   const [isOffersLoading, setIsOffersLoading] = useState(false);
   const [error, setError] = useState('');
-  const [savedMenuIds, setSavedMenuIds] = useState([]);
+  const [favoriteLookup, setFavoriteLookup] = useState(() => buildFavoriteLookup([]));
   const [savingFavoriteIds, setSavingFavoriteIds] = useState([]);
   const { showToast } = useToast();
 
   const lastAppliedContextRef = useRef('');
+  const hasHydratedHomepagePreferencesRef = useRef(false);
   const offerScrollerRef = useRef(null);
   const pageScrollerRef = useRef(null);
   const [heroBackgroundOpacity, setHeroBackgroundOpacity] = useState(1);
@@ -174,20 +255,16 @@ export default function Homepage() {
 
   const loadSavedMenuIds = async () => {
     if (!isLoggedIn()) {
-      setSavedMenuIds([]);
+      setFavoriteLookup(buildFavoriteLookup([]));
       return;
     }
 
     try {
       const result = await getFavorites();
-      const menuIds = (Array.isArray(result?.data) ? result.data : [])
-        .map((item) => item?.menu?._id)
-        .filter(Boolean)
-        .map(String);
-      setSavedMenuIds([...new Set(menuIds)]);
+      setFavoriteLookup(buildFavoriteLookup(Array.isArray(result?.data) ? result.data : []));
     } catch (favoriteError) {
       console.error('Failed to load homepage favorites:', favoriteError);
-      setSavedMenuIds([]);
+      setFavoriteLookup(buildFavoriteLookup([]));
     }
   };
 
@@ -248,27 +325,38 @@ export default function Homepage() {
     }
 
     const savingKey = String(menuId || menuName);
-    const alreadySaved = menuId ? savedMenuIds.includes(String(menuId)) : false;
+    const favoriteNameKey = buildFavoriteNameKey({ menuName, restaurantName });
+    const alreadySaved = isOfferFavorited(
+      { menuId, name: menuName, restaurantName },
+      favoriteLookup
+    );
 
     try {
       setSavingFavoriteIds((current) => [...current, savingKey]);
 
       if (alreadySaved && menuId) {
         await removeFavoriteByMenuId(menuId);
-        setSavedMenuIds((current) => current.filter((id) => id !== String(menuId)));
+        setFavoriteLookup((current) => ({
+          menuIds: new Set([...current.menuIds].filter((id) => id !== String(menuId))),
+          nameKeys: new Set([...current.nameKeys].filter((key) => key !== favoriteNameKey)),
+        }));
         showToast('Removed from favorites.', 'success');
         return;
       }
 
       await addFavoriteByMenuId({ menuId, menuName, restaurantName });
-      if (menuId) {
-        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
-      }
+      setFavoriteLookup((current) => ({
+        menuIds: new Set(menuId ? [...current.menuIds, String(menuId)] : [...current.menuIds]),
+        nameKeys: new Set(favoriteNameKey ? [...current.nameKeys, favoriteNameKey] : [...current.nameKeys]),
+      }));
       showToast('Added to favorites.', 'success');
     } catch (favoriteError) {
       const message = favoriteError.message || 'Failed to update favorite.';
       if (/already/i.test(message) && menuId) {
-        setSavedMenuIds((current) => [...new Set([...current, String(menuId)])]);
+        setFavoriteLookup((current) => ({
+          menuIds: new Set([...current.menuIds, String(menuId)]),
+          nameKeys: new Set(favoriteNameKey ? [...current.nameKeys, favoriteNameKey] : [...current.nameKeys]),
+        }));
         showToast('Already saved in favorites.', 'success');
       } else {
         console.error('Failed to update homepage favorite:', favoriteError);
@@ -305,7 +393,12 @@ export default function Homepage() {
       try {
         setIsOptionsLoading(true);
         const [optionsResult, profileResult] = await Promise.allSettled([
-          getHomepageOptions(),
+          getHomepageOptions({
+            minBudget,
+            maxBudget,
+            distance,
+            userLocation,
+          }),
           isLoggedIn() ? getProfile() : Promise.resolve(null),
         ]);
 
@@ -318,14 +411,14 @@ export default function Homepage() {
 
         if (!isMounted) return;
 
+        const shouldHydrateHomepagePreferences = !hasHydratedHomepagePreferencesRef.current;
+        hasHydratedHomepagePreferencesRef.current = true;
         const rawCategoryOptions = data?.categoryOptions?.length
           ? data.categoryOptions
           : data?.cuisineOptions?.length
             ? data.cuisineOptions
             : DEFAULT_CATEGORY_OPTIONS;
-        const nextCategoryOptions = rawCategoryOptions.filter(
-          (option) => !String(option.id || '').toLowerCase().includes('salad') && !String(option.label || '').toLowerCase().includes('salad')
-        );
+        const nextCategoryOptions = rawCategoryOptions;
 
         setCategoryOptions(nextCategoryOptions);
         setDistanceOptions(normalizeDistanceOptions(data?.distanceOptions?.length ? data.distanceOptions : DEFAULT_DISTANCE_OPTIONS));
@@ -339,29 +432,47 @@ export default function Homepage() {
             .includes(option.id)
         )?.id;
 
-        setCategory((currentCategory) =>
-          profileCategory ||
-          (nextCategoryOptions.some((option) => option.id === currentCategory)
+        setCategory((currentCategory) => {
+          if (shouldHydrateHomepagePreferences) {
+            const restoredCategory = restoredSearchState?.category;
+            if (restoredCategory && nextCategoryOptions.some((option) => option.id === restoredCategory)) {
+              return restoredCategory;
+            }
+
+            if (profileCategory) return profileCategory;
+          }
+
+          return nextCategoryOptions.some((option) => option.id === currentCategory)
             ? currentCategory
-            : nextCategoryOptions[0]?.id || 'noodles')
-        );
+            : nextCategoryOptions[0]?.id || 'noodles';
+        });
 
-        const profileMinBudget = Number(profile?.defaultMinBudget);
-        const profileMaxBudget = Number(profile?.defaultMaxBudget ?? profile?.defaultBudget);
-        const nextMinBudget = Number.isFinite(profileMinBudget)
-          ? profileMinBudget
-          : nextBudgetRange.defaultMin || nextBudgetRange.min || 6;
-        const nextMaxBudget = Number.isFinite(profileMaxBudget)
-          ? profileMaxBudget
-          : nextBudgetRange.defaultMax || nextBudgetRange.default || 15;
-        const safeMinBudget = Math.max(nextBudgetRange.min || 0, Math.min(nextMinBudget, nextBudgetRange.max || 100));
-        const safeMaxBudget = Math.max(safeMinBudget, Math.min(nextMaxBudget, nextBudgetRange.max || 100));
+        if (shouldHydrateHomepagePreferences) {
+          const profileMinBudget = Number(profile?.defaultMinBudget);
+          const profileMaxBudget = Number(profile?.defaultMaxBudget ?? profile?.defaultBudget);
+          const restoredMinBudget = Number(restoredSearchState?.minBudget);
+          const restoredMaxBudget = Number(restoredSearchState?.maxBudget);
+          const nextMinBudget = Number.isFinite(restoredMinBudget)
+            ? restoredMinBudget
+            : Number.isFinite(profileMinBudget)
+            ? profileMinBudget
+            : nextBudgetRange.defaultMin || nextBudgetRange.min || 6;
+          const nextMaxBudget = Number.isFinite(restoredMaxBudget)
+            ? restoredMaxBudget
+            : Number.isFinite(profileMaxBudget)
+            ? profileMaxBudget
+            : nextBudgetRange.defaultMax || nextBudgetRange.default || 15;
+          const safeMinBudget = Math.max(nextBudgetRange.min || 0, Math.min(nextMinBudget, nextBudgetRange.max || 100));
+          const safeMaxBudget = Math.max(safeMinBudget, Math.min(nextMaxBudget, nextBudgetRange.max || 100));
 
-        setMinBudget(safeMinBudget);
-        setMaxBudget(safeMaxBudget);
+          setMinBudget(safeMinBudget);
+          setMaxBudget(safeMaxBudget);
 
-        if (profile?.defaultDistance) {
-          setDistance(normalizeDistanceValue(profile.defaultDistance, '10'));
+          if (restoredSearchState?.distance) {
+            setDistance(normalizeDistanceValue(restoredSearchState.distance, '10'));
+          } else if (profile?.defaultDistance) {
+            setDistance(normalizeDistanceValue(profile.defaultDistance, '10'));
+          }
         }
       } catch {
         if (!isMounted) return;
@@ -376,7 +487,7 @@ export default function Homepage() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [distance, maxBudget, minBudget, restoredSearchState, userLocation]);
 
   useEffect(() => {
     if (isOptionsLoading || !incomingContext) return;
@@ -409,6 +520,17 @@ export default function Homepage() {
     setExcludedOfferIds([]);
     setRefreshSeed(0);
   }, [budgetRange.min, budgetRange.max, category, distance, minBudget, maxBudget, userLocation]);
+
+  useEffect(() => {
+    if (isOptionsLoading) return;
+
+    writeHomepageSearchState({
+      category,
+      distance,
+      minBudget,
+      maxBudget,
+    });
+  }, [category, distance, isOptionsLoading, maxBudget, minBudget]);
 
   useEffect(() => {
     let isMounted = true;
@@ -490,9 +612,9 @@ export default function Homepage() {
   Real options from real menus, right now.
 </p>
               <div className="mt-5 flex flex-wrap items-center gap-4 sm:mt-8 sm:gap-5">
-                <a href="/chat" className="rounded-full bg-[#c44a28] px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-[#a83c21] sm:px-9 sm:py-4 sm:text-base">
+                <button type="button" onClick={() => navigate('/chat')} className="rounded-full bg-[#c44a28] px-7 py-3 text-sm font-black text-white shadow-md transition hover:bg-[#a83c21] sm:px-9 sm:py-4 sm:text-base">
                   Ask Forkcast
-                </a>
+                </button>
                 <a href="#quick-finder" className="border-b-2 border-[#dd7a33] text-sm font-black text-[#dd7a33] transition hover:text-[#bf4a2a] sm:text-base md:text-lg">
                   Quick decision &rarr;
                 </a>
@@ -626,18 +748,7 @@ export default function Homepage() {
                 </div>
               ) : null}
               {isOffersLoading ? (
-                <div
-                  role="status"
-                  aria-label="Loading homepage recommendations"
-                  className="flex h-96 min-w-[66vw] snap-start items-center justify-center rounded-[28px] border border-orange-100/70 bg-[#fff7e7]/72 shadow-sm backdrop-blur-sm sm:min-w-[320px] md:min-w-[340px] lg:min-w-[480px] xl:min-w-[540px]"
-                >
-                  <img
-                    src="/loading_image.png"
-                    alt=""
-                    aria-hidden="true"
-                    className="h-20 w-20 animate-spin object-contain opacity-80"
-                  />
-                </div>
+                <RecommendationSkeletonCard />
               ) : currentOffers.length > 0 ? (
                 sortedOffers.map((offer) => (
                   <div
@@ -661,8 +772,8 @@ export default function Homepage() {
                         distanceLabel: offer.distanceLabel || offer.distance,
                         distanceMinutes: offer.distanceMinutes,
                       }))}
-                      isFavorite={savedMenuIds.includes(String(offer.menuId || offer.id))}
-                      isSavingFavorite={savingFavoriteIds.includes(String(offer.menuId || offer.id || offer.name))}
+                      isFavorite={isOfferFavorited(offer, favoriteLookup)}
+                      isSavingFavorite={savingFavoriteIds.includes(String(getOfferMenuId(offer) || offer.name))}
                       onFavoriteToggle={() => handleHomepageFavoriteToggle(offer)}
                       showFeedbackButtons
                       feedbackPage="homepage"

@@ -79,6 +79,50 @@ describe('useChatPage', () => {
     ]));
   });
 
+  it('attaches the referenced card when asking why the first one', async () => {
+    requestChatResponse
+      .mockResolvedValueOnce({
+        reply_text: 'I would start with this.',
+        recommendations: [
+          {
+            menu_id: 'menu-1',
+            title: 'Chicken Katsu Don',
+            price: 13.5,
+            restaurantName: 'Campus Bento',
+            reason: 'It works as a cheap lunch near campus.',
+          },
+        ],
+      })
+      .mockResolvedValueOnce({ reply_text: 'Because it works as a cheap lunch near campus.' });
+    requestConversationTitle.mockResolvedValueOnce({ title: 'Cheap lunch' });
+    const { result } = renderHook(() => useChatPage());
+
+    act(() => {
+      result.current.setInputValue('Recommend me a cheap lunch near campus');
+    });
+    await act(async () => {
+      await result.current.handleSendMessage();
+    });
+
+    act(() => {
+      result.current.setInputValue('Why the first one?');
+    });
+    await act(async () => {
+      await result.current.handleSendMessage();
+    });
+
+    const secondPayload = requestChatResponse.mock.calls.at(-1)[0];
+    expect(secondPayload.at(-1)).toEqual(expect.objectContaining({
+      role: 'user',
+      content: 'Why the first one?',
+      referencedRecommendation: expect.objectContaining({
+        menu_id: 'menu-1',
+        title: 'Chicken Katsu Don',
+        reason: 'It works as a cheap lunch near campus.',
+      }),
+    }));
+  });
+
   it('adds an error reply when the assistant request fails', async () => {
     requestChatResponse.mockRejectedValueOnce(new Error('failed'));
     const { result } = renderHook(() => useChatPage());
