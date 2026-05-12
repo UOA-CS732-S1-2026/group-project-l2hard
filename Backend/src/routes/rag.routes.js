@@ -1,4 +1,6 @@
 import express from 'express';
+import adminOnly from '../middleware/admin.middleware.js';
+import protect from '../middleware/auth.middleware.js';
 import { loadDataset } from '../services/dataset.service.js';
 import { getRagStatus, reindexRagForDataset, retrieveCandidates } from '../services/rag/retriever.service.js';
 
@@ -14,7 +16,7 @@ router.get('/status', async (req, res) => {
   }
 });
 
-router.post('/reindex', async (req, res) => {
+router.post('/reindex', protect, adminOnly, async (req, res) => {
   try {
     const dataset = await loadDataset();
     const status = await reindexRagForDataset({ dataset });
@@ -25,7 +27,7 @@ router.post('/reindex', async (req, res) => {
   }
 });
 
-router.post('/search/debug', async (req, res) => {
+router.post('/search/debug', protect, adminOnly, async (req, res) => {
   try {
     const latestUserMessage = String(req.body?.query || req.body?.message || '').trim();
 
