@@ -4,6 +4,12 @@ Forkcast is a campus food recommendation web app for University of Auckland stud
 
 The current product is more than a chatbot. Users can browse campus food options from the homepage, ask Forkcast for food and drink recommendations, save favourites, manage preferences, review chat history, submit feedback, and use admin tools to manage restaurants, menus, and feedback.
 
+Live website:
+
+```txt
+https://forkcast.win
+```
+
 ## Overview
 
 Forkcast helps students make quick food decisions around campus. It supports natural questions such as:
@@ -343,6 +349,40 @@ Check menu image mappings:
 cd Frontend
 npm run check:menu-images
 ```
+
+## Deployment
+
+This project is deployed using free-tier services.
+
+### Frontend
+
+The frontend is deployed on Vercel using the free Hobby plan.
+
+Because the GitHub repository is inside a private university GitHub organization, connecting it directly to Vercel would require a paid Vercel plan. Therefore, the frontend is deployed manually from a local machine using the Vercel CLI.
+
+Frontend production URL:
+
+```txt
+https://forkcast.win
+```
+
+### Backend
+
+The backend is deployed on Render using the free plan.
+
+The Render backend is connected to the project GitHub repository. It watches the `main` branch, so whenever `main` is updated, Render automatically rebuilds and redeploys the backend.
+
+Backend production API:
+
+```txt
+https://api.forkcast.win
+```
+
+### Database
+
+The backend uses MongoDB Atlas as the database service, also on a free-tier setup.
+
+The database is not hosted on Render. Render only hosts the backend web service, and the backend connects to MongoDB Atlas through the `MONGODB_URI` environment variable.
 
 ## Team
 
