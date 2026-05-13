@@ -201,6 +201,7 @@ Important backend variables:
 ```env
 PORT=3000
 JWT_SECRET="your_local_secret"
+ADMIN_REGISTRATION_CODE="your_admin_registration_code"
 CLIENT_ORIGIN="http://localhost:5173"
 CORS_ORIGINS=""
 MONGODB_URI="mongodb://localhost:27017/forkcast"

@@ -62,6 +62,7 @@ Render 后端环境变量：
 
 ```txt
 CLIENT_ORIGIN=https://forkcast.win
+ADMIN_REGISTRATION_CODE=your_admin_registration_code
 ```
 
 如果也使用 `www.forkcast.win`，再加：
